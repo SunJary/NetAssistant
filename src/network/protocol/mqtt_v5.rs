@@ -22,7 +22,7 @@ use crate::network::protocol::mqtt::{
     WRITE_CHANNEL_CAP, emit_expired_subscriptions, process_frame_mqtt, resolve_broker_endpoint,
     should_emit_warning, wait_for_subscribe_slot,
 };
-use crate::network::protocol::mqtt_tls::build_transport;
+use crate::network::protocol::mqtt_transport;
 use crate::network::protocol::publish_tracker::PublishTracker;
 use crate::network::protocol::subscription_tracker::{CHUNK_SIZE, SubscriptionTracker};
 use crate::reply::ReplyRulesStore;
@@ -61,11 +61,9 @@ fn to_v5_qos(qos: Qos) -> V5Qos {
 /// 避免「空 id + 持久会话」被 broker 拒绝后用户不知道原因。
 fn build_options_v5(config: &ClientConfig) -> Result<MqttOptions, String> {
     let settings = config.mqtt.clone().unwrap_or_default();
-    let mut options = MqttOptions::new(
-        settings.client_id.clone(),
-        config.server_address.clone(),
-        config.server_port,
-    );
+    // WebSocket 需完整 URL；TCP/TLS 仍传纯主机名
+    let addr = mqtt_transport::broker_addr(&config.server_address, config.server_port, &settings);
+    let mut options = MqttOptions::new(settings.client_id.clone(), addr, config.server_port);
     // KeepAlive 由 rumqttc 内建（自动 PINGREQ），无需自建心跳。
     // 持久化配置是系统边界：v5 断言 >= 5s（v4 是 >= 1s），手工编辑过的
     // connections.json 可能残留 1-4，直接传入会在 assert 处 panic，故在此净化。
@@ -99,9 +97,9 @@ fn build_options_v5(config: &ClientConfig) -> Result<MqttOptions, String> {
     if let Some(max) = settings.receive_maximum.filter(|v| *v > 0) {
         options.set_receive_maximum(Some(max));
     }
-    // TLS：仅启用时覆盖 transport（默认 Transport::Tcp，行为不变）
-    if let Some(tls) = settings.tls.as_ref().filter(|t| t.enabled) {
-        options.set_transport(build_transport(tls)?);
+    // 传输层：TCP（默认）/ TLS / WebSocket / WSS
+    if let Some(transport) = mqtt_transport::select_transport(&settings)? {
+        options.set_transport(transport);
     }
     Ok(options)
 }
@@ -1086,7 +1084,10 @@ impl NetworkServer for MqttV5Server {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::connection::{ConnectionType, MqttSettings, MqttVersion, WillSettings};
+    use crate::config::connection::{
+        ConnectionType, MqttSettings, MqttTransport, MqttVersion, TlsSettings, TlsVerifyMode,
+        WillSettings,
+    };
 
     fn mqtt_config(settings: MqttSettings) -> ClientConfig {
         ClientConfig {
@@ -1117,6 +1118,8 @@ mod tests {
             session_expiry_secs: Some(300),
             receive_maximum: Some(20),
             tls: None,
+            transport: MqttTransport::Tcp,
+            ws_path: None,
         });
 
         let options = build_options_v5(&config).expect("明文配置应可构造");
@@ -1177,6 +1180,46 @@ mod tests {
         });
         let options = build_options_v5(&with_tls).expect("跳过校验配置应可构造");
         assert!(matches!(options.transport(), rumqttc::Transport::Tls(_)));
+    }
+
+    /// v5 同样支持 WebSocket：完整 URL + Ws 传输。
+    #[test]
+    fn test_build_options_v5_supports_websocket() {
+        let mut config = mqtt_config(MqttSettings {
+            protocol_version: MqttVersion::V5,
+            transport: MqttTransport::WebSocket,
+            ..MqttSettings::default()
+        });
+        config.server_port = 8083;
+        let options = build_options_v5(&config).expect("WebSocket 配置应可构造");
+        assert_eq!(
+            options.broker_address(),
+            ("ws://broker.example:8083/mqtt".to_string(), 8083)
+        );
+        assert!(matches!(options.transport(), rumqttc::Transport::Ws));
+    }
+
+    /// v5 + WSS：复用同一套 TLS 配置，transport 为 Wss。
+    #[test]
+    fn test_build_options_v5_supports_wss() {
+        let mut config = mqtt_config(MqttSettings {
+            protocol_version: MqttVersion::V5,
+            transport: MqttTransport::WebSocket,
+            ws_path: Some("/mqtt".to_string()),
+            tls: Some(TlsSettings {
+                enabled: true,
+                verify: TlsVerifyMode::Insecure,
+                ..TlsSettings::default()
+            }),
+            ..MqttSettings::default()
+        });
+        config.server_port = 8084;
+        let options = build_options_v5(&config).expect("WSS 配置应可构造");
+        assert_eq!(
+            options.broker_address(),
+            ("wss://broker.example:8084/mqtt".to_string(), 8084)
+        );
+        assert!(matches!(options.transport(), rumqttc::Transport::Wss(_)));
     }
 
     /// 持久化配置可能残留非法值：1-4 秒 KeepAlive 会触发 v5 的 assert（v4 只要求 >=1），

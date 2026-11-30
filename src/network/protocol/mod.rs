@@ -2,6 +2,7 @@ pub mod decoder;
 pub mod frame;
 pub mod mqtt;
 pub mod mqtt_tls;
+pub(crate) mod mqtt_transport;
 pub mod mqtt_v5;
 pub(crate) mod publish_tracker;
 pub(crate) mod subscription_tracker;

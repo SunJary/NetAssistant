@@ -20,7 +20,7 @@ use gpui_kit::*;
 use rust_i18n::t;
 
 use crate::app::{MqttTlsFile, NetAssistantApp};
-use crate::config::connection::{DecoderConfig, MqttVersion, Qos, TlsVerifyMode};
+use crate::config::connection::{DecoderConfig, MqttScheme, MqttVersion, Qos, TlsVerifyMode};
 use crate::ui::connection_tab::qos_tooltip;
 
 use super::{dialog_content_max_height, dialog_height};
@@ -206,10 +206,14 @@ fn render_form(app: &Entity<NetAssistantApp>, theme: &Theme, cx: &App) -> Div {
                         }),
                 ),
         )
-        // MQTT 基础区（Client ID / 用户名 / 密码 / KeepAlive）
+        // MQTT 区（连接方式 / 基础字段 / TLS 明细）
         .when(is_mqtt, |this| {
-            this.child(render_mqtt_base_fields(app, theme, cx))
-                .child(render_mqtt_tls_fields(app, theme, cx))
+            this.child(render_mqtt_transport_fields(app, theme, cx))
+                .child(render_mqtt_base_fields(app, theme, cx))
+                // 仅 mqtts/wss 需要 TLS 明细（由连接方式驱动）
+                .when(state.edit_mqtt_scheme.uses_tls(), |this| {
+                    this.child(render_mqtt_tls_fields(app, theme, cx))
+                })
         })
         // 更多设置折叠区
         .child(
@@ -530,134 +534,214 @@ fn render_mqtt_version_chip(
         })
 }
 
-/// 渲染 MQTT TLS 分区（开关 / 校验模式 / 证书路径 / ALPN）
-fn render_mqtt_tls_fields(app: &Entity<NetAssistantApp>, theme: &Theme, cx: &App) -> Div {
+/// 渲染 MQTT 连接方式（mqtt:// / mqtts:// / ws:// / wss://）与 WebSocket 路径。
+///
+/// 连接方式决定 transport + tls.enabled（两者组合即 MQTTX 的 scheme 选择器）；
+/// 路径输入仅 WebSocket 时出现，隐藏时保留输入内容以便切回。
+fn render_mqtt_transport_fields(app: &Entity<NetAssistantApp>, theme: &Theme, cx: &App) -> Div {
     let state = app.read(cx);
-    let enabled = state.edit_mqtt_tls_enabled;
-    let verify = state.edit_mqtt_tls_verify;
-
-    let app_toggle = app.clone();
-
+    let scheme = state.edit_mqtt_scheme;
     div()
         .flex()
         .flex_col()
-        .gap_2()
+        .gap_1()
+        .child(field_label(
+            theme,
+            t!("new_connection.mqtt_transport_label").to_string(),
+        ))
         .child(
-            Checkbox::new("mqtt-tls-enable")
-                .label(t!("new_connection.mqtt_tls_label").to_string())
-                .checked(enabled)
-                .on_click(move |checked: &bool, window, cx| {
-                    let checked = *checked;
-                    app_toggle.update(cx, |app, cx| {
-                        app.edit_mqtt_tls_enabled = checked;
-                        // 端口联动：只在仍是默认端口时切换，不覆盖用户自定义值
-                        let port = app.port_input.read(cx).value().trim().to_string();
-                        let target = if checked && port == "1883" {
-                            Some("8883")
-                        } else if !checked && port == "8883" {
-                            Some("1883")
-                        } else {
-                            None
-                        };
-                        if let Some(target) = target {
-                            app.port_input
-                                .update(cx, |input, cx| input.set_value(target, window, cx));
-                        }
-                        cx.notify();
-                    });
-                }),
+            div()
+                .flex()
+                .flex_wrap()
+                .gap_2()
+                .child(render_mqtt_scheme_chip(
+                    app,
+                    "mqtt://",
+                    MqttScheme::Mqtt,
+                    theme,
+                    cx,
+                ))
+                .child(render_mqtt_scheme_chip(
+                    app,
+                    "mqtts://",
+                    MqttScheme::Mqtts,
+                    theme,
+                    cx,
+                ))
+                .child(render_mqtt_scheme_chip(
+                    app,
+                    "ws://",
+                    MqttScheme::Ws,
+                    theme,
+                    cx,
+                ))
+                .child(render_mqtt_scheme_chip(
+                    app,
+                    "wss://",
+                    MqttScheme::Wss,
+                    theme,
+                    cx,
+                )),
         )
-        .when(enabled, |this| {
+        .when(scheme.is_ws(), |this| {
             this.child(
                 div()
                     .flex()
                     .flex_col()
-                    .gap_3()
-                    .pl_2()
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap_1()
-                            .child(field_label(
-                                theme,
-                                t!("new_connection.mqtt_tls_verify_label").to_string(),
-                            ))
-                            .child(
-                                div()
-                                    .flex()
-                                    .gap_2()
-                                    .child(render_tls_verify_chip(
-                                        app,
-                                        &t!("new_connection.mqtt_tls_verify_system"),
-                                        TlsVerifyMode::SystemRoots,
-                                        theme,
-                                        cx,
-                                        verify,
-                                    ))
-                                    .child(render_tls_verify_chip(
-                                        app,
-                                        &t!("new_connection.mqtt_tls_verify_custom_ca"),
-                                        TlsVerifyMode::CustomCa,
-                                        theme,
-                                        cx,
-                                        verify,
-                                    ))
-                                    .child(render_tls_verify_chip(
-                                        app,
-                                        &t!("new_connection.mqtt_tls_verify_insecure"),
-                                        TlsVerifyMode::Insecure,
-                                        theme,
-                                        cx,
-                                        verify,
-                                    )),
-                            ),
-                    )
-                    // 自定义 CA 模式才需要填 CA 路径
-                    .when(verify == TlsVerifyMode::CustomCa, |this| {
-                        this.child(render_tls_file_field(
-                            app,
-                            theme,
-                            "mqtt-tls-pick-ca",
-                            t!("new_connection.mqtt_tls_ca_label").to_string(),
-                            &state.mqtt_tls_ca_input,
-                            MqttTlsFile::Ca,
-                        ))
-                    })
-                    .child(render_tls_file_field(
-                        app,
+                    .gap_1()
+                    .mt_1()
+                    .child(field_label(
                         theme,
-                        "mqtt-tls-pick-cert",
-                        t!("new_connection.mqtt_tls_client_cert_label").to_string(),
-                        &state.mqtt_tls_cert_input,
-                        MqttTlsFile::ClientCert,
+                        t!("new_connection.mqtt_ws_path_label").to_string(),
                     ))
-                    .child(render_tls_file_field(
-                        app,
-                        theme,
-                        "mqtt-tls-pick-key",
-                        t!("new_connection.mqtt_tls_client_key_label").to_string(),
-                        &state.mqtt_tls_key_input,
-                        MqttTlsFile::ClientKey,
-                    ))
-                    // 跳过校验的安全提示（不阻塞保存）
-                    .when(verify == TlsVerifyMode::Insecure, |this| {
-                        this.child(
-                            div()
-                                .text_xs()
-                                .text_color(theme.warning)
-                                .child(t!("new_connection.mqtt_tls_insecure_hint").to_string()),
-                        )
-                    })
-                    // SNI 限制提示：rumqttc 用地址作为证书校验名
+                    .child(Input::new(&state.mqtt_ws_path_input).cleanable(true))
                     .child(
                         div()
                             .text_xs()
                             .text_color(gpui_kit::rgb(0x9ca3af))
-                            .child(t!("new_connection.mqtt_tls_sni_hint").to_string()),
+                            .child(t!("new_connection.mqtt_ws_path_hint").to_string()),
                     ),
             )
         })
+}
+
+/// 渲染连接方式芯片；点击时按 scheme 联动默认端口（只改空值或已知默认端口）
+fn render_mqtt_scheme_chip(
+    app: &Entity<NetAssistantApp>,
+    label: &str,
+    scheme: MqttScheme,
+    theme: &Theme,
+    cx: &App,
+) -> Div {
+    let is_selected = app.read(cx).edit_mqtt_scheme == scheme;
+    let entity = app.clone();
+    div()
+        .px_3()
+        .py_1()
+        .rounded_md()
+        .border_1()
+        .border_color(theme.border)
+        .cursor_pointer()
+        .when(is_selected, |div| {
+            div.bg(theme.primary).text_color(theme.primary_foreground)
+        })
+        .when(!is_selected, |div| {
+            div.bg(theme.border).text_color(theme.foreground)
+        })
+        .child(div().text_sm().font_medium().child(label.to_string()))
+        .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+            entity.update(cx, |app, cx| {
+                if app.edit_mqtt_scheme == scheme {
+                    return;
+                }
+                app.edit_mqtt_scheme = scheme;
+                // 端口联动：空值或已知默认端口才切换，保留用户自定义端口
+                let current = app.port_input.read(cx).value().trim().to_string();
+                let known_defaults = ["1883", "8883", "8083", "8084"];
+                if current.is_empty() || known_defaults.contains(&current.as_str()) {
+                    app.port_input.update(cx, |input, cx| {
+                        input.set_value(scheme.default_port().to_string(), window, cx)
+                    });
+                }
+                cx.notify();
+            });
+        })
+}
+
+/// 渲染 MQTT TLS 明细（校验模式 / 证书路径 / 提示）
+///
+/// 是否显示由调用方按连接方式（mqtts/wss）决定；本函数不再包含启用开关。
+fn render_mqtt_tls_fields(app: &Entity<NetAssistantApp>, theme: &Theme, cx: &App) -> Div {
+    let state = app.read(cx);
+    let verify = state.edit_mqtt_tls_verify;
+
+    div()
+        .flex()
+        .flex_col()
+        .gap_3()
+        .pl_2()
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap_1()
+                .child(field_label(
+                    theme,
+                    t!("new_connection.mqtt_tls_verify_label").to_string(),
+                ))
+                .child(
+                    div()
+                        .flex()
+                        .gap_2()
+                        .child(render_tls_verify_chip(
+                            app,
+                            &t!("new_connection.mqtt_tls_verify_system"),
+                            TlsVerifyMode::SystemRoots,
+                            theme,
+                            cx,
+                            verify,
+                        ))
+                        .child(render_tls_verify_chip(
+                            app,
+                            &t!("new_connection.mqtt_tls_verify_custom_ca"),
+                            TlsVerifyMode::CustomCa,
+                            theme,
+                            cx,
+                            verify,
+                        ))
+                        .child(render_tls_verify_chip(
+                            app,
+                            &t!("new_connection.mqtt_tls_verify_insecure"),
+                            TlsVerifyMode::Insecure,
+                            theme,
+                            cx,
+                            verify,
+                        )),
+                ),
+        )
+        // 自定义 CA 模式才需要填 CA 路径
+        .when(verify == TlsVerifyMode::CustomCa, |this| {
+            this.child(render_tls_file_field(
+                app,
+                theme,
+                "mqtt-tls-pick-ca",
+                t!("new_connection.mqtt_tls_ca_label").to_string(),
+                &state.mqtt_tls_ca_input,
+                MqttTlsFile::Ca,
+            ))
+        })
+        .child(render_tls_file_field(
+            app,
+            theme,
+            "mqtt-tls-pick-cert",
+            t!("new_connection.mqtt_tls_client_cert_label").to_string(),
+            &state.mqtt_tls_cert_input,
+            MqttTlsFile::ClientCert,
+        ))
+        .child(render_tls_file_field(
+            app,
+            theme,
+            "mqtt-tls-pick-key",
+            t!("new_connection.mqtt_tls_client_key_label").to_string(),
+            &state.mqtt_tls_key_input,
+            MqttTlsFile::ClientKey,
+        ))
+        // 跳过校验的安全提示（不阻塞保存）
+        .when(verify == TlsVerifyMode::Insecure, |this| {
+            this.child(
+                div()
+                    .text_xs()
+                    .text_color(theme.warning)
+                    .child(t!("new_connection.mqtt_tls_insecure_hint").to_string()),
+            )
+        })
+        // SNI 限制提示：rumqttc 用地址作为证书校验名
+        .child(
+            div()
+                .text_xs()
+                .text_color(gpui_kit::rgb(0x9ca3af))
+                .child(t!("new_connection.mqtt_tls_sni_hint").to_string()),
+        )
 }
 
 /// 渲染 TLS 证书路径行（输入框 + 选择文件按钮）

@@ -6,8 +6,9 @@ use rust_i18n::t;
 use crate::config;
 use crate::config::app_stats::AppStats;
 use crate::config::connection::{
-    ConnectionConfig, ConnectionStatus, ConnectionType, DecoderConfig, MqttSettings, MqttVersion,
-    Qos, TlsSettings, TlsVerifyMode, TrailerKind, WillSettings, generate_mqtt_client_id,
+    ConnectionConfig, ConnectionStatus, ConnectionType, DecoderConfig, MqttScheme, MqttSettings,
+    MqttVersion, Qos, TlsSettings, TlsVerifyMode, TrailerKind, WillSettings,
+    generate_mqtt_client_id, normalize_mqtt_ws_path,
 };
 use crate::config::storage::{ConfigStorage, MqttTopicHistoryEntry};
 use crate::core::random::{
@@ -212,8 +213,10 @@ pub struct NetAssistantApp {
     pub mqtt_will_payload_input: Entity<InputState>,
     pub edit_mqtt_will_qos: Qos,
     pub mqtt_will_retain: bool,
-    /// TLS 启用开关（仅 MQTT；关闭时其余 TLS 字段不参与构造）
-    pub edit_mqtt_tls_enabled: bool,
+    /// 连接方式（mqtt/mqtts/ws/wss；由 transport + tls.enabled 派生，不持久化）
+    pub edit_mqtt_scheme: MqttScheme,
+    /// WebSocket 路径输入（仅 ws/wss 生效；留空 = 默认 /mqtt）
+    pub mqtt_ws_path_input: Entity<InputState>,
     /// TLS 证书校验模式
     pub edit_mqtt_tls_verify: TlsVerifyMode,
     /// CA 证书路径（自定义 CA 模式必填）
@@ -446,6 +449,11 @@ impl NetAssistantApp {
         });
         let mqtt_will_topic_input = cx.new(|cx| InputState::new(window, cx));
         let mqtt_will_payload_input = cx.new(|cx| InputState::new(window, cx));
+        // WebSocket 路径输入（占位符为默认 /mqtt）
+        let mqtt_ws_path_input = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(t!("new_connection.mqtt_ws_path_placeholder").to_string())
+        });
         // TLS 证书路径输入（可手动填写，也可由「选择文件」回填）
         let mqtt_tls_ca_input = cx.new(|cx| {
             InputState::new(window, cx)
@@ -610,7 +618,8 @@ impl NetAssistantApp {
             mqtt_will_payload_input,
             edit_mqtt_will_qos: Qos::AtMostOnce,
             mqtt_will_retain: false,
-            edit_mqtt_tls_enabled: false,
+            edit_mqtt_scheme: MqttScheme::Mqtt,
+            mqtt_ws_path_input,
             edit_mqtt_tls_verify: TlsVerifyMode::SystemRoots,
             mqtt_tls_ca_input,
             mqtt_tls_cert_input,
@@ -2753,8 +2762,10 @@ impl NetAssistantApp {
             .update(cx, |i, cx| i.set_value(String::new(), window, cx));
         self.edit_mqtt_will_qos = Qos::AtMostOnce;
         self.mqtt_will_retain = false;
-        // TLS 默认关闭（与历史行为一致）
-        self.edit_mqtt_tls_enabled = false;
+        // 连接方式默认 mqtt://（明文 TCP），WebSocket 路径清空
+        self.edit_mqtt_scheme = MqttScheme::Mqtt;
+        self.mqtt_ws_path_input
+            .update(cx, |i, cx| i.set_value(String::new(), window, cx));
         self.edit_mqtt_tls_verify = TlsVerifyMode::SystemRoots;
         self.mqtt_tls_ca_input
             .update(cx, |i, cx| i.set_value(String::new(), window, cx));
@@ -2963,6 +2974,11 @@ impl NetAssistantApp {
         });
         self.edit_mqtt_clean_session = settings.clean_session;
         self.edit_mqtt_version = settings.protocol_version;
+        // 连接方式与 WebSocket 路径回填（scheme 由 transport + tls.enabled 派生）
+        self.edit_mqtt_scheme = settings.scheme();
+        self.mqtt_ws_path_input.update(cx, |i, cx| {
+            i.set_value(settings.ws_path.clone().unwrap_or_default(), window, cx)
+        });
         self.mqtt_session_expiry_input.update(cx, |i, cx| {
             i.set_value(
                 settings
@@ -3004,9 +3020,8 @@ impl NetAssistantApp {
             }
         }
 
-        // TLS 回填（None = 明文；选中系统根证书即视为已开启）
+        // TLS 明细回填（是否生效由 scheme 决定）
         let tls = settings.tls.unwrap_or_default();
-        self.edit_mqtt_tls_enabled = tls.enabled;
         self.edit_mqtt_tls_verify = tls.verify;
         self.mqtt_tls_ca_input.update(cx, |i, cx| {
             i.set_value(tls.ca_path.clone().unwrap_or_default(), window, cx)
@@ -3232,8 +3247,8 @@ impl NetAssistantApp {
             } else {
                 None
             };
-            // TLS 设置（仅启用时构造；路径留空视为未填写）
-            let tls = if self.edit_mqtt_tls_enabled {
+            // TLS 设置（仅 mqtts/wss 时构造；路径留空视为未填写）
+            let tls = if self.edit_mqtt_scheme.uses_tls() {
                 let ca_path = trimmed_input(cx, &self.mqtt_tls_ca_input);
                 let client_cert_path = trimmed_input(cx, &self.mqtt_tls_cert_input);
                 let client_key_path = trimmed_input(cx, &self.mqtt_tls_key_input);
@@ -3260,7 +3275,7 @@ impl NetAssistantApp {
             } else {
                 None
             };
-            Some(MqttSettings {
+            let mut settings = MqttSettings {
                 client_id,
                 username,
                 password,
@@ -3271,7 +3286,17 @@ impl NetAssistantApp {
                 session_expiry_secs,
                 receive_maximum,
                 tls,
-            })
+                ..MqttSettings::default()
+            };
+            // 连接方式落库：transport 与 tls.enabled 由 scheme 统一写入
+            settings.set_scheme(self.edit_mqtt_scheme);
+            // 路径仅在 WebSocket 下有意义；空输入归一化为 None（网络层回退 /mqtt）
+            settings.ws_path = if self.edit_mqtt_scheme.is_ws() {
+                normalize_mqtt_ws_path(&self.mqtt_ws_path_input.read(cx).value())
+            } else {
+                None
+            };
+            Some(settings)
         } else {
             None
         };

@@ -20,7 +20,7 @@ use crate::network::events::{
 };
 use crate::network::interfaces::{NetworkConnection, NetworkServer};
 use crate::network::protocol::frame::{flush_batch, process_frame_shared};
-use crate::network::protocol::mqtt_tls::build_transport;
+use crate::network::protocol::mqtt_transport;
 use crate::network::protocol::subscription_tracker::{
     ACK_TIMEOUT, CHUNK_SIZE, SubscriptionTracker,
 };
@@ -77,11 +77,9 @@ fn broker_endpoint_sentinel() -> SocketAddr {
 /// 时会 panic（`set_clean_session` 断言），此处提前规避。
 fn build_options(config: &ClientConfig) -> Result<MqttOptions, String> {
     let settings = config.mqtt.clone().unwrap_or_default();
-    let mut options = MqttOptions::new(
-        settings.client_id.clone(),
-        config.server_address.clone(),
-        config.server_port,
-    );
+    // WebSocket 需完整 URL；TCP/TLS 仍传纯主机名
+    let addr = mqtt_transport::broker_addr(&config.server_address, config.server_port, &settings);
+    let mut options = MqttOptions::new(settings.client_id.clone(), addr, config.server_port);
     // KeepAlive 由 rumqttc 内建（自动 PINGREQ），无需自建心跳
     options.set_keep_alive(Duration::from_secs(settings.keep_alive_secs as u64));
     options.set_clean_session(settings.clean_session || settings.client_id.is_empty());
@@ -99,9 +97,9 @@ fn build_options(config: &ClientConfig) -> Result<MqttOptions, String> {
             will.retain,
         ));
     }
-    // TLS：仅启用时覆盖 transport（默认 Transport::Tcp，行为不变）
-    if let Some(tls) = settings.tls.as_ref().filter(|t| t.enabled) {
-        options.set_transport(build_transport(tls)?);
+    // 传输层：TCP（默认）/ TLS / WebSocket / WSS
+    if let Some(transport) = mqtt_transport::select_transport(&settings)? {
+        options.set_transport(transport);
     }
     Ok(options)
 }
@@ -918,7 +916,7 @@ impl NetworkServer for MqttServer {
 mod tests {
     use super::*;
     use crate::config::connection::{
-        ConnectionType, MqttSettings, TlsSettings, TlsVerifyMode, WillSettings,
+        ConnectionType, MqttSettings, MqttTransport, TlsSettings, TlsVerifyMode, WillSettings,
     };
     use crate::core::message_processor::DefaultMessageProcessor;
     use crate::reply::model::{MatchNode, ReplyPayload, ReplyRule, ReplyRulesConfig, RuleCodec};
@@ -1051,6 +1049,45 @@ mod tests {
         });
         let options = build_options(&disabled).expect("未启用的 TLS 配置不应参与构造");
         assert!(matches!(options.transport(), rumqttc::Transport::Tcp));
+    }
+
+    /// WebSocket：broker 地址必须是完整 URL，transport 为 Ws。
+    #[test]
+    fn test_build_options_uses_ws_url_and_transport() {
+        let mut config = mqtt_config(MqttSettings {
+            transport: MqttTransport::WebSocket,
+            ws_path: None,
+            ..MqttSettings::default()
+        });
+        config.server_port = 8083;
+        let options = build_options(&config).expect("WebSocket 配置应可构造");
+        assert_eq!(
+            options.broker_address(),
+            ("ws://broker.example:8083/mqtt".to_string(), 8083)
+        );
+        assert!(matches!(options.transport(), rumqttc::Transport::Ws));
+    }
+
+    /// WSS：scheme 为 wss、transport 为 Wss，路径缺少前导斜杠时自动补齐。
+    #[test]
+    fn test_build_options_uses_wss_url_and_transport() {
+        let mut config = mqtt_config(MqttSettings {
+            transport: MqttTransport::WebSocket,
+            ws_path: Some("mqtt/custom".to_string()),
+            tls: Some(TlsSettings {
+                enabled: true,
+                verify: TlsVerifyMode::Insecure,
+                ..TlsSettings::default()
+            }),
+            ..MqttSettings::default()
+        });
+        config.server_port = 8084;
+        let options = build_options(&config).expect("WSS 配置应可构造");
+        assert_eq!(
+            options.broker_address(),
+            ("wss://broker.example:8084/mqtt/custom".to_string(), 8084)
+        );
+        assert!(matches!(options.transport(), rumqttc::Transport::Wss(_)));
     }
 
     /// P4：同一文案只发一次；文案变化重新发送；清空后同样的文案可再次发送。

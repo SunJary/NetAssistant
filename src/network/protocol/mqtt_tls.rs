@@ -24,6 +24,20 @@ use crate::config::connection::{TlsSettings, TlsVerifyMode};
 
 /// 由配置构造 rumqttc TLS 传输（错误为可直接展示给用户的本地化文案）。
 pub fn build_transport(tls: &TlsSettings) -> Result<Transport, String> {
+    Ok(Transport::tls_with_config(TlsConfiguration::Rustls(
+        build_client_config(tls)?,
+    )))
+}
+
+/// 由配置构造 WSS（WebSocket over TLS）传输；证书校验逻辑与 TLS 完全一致。
+pub fn build_wss_transport(tls: &TlsSettings) -> Result<Transport, String> {
+    Ok(Transport::Wss(TlsConfiguration::Rustls(
+        build_client_config(tls)?,
+    )))
+}
+
+/// 构造 rustls 客户端配置（TLS 与 WSS 共用）。
+fn build_client_config(tls: &TlsSettings) -> Result<Arc<ClientConfig>, String> {
     let provider = Arc::new(aws_lc_rs::default_provider());
     let roots = build_roots(tls)?;
 
@@ -48,9 +62,7 @@ pub fn build_transport(tls: &TlsSettings) -> Result<Transport, String> {
             .set_certificate_verifier(Arc::new(NoVerify(provider)));
     }
 
-    Ok(Transport::tls_with_config(TlsConfiguration::Rustls(
-        Arc::new(config),
-    )))
+    Ok(Arc::new(config))
 }
 
 /// 构造根证书库：系统根 / 自定义 CA / 跳过校验（空库）。
@@ -216,6 +228,13 @@ mod tests {
         let transport =
             build_transport(&settings(TlsVerifyMode::Insecure)).expect("跳过校验应可构造");
         assert!(matches!(transport, Transport::Tls(_)));
+    }
+
+    #[test]
+    fn insecure_mode_builds_wss_transport() {
+        let transport =
+            build_wss_transport(&settings(TlsVerifyMode::Insecure)).expect("跳过校验应可构造");
+        assert!(matches!(transport, Transport::Wss(_)));
     }
 
     #[test]

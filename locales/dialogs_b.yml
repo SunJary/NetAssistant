@@ -298,6 +298,70 @@ new_connection:
     ru: "Версия протокола"
     pt-BR: "Versão do protocolo"
     es: "Versión del protocolo"
+  mqtt_transport_label:
+    zh-CN: 连接方式
+    en: Transport
+    ja: "接続方式"
+    de: "Übertragung"
+    ru: "Транспорт"
+    pt-BR: "Transporte"
+    es: "Transporte"
+  mqtt_scheme_mqtt:
+    zh-CN: "mqtt://"
+    en: "mqtt://"
+    ja: "mqtt://"
+    de: "mqtt://"
+    ru: "mqtt://"
+    pt-BR: "mqtt://"
+    es: "mqtt://"
+  mqtt_scheme_mqtts:
+    zh-CN: "mqtts://"
+    en: "mqtts://"
+    ja: "mqtts://"
+    de: "mqtts://"
+    ru: "mqtts://"
+    pt-BR: "mqtts://"
+    es: "mqtts://"
+  mqtt_scheme_ws:
+    zh-CN: "ws://"
+    en: "ws://"
+    ja: "ws://"
+    de: "ws://"
+    ru: "ws://"
+    pt-BR: "ws://"
+    es: "ws://"
+  mqtt_scheme_wss:
+    zh-CN: "wss://"
+    en: "wss://"
+    ja: "wss://"
+    de: "wss://"
+    ru: "wss://"
+    pt-BR: "wss://"
+    es: "wss://"
+  mqtt_ws_path_label:
+    zh-CN: WebSocket 路径
+    en: WebSocket Path
+    ja: "WebSocket パス"
+    de: "WebSocket-Pfad"
+    ru: "Путь WebSocket"
+    pt-BR: "Caminho WebSocket"
+    es: "Ruta WebSocket"
+  mqtt_ws_path_placeholder:
+    zh-CN: /mqtt
+    en: /mqtt
+    ja: /mqtt
+    de: /mqtt
+    ru: /mqtt
+    pt-BR: /mqtt
+    es: /mqtt
+  mqtt_ws_path_hint:
+    zh-CN: 默认 /mqtt，具体以 broker 配置为准
+    en: Defaults to /mqtt; match your broker configuration
+    ja: "既定は /mqtt。broker の設定に合わせてください"
+    de: "Standard /mqtt; gemäß Broker-Konfiguration anpassen"
+    ru: "По умолчанию /mqtt; уточните в настройках брокера"
+    pt-BR: "Padrão /mqtt; ajuste conforme o broker"
+    es: "Por defecto /mqtt; ajústelo según el broker"
   mqtt_session_expiry_label:
     zh-CN: 会话过期（秒）
     en: Session Expiry (seconds)
@@ -442,14 +506,6 @@ new_connection:
     ru: "При указании пароля имя пользователя обязательно (MQTT требует имя пользователя для пароля)"
     pt-BR: "O usuário é obrigatório quando há senha (o MQTT exige um usuário para a senha)"
     es: "El nombre de usuario es obligatorio si se define una contraseña (MQTT exige un nombre de usuario para la contraseña)"
-  mqtt_tls_label:
-    zh-CN: 启用 TLS/SSL
-    en: Enable TLS/SSL
-    ja: "TLS/SSL を有効化"
-    de: "TLS/SSL aktivieren"
-    ru: "Включить TLS/SSL"
-    pt-BR: "Ativar TLS/SSL"
-    es: "Activar TLS/SSL"
   mqtt_tls_verify_label:
     zh-CN: 证书校验
     en: Certificate Verification

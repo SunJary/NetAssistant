@@ -321,6 +321,66 @@ pub fn generate_mqtt_client_id() -> String {
     )
 }
 
+/// MQTT 传输方式（持久化为 "tcp" / "websocket"）。
+///
+/// 旧配置无此字段 → `Tcp`，行为与历史版本一致（见 plans/plan-mqtt-websocket.md）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum MqttTransport {
+    #[default]
+    Tcp,
+    WebSocket,
+}
+
+/// MQTT 连接方式（传输 + TLS 的派生视图）。
+///
+/// 仅用于表单交互与默认端口推导，**不持久化**：真源始终是
+/// `MqttSettings.transport` + `MqttSettings.tls`。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum MqttScheme {
+    /// mqtt:// 明文 TCP
+    #[default]
+    Mqtt,
+    /// mqtts:// TCP + TLS
+    Mqtts,
+    /// ws:// 明文 WebSocket
+    Ws,
+    /// wss:// WebSocket + TLS
+    Wss,
+}
+
+impl MqttScheme {
+    /// 该连接方式的默认端口（与 MQTTX / EMQX 一致）
+    pub fn default_port(self) -> u16 {
+        match self {
+            MqttScheme::Mqtt => 1883,
+            MqttScheme::Mqtts => 8883,
+            MqttScheme::Ws => 8083,
+            MqttScheme::Wss => 8084,
+        }
+    }
+
+    pub fn uses_tls(self) -> bool {
+        matches!(self, MqttScheme::Mqtts | MqttScheme::Wss)
+    }
+
+    pub fn is_ws(self) -> bool {
+        matches!(self, MqttScheme::Ws | MqttScheme::Wss)
+    }
+}
+
+/// 归一化 WebSocket 路径：trim 后为空 → None；非空补前导 `/`（允许 query）。
+pub fn normalize_mqtt_ws_path(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        None
+    } else if trimmed.starts_with('/') {
+        Some(trimmed.to_string())
+    } else {
+        Some(format!("/{trimmed}"))
+    }
+}
+
 /// MQTT 遗嘱消息设置（首版 payload 仅文本；规划 §5.1）
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WillSettings {
@@ -358,6 +418,12 @@ pub struct MqttSettings {
     /// TLS 设置（None = 明文连接，行为与历史版本一致）
     #[serde(default)]
     pub tls: Option<TlsSettings>,
+    /// 传输方式（旧配置无此字段 → TCP）
+    #[serde(default)]
+    pub transport: MqttTransport,
+    /// WebSocket 路径（仅 transport == WebSocket 生效；None = 默认 /mqtt）
+    #[serde(default)]
+    pub ws_path: Option<String>,
 }
 
 impl Default for MqttSettings {
@@ -373,6 +439,41 @@ impl Default for MqttSettings {
             session_expiry_secs: None,
             receive_maximum: None,
             tls: None,
+            transport: MqttTransport::Tcp,
+            ws_path: None,
+        }
+    }
+}
+
+impl MqttSettings {
+    /// 由已持久化字段派生连接方式（transport + tls.enabled）
+    pub fn scheme(&self) -> MqttScheme {
+        let is_ws = self.transport == MqttTransport::WebSocket;
+        let tls = self.tls.as_ref().map(|t| t.enabled).unwrap_or(false);
+        match (is_ws, tls) {
+            (false, false) => MqttScheme::Mqtt,
+            (false, true) => MqttScheme::Mqtts,
+            (true, false) => MqttScheme::Ws,
+            (true, true) => MqttScheme::Wss,
+        }
+    }
+
+    /// 写入连接方式：只调整 transport 与 tls.enabled，保留既有 TLS 明细字段
+    pub fn set_scheme(&mut self, scheme: MqttScheme) {
+        self.transport = if scheme.is_ws() {
+            MqttTransport::WebSocket
+        } else {
+            MqttTransport::Tcp
+        };
+        match &mut self.tls {
+            Some(tls) => tls.enabled = scheme.uses_tls(),
+            None if scheme.uses_tls() => {
+                self.tls = Some(TlsSettings {
+                    enabled: true,
+                    ..TlsSettings::default()
+                })
+            }
+            None => {}
         }
     }
 }
@@ -601,8 +702,9 @@ impl ConnectionConfig {
 #[cfg(test)]
 mod tests {
     use super::{
-        ClientConfig, ConnectionConfig, ConnectionType, MqttSettings, MqttVersion, Qos,
-        ServerConfig, TlsSettings, TlsVerifyMode, TrailerKind, WillSettings, apply_trailer,
+        ClientConfig, ConnectionConfig, ConnectionType, MqttScheme, MqttSettings, MqttTransport,
+        MqttVersion, Qos, ServerConfig, TlsSettings, TlsVerifyMode, TrailerKind, WillSettings,
+        apply_trailer, normalize_mqtt_ws_path,
     };
 
     #[test]
@@ -630,10 +732,14 @@ mod tests {
                 client_key_path: None,
                 alpn: Some("mqtt".to_string()),
             }),
+            transport: MqttTransport::WebSocket,
+            ws_path: Some("/mqtt".to_string()),
         };
         let json = serde_json::to_string(&settings).unwrap();
         // 版本用可读的 "5.0"，而非枚举名
         assert!(json.contains("\"protocol_version\":\"5.0\""));
+        assert!(json.contains("\"transport\":\"websocket\""));
+        assert!(json.contains("\"ws_path\":\"/mqtt\""));
         let back: MqttSettings = serde_json::from_str(&json).unwrap();
         assert_eq!(back, settings);
     }
@@ -669,6 +775,8 @@ mod tests {
         assert!(settings.session_expiry_secs.is_none());
         assert!(settings.receive_maximum.is_none());
         assert!(settings.tls.is_none(), "默认不启用 TLS");
+        assert_eq!(settings.transport, MqttTransport::Tcp);
+        assert!(settings.ws_path.is_none());
     }
 
     /// 旧配置的 mqtt 段没有新增字段 → 版本 3.1.1、v5 属性为 None，不得反序列化失败。
@@ -688,6 +796,61 @@ mod tests {
         assert_eq!(settings.protocol_version, MqttVersion::V311);
         assert!(settings.session_expiry_secs.is_none());
         assert!(settings.receive_maximum.is_none());
+        assert_eq!(settings.transport, MqttTransport::Tcp, "旧配置默认 TCP");
+        assert!(settings.ws_path.is_none(), "旧配置无 WebSocket 路径");
+    }
+
+    /// scheme 是 transport + tls.enabled 的派生视图，四种组合一一对应。
+    #[test]
+    fn mqtt_scheme_derives_from_transport_and_tls() {
+        let mut settings = MqttSettings::default();
+        assert_eq!(settings.scheme(), MqttScheme::Mqtt);
+
+        settings.transport = MqttTransport::WebSocket;
+        assert_eq!(settings.scheme(), MqttScheme::Ws);
+
+        settings.tls = Some(TlsSettings {
+            enabled: true,
+            ..TlsSettings::default()
+        });
+        assert_eq!(settings.scheme(), MqttScheme::Wss);
+
+        settings.transport = MqttTransport::Tcp;
+        assert_eq!(settings.scheme(), MqttScheme::Mqtts);
+    }
+
+    /// set_scheme 只切换 transport/tls.enabled，不覆盖已配置的证书明细。
+    #[test]
+    fn mqtt_set_scheme_keeps_tls_details() {
+        let mut settings = MqttSettings::default();
+        settings.set_scheme(MqttScheme::Wss);
+        assert_eq!(settings.transport, MqttTransport::WebSocket);
+        let tls = settings.tls.clone().expect("WSS 应自动创建 TLS 配置");
+        assert!(tls.enabled);
+
+        // 补一份自定义 CA 明细后切回明文，明细应保留但 enabled=false
+        if let Some(tls) = settings.tls.as_mut() {
+            tls.verify = TlsVerifyMode::CustomCa;
+            tls.ca_path = Some("D:/certs/ca.pem".to_string());
+        }
+        settings.set_scheme(MqttScheme::Ws);
+        let tls = settings.tls.clone().expect("明细不应被删除");
+        assert!(!tls.enabled);
+        assert_eq!(tls.verify, TlsVerifyMode::CustomCa);
+        assert_eq!(tls.ca_path.as_deref(), Some("D:/certs/ca.pem"));
+        assert_eq!(settings.transport, MqttTransport::WebSocket);
+    }
+
+    /// WebSocket 路径归一化：空 → None；缺少前导斜杠自动补齐；query 原样保留。
+    #[test]
+    fn mqtt_ws_path_normalization() {
+        assert_eq!(normalize_mqtt_ws_path("   "), None);
+        assert_eq!(normalize_mqtt_ws_path("mqtt"), Some("/mqtt".to_string()));
+        assert_eq!(normalize_mqtt_ws_path("/mqtt"), Some("/mqtt".to_string()));
+        assert_eq!(
+            normalize_mqtt_ws_path(" mqtt?token=1 "),
+            Some("/mqtt?token=1".to_string())
+        );
     }
 
     #[test]

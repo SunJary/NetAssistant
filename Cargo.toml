@@ -42,7 +42,8 @@ encoding_rs = "0.8"
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
 # 注意: mqtt.rs 的洪泛批聚合依赖 `EventLoop.state.events`(pub 但非文档化语义),
 # 升级 0.25.x 补丁版本前需回归验证批次边界与断开排空行为。
-rumqttc = "0.25"
+# websocket feature：MQTT over WebSocket（ws/wss），复用 use-rustls 后端。
+rumqttc = { version = "0.25", features = ["websocket"] }
 # MQTT TLS：复用 rumqttc 已启用的 rustls 后端（避免引入第二个 TLS 栈）。
 # 版本与 Cargo.lock 中既有条目对齐，不会产生重复版本。
 rustls = "0.23"
