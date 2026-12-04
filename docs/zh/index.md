@@ -23,7 +23,7 @@ hero:
 features:
   - icon: 🔌
     title: 多协议支持
-    details: 完整支持 TCP/UDP 客户端与服务端，以及 MQTT 3.1.1 / 5.0 客户端（TLS、订阅独立开关、QoS 0/1/2、遗嘱消息），IPv4/IPv6 双栈适应各种网络环境。
+    details: 完整支持 TCP/UDP 客户端与服务端，以及 MQTT 3.1.1 / 5.0 客户端（TLS、MQTT over WebSocket（ws/wss）、订阅独立开关、QoS 0/1/2、遗嘱消息），IPv4/IPv6 双栈适应各种网络环境。
   - icon: 🧰
     title: 内置工具箱
     details: 转换、校验、哈希、时间、JSON、编码、随机七组常用工具，输入即出结果，结果一键复制，无需切换到外部网站。

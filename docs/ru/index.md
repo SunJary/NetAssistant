@@ -15,7 +15,7 @@ hero:
       link: /ru/download
     - theme: alt
       text: Руководство пользователя
-      link: /en/guide/
+      link: /ru/guide/
     - theme: alt
       text: GitHub
       link: https://github.com/SunJary/NetAssistant
@@ -23,7 +23,7 @@ hero:
 features:
   - icon: 🔌
     title: Поддержка нескольких протоколов
-    details: Полная поддержка режимов TCP/UDP-клиента и сервера, а также MQTT-клиента 3.1.1 / 5.0 (TLS, отдельные переключатели подписок, QoS 0/1/2, last-will сообщения) и двойной стек IPv4/IPv6 для любой сетевой среды.
+    details: Полная поддержка режимов TCP/UDP-клиента и сервера, а также MQTT-клиента 3.1.1 / 5.0 (TLS, MQTT over WebSocket через ws/wss, отдельные переключатели подписок, QoS 0/1/2, last-will сообщения) и двойной стек IPv4/IPv6 для любой сетевой среды.
   - icon: 🧰
     title: Встроенный набор инструментов
     details: Семь повседневных групп — конвертация, контрольные суммы, хеширование, время, JSON, кодирование и случайные данные — с мгновенным результатом и копированием в один клик, без перехода на сторонние сайты.
@@ -77,34 +77,34 @@ features:
 - **Кроссплатформенность**: полная поддержка Windows, Linux и macOS, нативные сборки для x64 и ARM64
 - **Открытый код и бесплатность**: распространяется по лицензии Apache-2.0, вклад приветствуется
 
-Подробнее — в разделе [Возможности](/en/features); чтобы начать, прочитайте [Руководство](/en/guide/). Сравнение с NetAssist и похожими инструментами — в [таблице сравнения](/en/comparison).
+Подробнее — в разделе [Возможности](/ru/features); чтобы начать, прочитайте [Руководство](/ru/guide/). Сравнение с NetAssist и похожими инструментами — в [таблице сравнения](/ru/comparison).
 
 ## Скачать по платформам
 
-- [Сетевой отладчик для Windows](/en/windows-network-debug-tool): установка одной командой через winget, Windows 10/11 на x64 и ARM64
-- [Сетевой отладчик для Mac](/en/mac-network-debug-tool): универсальный DMG для Apple Silicon и Intel
-- [Сетевой отладчик для Linux](/en/linux-network-debug-tool): deb, AppImage и tar.gz для x86_64 и ARM64
+- [Сетевой отладчик для Windows](/ru/windows-network-debug-tool): установка одной командой через winget, Windows 10/11 на x64 и ARM64
+- [Сетевой отладчик для Mac](/ru/mac-network-debug-tool): универсальный DMG для Apple Silicon и Intel
+- [Сетевой отладчик для Linux](/ru/linux-network-debug-tool): deb, AppImage и tar.gz для x86_64 и ARM64
 
 ## Популярные руководства
 
-- [Альтернатива NetAssist: сравнение и переход](/en/compare/netassist)
-- [TCP-отладчик: отправка, приём и разбиение на кадры](/en/tcp-debug-tool)
-- [UDP-отладчик: отправка без соединения и ответы от нескольких устройств](/en/udp-debug-tool)
-- [Socket-отладчик: прослушивание портов и проверка доступности](/en/socket-debug-tool)
-- [HEX-отправка: HEX-данные и преобразование в текст](/en/hex-send)
-- [Отладка Modbus TCP: кадры и CRC16](/en/modbus-tcp)
-- [«Склейка» пакетов TCP: причины, четыре решения и отладка](/en/tcp-sticky-packet)
-- [Руководство по отладке MQTT: страницы по задачам](/en/mqtt)
-- [Сравнение MQTT-клиентов: MQTTX, Explorer и MQTT.fx](/en/compare/)
-- [MQTT-клиент: лёгкий инструмент отладки MQTT 3.1.1 / 5.0](/en/mqtt-client)
-- [Альтернатива MQTTX: сравнение лёгких MQTT-клиентов](/en/comparison-mqttx)
-- [Учебник по MQTT: подключение, подписка и публикация](/en/guide/mqtt)
-- [Диагностика MQTT: подключения и пропавшие сообщения](/en/mqtt-troubleshooting)
-- [MQTT TLS: проверка сертификатов и взаимная аутентификация](/en/mqtt-tls)
-- [MQTT 5.0: срок жизни сессии и коды причин](/en/mqtt-5)
-- [Сравнение с MQTT Explorer](/en/compare/mqtt-explorer)
-- [Сравнение с MQTT.fx](/en/compare/mqtt-fx)
-- [MQTT: частые вопросы](/en/mqtt-faq)
-- [Установка MQTT-клиента в Linux](/en/mqtt-client-linux)
-- [Нагрузочное тестирование TCP/UDP: QPS и задержка p99](/en/tcp-stress-test)
-- [Поиск устройств по UDP-широковещанию: поиск в локальной сети и диагностика](/en/udp-broadcast-device-discovery)
+- [Альтернатива NetAssist: сравнение и переход](/ru/compare/netassist)
+- [TCP-отладчик: отправка, приём и разбиение на кадры](/ru/tcp-debug-tool)
+- [UDP-отладчик: отправка без соединения и ответы от нескольких устройств](/ru/udp-debug-tool)
+- [Socket-отладчик: прослушивание портов и проверка доступности](/ru/socket-debug-tool)
+- [HEX-отправка: HEX-данные и преобразование в текст](/ru/hex-send)
+- [Отладка Modbus TCP: кадры и CRC16](/ru/modbus-tcp)
+- [«Склейка» пакетов TCP: причины, четыре решения и отладка](/ru/tcp-sticky-packet)
+- [Руководство по отладке MQTT: страницы по задачам](/ru/mqtt)
+- [Сравнение MQTT-клиентов: MQTTX, Explorer и MQTT.fx](/ru/compare/)
+- [MQTT-клиент: лёгкий инструмент отладки MQTT 3.1.1 / 5.0](/ru/mqtt-client)
+- [Альтернатива MQTTX: сравнение лёгких MQTT-клиентов](/ru/comparison-mqttx)
+- [Учебник по MQTT: подключение, подписка и публикация](/ru/guide/mqtt)
+- [Диагностика MQTT: подключения и пропавшие сообщения](/ru/mqtt-troubleshooting)
+- [MQTT TLS: проверка сертификатов и взаимная аутентификация](/ru/mqtt-tls)
+- [MQTT 5.0: срок жизни сессии и коды причин](/ru/mqtt-5)
+- [Сравнение с MQTT Explorer](/ru/compare/mqtt-explorer)
+- [Сравнение с MQTT.fx](/ru/compare/mqtt-fx)
+- [MQTT: частые вопросы](/ru/mqtt-faq)
+- [Установка MQTT-клиента в Linux](/ru/mqtt-client-linux)
+- [Нагрузочное тестирование TCP/UDP: QPS и задержка p99](/ru/tcp-stress-test)
+- [Поиск устройств по UDP-широковещанию: поиск в локальной сети и диагностика](/ru/udp-broadcast-device-discovery)

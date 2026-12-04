@@ -75,7 +75,7 @@ head:
                 "name": "支持 MQTT 吗？",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "NetAssistant 支持 MQTT 3.1.1 / 5.0 客户端与 TLS；NetAssist 不提供 MQTT 功能。MQTT over WebSocket 与 5.0 高级特性未提供。"
+                  "text": "NetAssistant 支持 MQTT 3.1.1 / 5.0 客户端、TLS 与 MQTT over WebSocket（ws:// / wss://）；NetAssist 不提供 MQTT 功能。5.0 高级特性未提供。"
                 }
               }
             ]
@@ -110,7 +110,7 @@ head:
 | TCP 粘包解码 | 原始 / 行分隔 / 长度前缀 / JSON | 有限 |
 | 内置高并发压测 | QPS + p50/p95/p99 | 无 |
 | IPv6 | 完整支持 | 部分支持 |
-| MQTT | MQTT 3.1.1 / 5.0 客户端 | 无 |
+| MQTT | MQTT 3.1.1 / 5.0 客户端（TCP / TLS / WebSocket） | 无 |
 | 消息搜索/收藏/导出 | 支持，TXT / JSON / CSV | 有限 |
 | 自动回复 / 周期发送 | 支持 | 支持 |
 | 界面 | GPUI 原生渲染，暗黑模式，多标签 | 传统界面 |
@@ -158,7 +158,7 @@ NetAssistant 的报文以聊天式记录展示，支持关键字搜索、收藏�
 
 ### MQTT 与多协议
 
-NetAssist 专注于 TCP/UDP。NetAssistant 在同一个工具里增加了 MQTT 客户端，协议版本可选 3.1.1 与 5.0，支持订阅管理、QoS 0/1/2、retain、遗嘱消息与自动回复，并支持 TLS（含三档证书校验与双向认证）；MQTT over WebSocket 与 5.0 高级特性未提供。
+NetAssist 专注于 TCP/UDP。NetAssistant 在同一个工具里增加了 MQTT 客户端，协议版本可选 3.1.1 与 5.0，支持订阅管理、QoS 0/1/2、retain、遗嘱消息与自动回复，并支持 TLS（含三档证书校验与双向认证）与 MQTT over WebSocket（ws:// / wss://）；5.0 高级特性未提供。
 
 ### 自动化能力
 
@@ -215,7 +215,7 @@ NetAssistant 不依赖云端服务，收发数据在本机与目标端之间传�
 
 ### 支持 MQTT 吗？
 
-NetAssistant 支持 MQTT 3.1.1 / 5.0 客户端与 TLS；NetAssist 不提供 MQTT 功能。MQTT over WebSocket 与 5.0 高级特性未提供。
+NetAssistant 支持 MQTT 3.1.1 / 5.0 客户端、TLS 与 MQTT over WebSocket（ws:// / wss://）；NetAssist 不提供 MQTT 功能。5.0 高级特性未提供。
 
 ## 相关页面
 

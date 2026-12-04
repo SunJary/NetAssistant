@@ -69,7 +69,7 @@ There is no shortage of MQTT clients on Windows, but most of them are dedicated 
 
 - Windows 10 1709 or later, or Windows 11
 - x64 or ARM64
-- Outbound network access to the broker on port 1883 (plain) or 8883 (TLS)
+- Outbound network access to the broker on port 1883 (mqtt), 8883 (mqtts), 8083 (ws) or 8084 (wss)
 
 ## Installation
 
@@ -94,8 +94,8 @@ On first launch SmartScreen may warn about an unknown publisher; once you trust 
 ## First MQTT connection
 
 1. Open NetAssistant, click `+ New` and choose **MQTT** as the protocol
-2. Enter the broker address, port (1883 or 8883), client ID, username and password
-3. Turn on TLS if encryption is needed and choose the certificate verification mode
+2. Enter the broker address, port (1883, 8883, 8083 or 8084), client ID, username and password
+3. If encryption is needed, choose mqtts:// (8883) or wss:// (8084) and choose the certificate verification mode
 4. After connecting, subscribe to `test/#` or a real business topic in the left panel
 5. In the send area, fill in topic, QoS, retain and payload, then publish
 

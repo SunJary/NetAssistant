@@ -70,7 +70,7 @@ head:
 - **NetAssistant**（本サイトのツール）: オープンソースでクロスプラットフォーム。**Windows・Linux・macOS に対応**し、x64/ARM64 のネイティブビルドがあるため Mac でもそのまま動作します → [ダウンロード](/ja/download)
 - **NetAssist**（定番の Windows 専用ツール）: macOS 版・Linux 版はありません
 
-Mac や Linux で TCP/UDP をデバッグする場合は、使い慣れたデバッグツールと同じ感覚で使える **NetAssistant** をそのままお使いください。詳しくは[はじめに](/en/guide/)と[比較表](/en/comparison)をご覧ください。
+Mac や Linux で TCP/UDP をデバッグする場合は、使い慣れたデバッグツールと同じ感覚で使える **NetAssistant** をそのままお使いください。詳しくは[はじめに](/ja/guide/)と[比較表](/ja/comparison)をご覧ください。
 
 ## NetAssistant と NetAssist の違いは何ですか？
 
@@ -83,7 +83,7 @@ Mac や Linux で TCP/UDP をデバッグする場合は、使い慣れたデバ
 | TCP デコーダー（スティッキーパケット） | 生データ / 行 / 長さプレフィックス / JSON | 限定的 |
 | TCP/UDP 高並列負荷テスト | ✅ QPS + p50/p95/p99 | ❌ |
 
-詳しくは[比較表](/en/comparison)をご覧ください。
+詳しくは[比較表](/ja/comparison)をご覧ください。
 
 ## winget で NetAssistant をインストールするには？
 
@@ -124,4 +124,4 @@ NetAssistant にはバイトストリームを自動で分割する 4 種の TCP
 3. **長さプレフィックス**: ヘッダーの長さフィールドで分割
 4. **JSON**: 完全な JSON オブジェクト単位で分割
 
-詳しくは [TCP/UDP デバッグガイド](/en/guide/tcp-udp)をご覧ください。
+詳しくは [TCP/UDP デバッグガイド](/ja/guide/tcp-udp)をご覧ください。

@@ -35,7 +35,7 @@ head:
                 "name": "MQTT over TLS や WebSocket に対応していますか？",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "TLS に対応しており、MQTT over WebSocket には対応していません。接続設定で TLS を有効にし、システムルート、カスタム CA、検証スキップから選択できます。相互 TLS 用のクライアント証明書と秘密鍵も任意で指定でき、3.1.1 と 5.0 の両方に適用されます。"
+                  "text": "TLS に対応しており、MQTT over WebSocket にも ws://（8083）と wss://（8084）で対応しています。接続方式で mqtts://（8883）または wss://（8084）を選択し、システムルート、カスタム CA、検証スキップから選択できます。相互 TLS 用のクライアント証明書と秘密鍵も任意で指定でき、3.1.1 と 5.0 の両方に適用されます。wss:// でも同じ TLS 設定が適用され、WebSocket パスは既定で /mqtt です。"
                 }
               },
               {
@@ -43,7 +43,7 @@ head:
                 "name": "NetAssistant は MQTTX の代わりになりますか？",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "軽量なデバッグ用途では代わりになります。日常的なサブスクライブ、パブリッシュ、TLS の作業、低メモリ環境、Windows の現場端末、TCP/UDP と並行した MQTT デバッグなどに適しています。MQTT over WebSocket、スクリプト、データ可視化、より充実した 5.0 機能が必要な場合は MQTTX の方が適しています。"
+                  "text": "軽量なデバッグ用途では代わりになります。日常的なサブスクライブ、パブリッシュ、TLS の作業、低メモリ環境、Windows の現場端末、TCP/UDP と並行した MQTT デバッグなどに適しています。スクリプト、データ可視化、より充実した 5.0 機能が必要な場合は MQTTX の方が適しています。"
                 }
               },
               {
@@ -64,9 +64,9 @@ head:
 
 デバイスがパブリッシュしているか、トピックが正しいか、QoS が機能しているかを確かめるために、たまにブローカーへ接続するだけなら、Electron 製クライアントをインストールするのは大げさです。NetAssistant は **MQTT クライアント**（MQTT 3.1.1 / 5.0）を TCP/UDP ツールと同じアプリに内蔵しており、Rust 製でメモリ使用量は約 20MB です。
 
-**位置づけ**: MQTTX のような専用クライアントに対する、軽量でシナリオ重視の代替手段です。日常的なサブスクライブ、パブリッシュ、TLS の作業には十分で、低メモリ環境、Windows の現場端末、TCP/UDP と並行して MQTT をデバッグする場面ではより手軽に使えます。MQTTX のすべての機能を置き換えることは目的としておらず、MQTT over WebSocket、スクリプト、データ可視化には対応していません。MQTT 5.0 も基本機能のみのため、そうした用途では MQTTX の方が適しています。
+**位置づけ**: MQTTX のような専用クライアントに対する、軽量でシナリオ重視の代替手段です。日常的なサブスクライブ、パブリッシュ、TLS の作業には十分で、低メモリ環境、Windows の現場端末、TCP/UDP と並行して MQTT をデバッグする場面ではより手軽に使えます。MQTTX のすべての機能を置き換えることは目的としておらず、スクリプト、データ可視化には対応していません。MQTT 5.0 も基本機能のみのため、そうした用途では MQTTX の方が適しています。
 
-> [NetAssistant をダウンロード](/ja/download) · [MQTTX との詳細比較](/en/comparison-mqttx) · [すべての機能](/en/features)
+> [NetAssistant をダウンロード](/ja/download) · [MQTTX との詳細比較](/ja/comparison-mqttx) · [すべての機能](/ja/features)
 
 ![MQTT 接続の新規作成](../../assets/screenshots/en/screenshot_mqtt_new_client.png)
 
@@ -77,19 +77,19 @@ head:
 - **アプリを増やしたくない開発者**: TCP/UDP と MQTT のデバッグを 1 つのツールに集約
 - **低メモリ環境**: たまの MQTT 確認のために数百 MB のクライアントを使いたくない場合
 
-**向かない用途**: MQTT over WebSocket、ユーザープロパティなどの完全な 5.0 機能、スクリプト、大規模な接続管理。これらには MQTTX や EMQX などの専用クライアントをお使いください。
+**向かない用途**: ユーザープロパティなどの完全な 5.0 機能、スクリプト、大規模な接続管理、独立した WebSocket プロトコルのデバッグ。これらには MQTTX や EMQX などの専用クライアントをお使いください。
 
 ## 主な機能
 
 ### 接続設定
 
-ブローカーのアドレスとポート（デフォルトは 1883）、Client ID、ユーザー名／パスワード、キープアライブを指定して MQTT 接続を作成します。プロトコルバージョンは 5.0（デフォルト）または 3.1.1 を選択できます。追加設定ではクリーンセッションと遺言メッセージ（トピック / ペイロード / QoS / retain）を設定できます。
+ブローカーのアドレスとポート（デフォルトは 1883）、Client ID、ユーザー名／パスワード、キープアライブを指定して MQTT 接続を作成します。プロトコルバージョンは 5.0（デフォルト）または 3.1.1 を選択できます。接続方式は `mqtt://`（既定ポート 1883）、`mqtts://`（8883）、`ws://`（8083）、`wss://`（8084）の 4 種類から選択でき、ws/wss では「WebSocket パス」入力欄が表示されます（既定値は `/mqtt`、例: `ws://broker.emqx.io:8083/mqtt`）。旧バージョンで保存した接続設定はそのまま利用でき、移行は不要です。追加設定ではクリーンセッションと遺言メッセージ（トピック / ペイロード / QoS / retain）を設定できます。
 
 接続名は任意です。設定すると接続一覧とタブタイトルに名前が表示され（アドレスは情報パネルに、一覧では `name @ host:port [PROTOCOL]` として表示されます）、空の場合はアドレスが使われます。接続を右クリックすると「接続名を変更」「接続を複製」を選べます。複製すると元の設定が新しい接続に引き継がれ、MQTT では新しい Client ID が生成されるため、2 つのクライアントが同じブローカーで互いを切断し合うことはありません。
 
 ### MQTT over TLS
 
-TLS を有効にすると接続が暗号化され、3.1.1 と 5.0 の両方で利用できます。証明書の検証には 3 つのモードがあります:
+mqtts:// または wss:// を選択すると接続が暗号化され、3.1.1 と 5.0 の両方で利用できます。証明書の検証には 3 つのモードがあります:
 
 - **システムルート**（デフォルト）: システムのトラストストアで検証
 - **カスタム CA**: PEM ファイルのパスをファイル選択ダイアログで指定。プライベート CA を使うブローカー向け
@@ -141,13 +141,13 @@ TLS を有効にすると接続が暗号化され、3.1.1 と 5.0 の両方で�
 | 構成 | Rust + GPUI ネイティブ | Electron + Vue |
 | メモリ | 約 20MB | 数百 MB |
 | MQTT バージョン | MQTT 3.1.1 / 5.0（基本機能） | MQTT 3.1.1 / 5.0（より完全） |
-| TLS / WebSocket | TLS 対応（3 種の検証モード、相互 TLS）、WebSocket 非対応 | 両方対応 |
+| TLS / WebSocket | TLS 対応（3 種の検証モード、相互 TLS）、MQTT over WebSocket 対応（ws:// / wss://、パスは既定で /mqtt） | 両方対応 |
 | スクリプト | なし | あり |
 | 接続管理 | 基本的なマルチ接続 | より高度 |
 | TCP/UDP デバッグとの統合 | 同一アプリ | 別アプリ |
 | 価格 | 無料・オープンソース | 無料 |
 
-結論: **基本的な MQTT デバッグには NetAssistant、WebSocket・スクリプト・より充実した 5.0 機能には MQTTX** を選んでください。詳しくは [MQTTX との比較](/en/comparison-mqttx)をご覧ください。
+結論: **基本的な MQTT デバッグには NetAssistant、スクリプト・データ可視化・より充実した 5.0 機能には MQTTX** を選んでください。詳しくは [MQTTX との比較](/ja/comparison-mqttx)をご覧ください。
 
 ## FAQ
 
@@ -157,11 +157,11 @@ TLS を有効にすると接続が暗号化され、3.1.1 と 5.0 の両方で�
 
 ### MQTT over TLS や WebSocket に対応していますか？
 
-TLS に対応しており、MQTT over WebSocket には対応していません。接続設定で TLS を有効にし、システムルート、カスタム CA、検証スキップから選択できます。相互 TLS 用のクライアント証明書と秘密鍵も任意で指定でき、3.1.1 と 5.0 の両方に適用されます。
+TLS に対応しており、MQTT over WebSocket にも ws://（8083）と wss://（8084）で対応しています。接続方式で mqtts://（8883）または wss://（8084）を選択し、システムルート、カスタム CA、検証スキップから選択できます。相互 TLS 用のクライアント証明書と秘密鍵も任意で指定でき、3.1.1 と 5.0 の両方に適用されます。wss:// でも同じ TLS 設定が適用され、WebSocket パスは既定で /mqtt です。
 
 ### NetAssistant は MQTTX の代わりになりますか？
 
-軽量なデバッグ用途では代わりになります。日常的なサブスクライブ、パブリッシュ、TLS の作業、低メモリ環境、Windows の現場端末、TCP/UDP と並行した MQTT デバッグなどに適しています。MQTT over WebSocket、スクリプト、データ可視化、より充実した 5.0 機能が必要な場合は MQTTX の方が適しています。
+軽量なデバッグ用途では代わりになります。日常的なサブスクライブ、パブリッシュ、TLS の作業、低メモリ環境、Windows の現場端末、TCP/UDP と並行した MQTT デバッグなどに適しています。スクリプト、データ可視化、より充実した 5.0 機能が必要な場合は MQTTX の方が適しています。
 
 ### QoS 2 と retain に対応していますか？
 
@@ -173,16 +173,16 @@ TLS に対応しており、MQTT over WebSocket には対応していません�
 
 ## 関連ページ
 
-- [MQTT チュートリアル: 接続・サブスクライブ・パブリッシュ](/en/guide/mqtt)
-- [MQTT トラブルシューティング](/en/mqtt-troubleshooting)
-- [MQTT TLS の設定](/en/mqtt-tls)
-- [MQTT 5.0 クライアント](/en/mqtt-5)
-- [MQTT テストのシナリオ](/en/mqtt-testing)
-- [MQTTX との比較](/en/comparison-mqttx)
-- [MQTT Explorer との比較](/en/compare/mqtt-explorer)
-- [MQTT.fx との比較](/en/compare/mqtt-fx)
-- [MQTT FAQ](/en/mqtt-faq)
-- プラットフォーム別インストール: [Windows](/en/mqtt-client-windows)、[macOS](/en/mqtt-client-mac)、[Linux](/en/mqtt-client-linux)
-- [TCP/UDP 負荷テスト](/en/tcp-stress-test)
-- [すべての機能](/en/features)
+- [MQTT チュートリアル: 接続・サブスクライブ・パブリッシュ](/ja/guide/mqtt)
+- [MQTT トラブルシューティング](/ja/mqtt-troubleshooting)
+- [MQTT TLS の設定](/ja/mqtt-tls)
+- [MQTT 5.0 クライアント](/ja/mqtt-5)
+- [MQTT テストのシナリオ](/ja/mqtt-testing)
+- [MQTTX との比較](/ja/comparison-mqttx)
+- [MQTT Explorer との比較](/ja/compare/mqtt-explorer)
+- [MQTT.fx との比較](/ja/compare/mqtt-fx)
+- [MQTT FAQ](/ja/mqtt-faq)
+- プラットフォーム別インストール: [Windows](/ja/mqtt-client-windows)、[macOS](/ja/mqtt-client-mac)、[Linux](/ja/mqtt-client-linux)
+- [TCP/UDP 負荷テスト](/ja/tcp-stress-test)
+- [すべての機能](/ja/features)
 - [NetAssistant をダウンロード](/ja/download)

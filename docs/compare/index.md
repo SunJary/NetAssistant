@@ -1,24 +1,24 @@
 ---
 title: "MQTT Client Comparison: MQTTX, Explorer, MQTT.fx"
-description: "Compare four MQTT clients: MQTTX for WebSocket and scripting, MQTT Explorer for broker-wide topic trees, commercial MQTT.fx and free lightweight NetAssistant with TCP/UDP."
+description: "Compare four MQTT clients: MQTTX for scripting and full 5.0, MQTT Explorer for broker-wide topic trees, commercial MQTT.fx and free lightweight NetAssistant with TCP/UDP."
 ---
 
 # MQTT Client Comparison: Choosing the Best MQTT Client
 
-There is no single answer when choosing an MQTT client: the differences come down to four things — whether it is free, how many resources it uses, whether you need WebSocket or scripting, and whether you are browsing a broker or watching messages to troubleshoot. The verdicts come first, then the scenarios.
+There is no single answer when choosing an MQTT client: the differences come down to four things — whether it is free, how many resources it uses, whether you need scripting or full 5.0, and whether you are browsing a broker or watching messages to troubleshoot. The verdicts come first, then the scenarios.
 
 ## The short answer
 
 | Tool | License | Stack | Protocol scope | UI model | Best for |
 | ---- | ---- | ---- | ---- | ---- | ---- |
-| MQTTX | Free and open source | Electron | MQTT (TCP / TLS / WebSocket) | Chat-style send and receive + scripting | Full-feature debugging, WebSocket, automation |
+| MQTTX | Free and open source | Electron | MQTT (TCP / TLS / WebSocket) | Chat-style send and receive + scripting | Full-feature debugging, scripting, automation |
 | MQTT Explorer | Free and open source | Electron | MQTT | Topic tree + numeric charts | Browsing broker structure, cleaning up retained messages |
 | MQTT.fx | Commercial, trial available | Java | MQTT | Topic browser + message editor | Existing licenses, full 5.0 tooling |
-| NetAssistant | Free and open source (Apache-2.0) | Rust native | TCP/UDP + MQTT | Message stream + session topic tree | Lightweight field work, mixed TCP/UDP debugging |
+| NetAssistant | Free and open source (Apache-2.0) | Rust native | TCP/UDP + MQTT (TCP / TLS / WebSocket) | Message stream + session topic tree | Lightweight field work, mixed TCP/UDP debugging |
 
 ## Choose by scenario
 
-- **You need WebSocket, scripting or full 5.0 properties**: choose [MQTTX](/comparison-mqttx)
+- **You need scripting, data visualization or full 5.0 properties**: choose [MQTTX](/comparison-mqttx)
 - **You want to map the topics on a broker and bulk-clean retained messages**: choose [MQTT Explorer](/compare/mqtt-explorer)
 - **Your company already owns a license and the team workflow is fixed**: keep using [MQTT.fx](/compare/mqtt-fx)
 - **You want free, low memory, and TCP/UDP plus MQTT in one place**: choose [NetAssistant](/mqtt-client)
@@ -32,7 +32,7 @@ Electron clients pack in more features but usually hold a higher resident memory
 
 ### Transport and protocols
 
-MQTTX supports WebSocket, which suits browser or cloud-platform access; NetAssistant supports direct TCP only, but puts TCP/UDP clients and servers alongside MQTT in the same app. MQTT Explorer and MQTT.fx focus mainly on MQTT itself.
+MQTTX supports WebSocket, which suits cloud-platform access; NetAssistant also supports MQTT over WebSocket via `ws://` and `wss://` (path defaults to `/mqtt`) alongside `mqtt://` and `mqtts://`, and puts TCP/UDP clients and servers alongside MQTT in the same app. MQTT Explorer and MQTT.fx focus mainly on MQTT itself.
 
 ### UI model
 

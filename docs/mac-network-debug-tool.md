@@ -59,7 +59,7 @@ head:
                 "name": "Does it support MQTT?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Yes, MQTT 3.1.1 / 5.0 with TLS, subscriptions, QoS 0/1/2, retain and last-will messages. MQTT over WebSocket and advanced 5.0 features are not provided."
+                  "text": "Yes, MQTT 3.1.1 / 5.0 with TLS, subscriptions, QoS 0/1/2, retain and last-will messages. MQTT over WebSocket is supported over ws:// and wss://; advanced 5.0 features are not provided."
                 }
               }
             ]
@@ -175,7 +175,7 @@ Packet Sender covers more protocols, including SSL/DTLS, HTTP and CLI automation
 
 ### Does it support MQTT?
 
-Yes, MQTT 3.1.1 / 5.0 with TLS, subscriptions, QoS 0/1/2, retain and last-will messages. MQTT over WebSocket and advanced 5.0 features are not provided.
+Yes, MQTT 3.1.1 / 5.0 with TLS, subscriptions, QoS 0/1/2, retain and last-will messages. MQTT over WebSocket is supported over ws:// and wss://; advanced 5.0 features are not provided.
 
 ## Related pages
 

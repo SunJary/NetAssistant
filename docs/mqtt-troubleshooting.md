@@ -14,7 +14,7 @@ head:
             "name": "What is the most common reason an MQTT connection is refused?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Wrong host or port, a TLS mismatch, a duplicate client ID, bad credentials and missing ACL permissions are the usual causes. 3.1.1 CONNACK return codes and 5.0 reason codes tell these cases apart."
+              "text": "Wrong host or port, a connection type or port mismatch, a duplicate client ID, bad credentials and missing ACL permissions are the usual causes. 3.1.1 CONNACK return codes and 5.0 reason codes tell these cases apart."
             }
           },
           {
@@ -60,7 +60,7 @@ Most MQTT failures fall into a few buckets: the network is unreachable, credenti
 ## Three quick checks
 
 1. **Is the port reachable?** On Windows run `Test-NetConnection broker.example.com -Port 1883`; on macOS or Linux run `nc -vz broker.example.com 1883`. Timeouts usually mean network, VPN, firewall or cloud security-group problems.
-2. **Do host, port and TLS match?** 1883 is plain MQTT and 8883 is TLS. Connecting to 8883 without TLS, or enabling TLS on 1883, fails the handshake. MQTT over WebSocket is not supported, so `ws://` and `wss://` endpoints cannot connect directly.
+2. **Do host, port and connection type match?** 1883 is mqtt://, 8883 is mqtts://, 8083 is ws:// and 8084 is wss://. Using mqtt:// or ws:// on 8883/8084, or mqtts:// or wss:// on 1883/8083, fails the handshake. For `ws://` and `wss://`, also check that the WebSocket path matches the broker (default `/mqtt`). A standalone WebSocket protocol client is still not provided.
 3. **Are the client ID and credentials correct?** Client IDs must be unique per broker; reusing one kicks the previous connection offline. Bad credentials or ACL denial show up in the CONNACK return code.
 
 > If only your machine cannot connect, check corporate networks, proxies, VPNs and cloud IP allowlists first.
@@ -88,7 +88,7 @@ Most MQTT failures fall into a few buckets: the network is unreachable, credenti
 | hostname mismatch | The connected host is not in the certificate SAN | Connect with a name from the certificate, or reissue it for that address |
 | certificate expired | Expired certificate | Renew the broker certificate; skip verification temporarily for local testing |
 | Broker requires a client certificate | Mutual TLS is enabled | Provide a client certificate and private key (PEM) as a pair |
-| handshake failure / no response | Port and TLS mismatch, or ALPN requirements | Enable TLS on 8883 and disable it on 1883; fill in ALPN if the broker requires it |
+| handshake failure / no response | Connection type and port mismatch, a wrong WebSocket path, or ALPN requirements | Use mqtts:// (8883) or wss:// (8084) for TLS, and mqtt:// (1883) or ws:// (8083) for plaintext; match the WebSocket path; fill in ALPN if the broker requires it |
 
 **Skip verification** skips identity checks only; traffic is still encrypted. It is meant for self-signed development certificates, not production.
 
@@ -157,7 +157,7 @@ The will is published by the broker only on an abnormal disconnect, such as a ne
 
 Collect the following before asking for help:
 
-- Broker host, port, protocol version and whether TLS is enabled
+- Broker host, port, protocol version and connection type (mqtt://, mqtts://, ws:// or wss://)
 - The full error message or reason code (a screenshot is fine)
 - Client ID, username (never the password), subscription topic and publish topic
 - QoS and retain used when publishing
@@ -169,7 +169,7 @@ Open an issue on [GitHub Issues](https://github.com/SunJary/NetAssistant/issues)
 
 ### What is the most common reason an MQTT connection is refused?
 
-Wrong host or port, a TLS mismatch, a duplicate client ID, bad credentials or a missing ACL. 3.1.1 CONNACK return codes and 5.0 reason codes distinguish these cases.
+Wrong host or port, a connection type or port mismatch, a duplicate client ID, bad credentials and missing ACL permissions are the usual causes. 3.1.1 CONNACK return codes and 5.0 reason codes tell these cases apart.
 
 ### Why do I receive no messages after subscribing?
 

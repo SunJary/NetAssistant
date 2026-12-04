@@ -65,11 +65,11 @@ head:
 
 ## A ferramenta clássica de depuração de rede NetAssist suporta macOS?
 
-É preciso distinguir duas ferramentas com nomes parecidos: o NetAssistant (ferramenta multiplataforma documentada neste site) suporta macOS, Windows e Linux com builds nativos x64 e ARM64, enquanto o clássico NetAssist, de nome semelhante, oferece apenas versão para Windows. Para depurar TCP/UDP no macOS ou no Linux, use o NetAssistant diretamente. Veja o [guia de introdução](/en/guide/) e a [tabela de comparação completa](/en/comparison).
+É preciso distinguir duas ferramentas com nomes parecidos: o NetAssistant (ferramenta multiplataforma documentada neste site) suporta macOS, Windows e Linux com builds nativos x64 e ARM64, enquanto o clássico NetAssist, de nome semelhante, oferece apenas versão para Windows. Para depurar TCP/UDP no macOS ou no Linux, use o NetAssistant diretamente. Veja o [guia de introdução](/pt-BR/guide/) e a [tabela de comparação completa](/pt-BR/comparison).
 
 ## Qual é a diferença entre NetAssistant e NetAssist?
 
-São softwares diferentes. O NetAssist é uma ferramenta de código fechado exclusiva para Windows; o NetAssistant é uma ferramenta open source (Apache-2.0) multiplataforma escrita em Rust, com suporte a Windows/Linux/macOS em x64 e ARM64, quatro decodificadores TCP para sticky packets e teste de carga de alta concorrência integrado (QPS e latência p50/p95/p99). Veja a [tabela de comparação completa](/en/comparison).
+São softwares diferentes. O NetAssist é uma ferramenta de código fechado exclusiva para Windows; o NetAssistant é uma ferramenta open source (Apache-2.0) multiplataforma escrita em Rust, com suporte a Windows/Linux/macOS em x64 e ARM64, quatro decodificadores TCP para sticky packets e teste de carga de alta concorrência integrado (QPS e latência p50/p95/p99). Veja a [tabela de comparação completa](/pt-BR/comparison).
 
 | | NetAssistant | NetAssist |
 | ---- | ---- | ---- |
@@ -92,4 +92,4 @@ Sim. O NetAssistant é distribuído sob a licença **Apache-2.0**, todos os recu
 
 ## Como tratar TCP sticky packets?
 
-O NetAssistant traz quatro decodificadores TCP que dividem o fluxo de bytes automaticamente, sem contar bytes manualmente: dados brutos (exibidos na ordem de chegada), delimitado por linha (divisão por quebra de linha), prefixo de comprimento (divisão pelo campo de tamanho do cabeçalho) e JSON (divisão por objeto JSON completo). Veja o [guia de depuração TCP/UDP](/en/guide/tcp-udp) para saber como usar.
+O NetAssistant traz quatro decodificadores TCP que dividem o fluxo de bytes automaticamente, sem contar bytes manualmente: dados brutos (exibidos na ordem de chegada), delimitado por linha (divisão por quebra de linha), prefixo de comprimento (divisão pelo campo de tamanho do cabeçalho) e JSON (divisão por objeto JSON completo). Veja o [guia de depuração TCP/UDP](/pt-BR/guide/tcp-udp) para saber como usar.

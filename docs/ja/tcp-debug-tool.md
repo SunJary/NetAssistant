@@ -72,7 +72,7 @@ head:
 
 TCP のデバッグでは、主に 3 つの場面でつまずきます。ポートに接続できない、受信したバイトがつながって見える、リクエストに応答が返らない。NetAssistant はクライアント／サーバー接続、4 種のデコーダー、返信ルール、定期送信を 1 つのウィンドウにまとめ、これらをまとめて解決します。
 
-> [NetAssistant をダウンロード](/ja/download) · [TCP/UDP デバッグガイド](/en/guide/tcp-udp) · [すべての機能](/en/features)
+> [NetAssistant をダウンロード](/ja/download) · [TCP/UDP デバッグガイド](/ja/guide/tcp-udp) · [すべての機能](/ja/features)
 
 ![TCP クライアントの送受信](../../assets/screenshots/en/screenshot_client.png)
 
@@ -97,7 +97,7 @@ IPv4 と IPv6 の両方に対応しています。サーバーモードでは複
 
 TCP はメッセージの境界を保持しません。どこで 1 つのメッセージが完了するかを決めるのがデコーダーです。NetAssistant は生データ、行区切り、長さプレフィックス、JSON の 4 種を用意しており、独自バイナリ、テキストプロトコル、TLV、TCP 上の JSON に対応します。
 
-デコーダーの選択を誤ると、メッセージがつながって見える最も一般的な原因になります。デコーダーは表示と分割だけに影響し、送信するバイト列は変わりません。境界のルール、トレードオフ、トラブルシューティングは [TCP スティッキーパケット](/en/tcp-sticky-packet)をご覧ください。
+デコーダーの選択を誤ると、メッセージがつながって見える最も一般的な原因になります。デコーダーは表示と分割だけに影響し、送信するバイト列は変わりません。境界のルール、トレードオフ、トラブルシューティングは [TCP スティッキーパケット](/ja/tcp-sticky-packet)をご覧ください。
 
 ![TCP デコーダーの設定](../../assets/screenshots/en/screenshot_tcp_decoder.png)
 
@@ -122,7 +122,7 @@ TCP はメッセージの境界を保持しません。どこで 1 つのメッ�
 
 ## 負荷テストを行うタイミング
 
-機能確認が通ったら、JMeter や wrk をインストールする代わりに、内蔵の [TCP/UDP 負荷テスト](/en/tcp-stress-test)で QPS と p99 レイテンシを測定しましょう。
+機能確認が通ったら、JMeter や wrk をインストールする代わりに、内蔵の [TCP/UDP 負荷テスト](/ja/tcp-stress-test)で QPS と p99 レイテンシを測定しましょう。
 
 ## FAQ
 
@@ -148,9 +148,9 @@ TCP はメッセージ境界を持たないバイトストリームです。改�
 
 ## 関連ページ
 
-- [TCP スティッキーパケット](/en/tcp-sticky-packet)
-- [TCP/UDP 負荷テスト](/en/tcp-stress-test)
-- [ソケットデバッグツール](/en/socket-debug-tool)
+- [TCP スティッキーパケット](/ja/tcp-sticky-packet)
+- [TCP/UDP 負荷テスト](/ja/tcp-stress-test)
+- [ソケットデバッグツール](/ja/socket-debug-tool)
 - [UDP デバッグツール](/ja/udp-debug-tool)
-- [Windows ネットワーク診断ツール](/en/windows-network-debug-tool)
-- [すべての機能](/en/features)
+- [Windows ネットワーク診断ツール](/ja/windows-network-debug-tool)
+- [すべての機能](/ja/features)

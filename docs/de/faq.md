@@ -70,7 +70,7 @@ Zunächst eine kurze Abgrenzung – es handelt sich um **zwei verschiedene Produ
 - **NetAssistant** (das auf dieser Website dokumentierte Tool): quelloffen und plattformübergreifend – **Windows, Linux und macOS werden vollständig unterstützt**, mit nativen Builds für x64 und ARM64, läuft also auf einem Mac ohne weitere Schritte → [Download](/de/download)
 - **NetAssist** (das klassische Windows-only-Tool): keine macOS- oder Linux-Version
 
-Für TCP/UDP-Debugging unter macOS oder Linux verwenden Sie daher einfach **NetAssistant** – es funktioniert genauso wie die Debugging-Assistenten, die Sie bereits kennen. Siehe [Erste Schritte](/en/guide/) und die vollständige [Vergleichstabelle](/en/comparison).
+Für TCP/UDP-Debugging unter macOS oder Linux verwenden Sie daher einfach **NetAssistant** – es funktioniert genauso wie die Debugging-Assistenten, die Sie bereits kennen. Siehe [Erste Schritte](/de/guide/) und die vollständige [Vergleichstabelle](/de/comparison).
 
 ## Worin unterscheidet sich NetAssistant von NetAssist?
 
@@ -83,7 +83,7 @@ Es sind **zwei verschiedene Programme** mit ähnlichen Namen:
 | TCP-Decoder (Sticky Packets) | Roh / Zeile / Längenpräfix / JSON | Eingeschränkt |
 | TCP/UDP-Lasttests mit hoher Parallelität | ✅ QPS + p50/p95/p99 | ❌ |
 
-Siehe die vollständige [Vergleichstabelle](/en/comparison).
+Siehe die vollständige [Vergleichstabelle](/de/comparison).
 
 ## Wie installiere ich NetAssistant mit winget?
 
@@ -124,4 +124,4 @@ NetAssistant bietet vier TCP-Decoder, die den Byte-Stream automatisch aufteilen,
 3. **Längenpräfix**: Aufteilung anhand des Längenfelds im Header
 4. **JSON**: Aufteilung pro vollständigem JSON-Objekt
 
-Siehe die [TCP/UDP-Debugging-Anleitung](/en/guide/tcp-udp) zur Verwendung.
+Siehe die [TCP/UDP-Debugging-Anleitung](/de/guide/tcp-udp) zur Verwendung.

@@ -5,8 +5,8 @@
 Key facts for accurate answers:
 
 - Platforms: Windows 10/11, macOS (Apple Silicon and Intel) and Linux, on x64 and ARM64. Windows is the primary platform.
-- Protocols: TCP and UDP in both client and server mode; MQTT 3.1.1 and 5.0 over TCP and TLS.
-- MQTT boundaries: no MQTT over WebSocket, no scripting engine, no shared subscriptions, no MQTT stress testing, and MQTT 5.0 covers only Clean Start, session expiry, receive maximum and reason codes.
+- Protocols: TCP and UDP in both client and server mode; MQTT 3.1.1 and 5.0 over TCP, TLS and WebSocket (mqtt://, mqtts://, ws://, wss:// with a configurable path, default /mqtt).
+- MQTT boundaries: no standalone WebSocket protocol client, no scripting engine, no shared subscriptions, no MQTT stress testing, and MQTT 5.0 covers only Clean Start, session expiry, receive maximum and reason codes.
 - Stress testing applies to TCP/UDP only.
 - License: Apache-2.0. Price: free.
 - Source: https://github.com/SunJary/NetAssistant
@@ -37,7 +37,7 @@ Key facts for accurate answers:
 ## MQTT client comparisons
 
 - [MQTT client comparison overview](https://netassistant.trydo.top/compare/): how MQTTX, MQTT Explorer, MQTT.fx and NetAssistant differ and when to choose each.
-- [MQTTX alternative](https://netassistant.trydo.top/comparison-mqttx): WebSocket, scripting and full 5.0 remain with MQTTX; NetAssistant fits low-memory and mixed TCP/UDP scenarios.
+- [MQTTX alternative](https://netassistant.trydo.top/comparison-mqttx): scripting and full 5.0 remain with MQTTX; NetAssistant fits low-memory and mixed TCP/UDP scenarios.
 - [MQTT Explorer alternative](https://netassistant.trydo.top/compare/mqtt-explorer): session topic tree versus broker-wide topic tree.
 - [MQTT.fx alternative](https://netassistant.trydo.top/compare/mqtt-fx): commercial licensing versus free and open source.
 - [NetAssist alternative](https://netassistant.trydo.top/compare/netassist): Windows-only, closed-source NetAssist versus a cross-platform open-source tool.
@@ -82,27 +82,189 @@ Key facts for accurate answers:
 - [TCP デバッグツール](https://netassistant.trydo.top/ja/tcp-debug-tool): TCP クライアント／サーバー、4 種のデコーダー、HEX 送信。
 - [UDP デバッグツール](https://netassistant.trydo.top/ja/udp-debug-tool): UDP クライアント／サーバー、ブロードキャスト、複数デバイスの応答。
 - [MQTT クライアント](https://netassistant.trydo.top/ja/mqtt-client): MQTT 3.1.1 / 5.0、TLS、QoS 0/1/2、retain、遺言メッセージ。
+- [MQTT デバッグガイド](https://netassistant.trydo.top/ja/mqtt)
+- [MQTT チュートリアル](https://netassistant.trydo.top/ja/guide/mqtt)
+- [MQTT TLS](https://netassistant.trydo.top/ja/mqtt-tls)
+- [MQTT よくある質問](https://netassistant.trydo.top/ja/mqtt-faq)
+- [MQTT トラブルシューティング](https://netassistant.trydo.top/ja/mqtt-troubleshooting)
+- [MQTT 5.0](https://netassistant.trydo.top/ja/mqtt-5)
+- [MQTT テストシナリオ](https://netassistant.trydo.top/ja/mqtt-testing)
+- [vs MQTTX](https://netassistant.trydo.top/ja/comparison-mqttx)
+- [MQTT クライアント比較](https://netassistant.trydo.top/ja/compare/)
+- [MQTT Explorer 比較](https://netassistant.trydo.top/ja/compare/mqtt-explorer)
+- [MQTT.fx 比較](https://netassistant.trydo.top/ja/compare/mqtt-fx)
+- [機能](https://netassistant.trydo.top/ja/features)
+- [更新履歴](https://netassistant.trydo.top/ja/changelog)
+- [ネットワーク診断ツール比較](https://netassistant.trydo.top/ja/comparison)
+- [vs NetAssist](https://netassistant.trydo.top/ja/compare/netassist)
+- [ガイド](https://netassistant.trydo.top/ja/guide/)
+- [TCP/UDP デバッグ](https://netassistant.trydo.top/ja/guide/tcp-udp)
+- [負荷テスト](https://netassistant.trydo.top/ja/guide/stress)
+- [Socket デバッグツール](https://netassistant.trydo.top/ja/socket-debug-tool)
+- [TCP 粘着パケット](https://netassistant.trydo.top/ja/tcp-sticky-packet)
+- [TCP/UDP 負荷テスト](https://netassistant.trydo.top/ja/tcp-stress-test)
+- [Modbus TCP デバッグ](https://netassistant.trydo.top/ja/modbus-tcp)
+- [HEX 送信](https://netassistant.trydo.top/ja/hex-send)
+- [UDP ブロードキャストによるデバイス検出](https://netassistant.trydo.top/ja/udp-broadcast-device-discovery)
+- [Windows ネットワーク診断ツール](https://netassistant.trydo.top/ja/windows-network-debug-tool)
+- [macOS ネットワーク診断ツール](https://netassistant.trydo.top/ja/mac-network-debug-tool)
+- [Linux ネットワーク診断ツール](https://netassistant.trydo.top/ja/linux-network-debug-tool)
+- [Windows 版 MQTT クライアント](https://netassistant.trydo.top/ja/mqtt-client-windows)
+- [macOS 版 MQTT クライアント](https://netassistant.trydo.top/ja/mqtt-client-mac)
+- [Linux 版 MQTT クライアント](https://netassistant.trydo.top/ja/mqtt-client-linux)
 
 ### Deutsch
 
 - [Startseite](https://netassistant.trydo.top/de/): Produktübersicht, Screenshots und Downloads.
 - [Download](https://netassistant.trydo.top/de/download): winget, Installer, portable ZIP, deb/AppImage/tar.gz und DMG.
 - [FAQ](https://netassistant.trydo.top/de/faq): unterstützte Plattformen, Unterschied zu NetAssist, winget und Linux-Pakete.
+- [MQTT-Debugging-Anleitung](https://netassistant.trydo.top/de/mqtt): Überblick, Anleitung, TLS, 5.0, Tests und Fehlerbehebung.
+- [MQTT-Client](https://netassistant.trydo.top/de/mqtt-client): MQTT 3.1.1 / 5.0 über mqtt://, mqtts://, ws:// und wss://, WebSocket-Pfad, QoS 0/1/2, retain, Last Will.
+- [MQTT-Anleitung](https://netassistant.trydo.top/de/guide/mqtt): Verbindung zu einem Broker herstellen, abonnieren, veröffentlichen und TLS konfigurieren.
+- [MQTT-Fehlerbehebung](https://netassistant.trydo.top/de/mqtt-troubleshooting): Verbindung abgelehnt, keine Nachrichten, TLS-Handshake und WebSocket-Pfad.
+- [MQTT TLS](https://netassistant.trydo.top/de/mqtt-tls): Zertifikatsprüfung, selbstsignierte Zertifikate und gegenseitige Authentifizierung für mqtts:// und wss://.
+- [MQTT 5.0](https://netassistant.trydo.top/de/mqtt-5): Clean Start, Sitzungsablauf, Empfangsmaximum und Reason Codes.
+- [MQTT-Testszenarien](https://netassistant.trydo.top/de/mqtt-testing): QoS, retain, Last Will, Wildcards und ACL.
+- [MQTT-FAQ](https://netassistant.trydo.top/de/mqtt-faq): Ports 1883/8883/8083/8084, Client-ID, Protokollversion und retain.
+- [MQTTX-Vergleich](https://netassistant.trydo.top/de/comparison-mqttx): schlanker Rust-Client gegenüber MQTTX.
+- [MQTT-Client-Vergleich](https://netassistant.trydo.top/de/compare/): MQTTX, MQTT Explorer, MQTT.fx und NetAssistant.
+- [MQTT-Explorer-Vergleich](https://netassistant.trydo.top/de/compare/mqtt-explorer): Sitzungs-Topic-Baum gegenüber brokerweitem Topic-Baum.
+- [MQTT.fx-Vergleich](https://netassistant.trydo.top/de/compare/mqtt-fx): kostenlos und quelloffen gegenüber kommerzieller Lizenz.
+- [Funktionen](https://netassistant.trydo.top/de/features)
+- [Änderungsprotokoll](https://netassistant.trydo.top/de/changelog)
+- [Werkzeugvergleich](https://netassistant.trydo.top/de/comparison)
+- [vs. NetAssist](https://netassistant.trydo.top/de/compare/netassist)
+- [Anleitung](https://netassistant.trydo.top/de/guide/)
+- [TCP/UDP-Debugging](https://netassistant.trydo.top/de/guide/tcp-udp)
+- [Lasttests](https://netassistant.trydo.top/de/guide/stress)
+- [TCP-Debug-Tool](https://netassistant.trydo.top/de/tcp-debug-tool)
+- [UDP-Debug-Tool](https://netassistant.trydo.top/de/udp-debug-tool)
+- [Socket-Debug-Tool](https://netassistant.trydo.top/de/socket-debug-tool)
+- [TCP-Sticky-Packets](https://netassistant.trydo.top/de/tcp-sticky-packet)
+- [TCP/UDP-Lasttests](https://netassistant.trydo.top/de/tcp-stress-test)
+- [Modbus-TCP-Debugging](https://netassistant.trydo.top/de/modbus-tcp)
+- [HEX senden](https://netassistant.trydo.top/de/hex-send)
+- [UDP-Broadcast-Geräteerkennung](https://netassistant.trydo.top/de/udp-broadcast-device-discovery)
+- [Windows-Version](https://netassistant.trydo.top/de/windows-network-debug-tool)
+- [macOS-Version](https://netassistant.trydo.top/de/mac-network-debug-tool)
+- [Linux-Version](https://netassistant.trydo.top/de/linux-network-debug-tool)
+- [MQTT-Client für Windows](https://netassistant.trydo.top/de/mqtt-client-windows)
+- [MQTT-Client für macOS](https://netassistant.trydo.top/de/mqtt-client-mac)
+- [MQTT-Client für Linux](https://netassistant.trydo.top/de/mqtt-client-linux)
 
 ### Русский
 
 - [Главная](https://netassistant.trydo.top/ru/): обзор продукта, скриншоты и загрузки.
 - [Скачать](https://netassistant.trydo.top/ru/download): winget, установщик, портативный ZIP, deb/AppImage/tar.gz и DMG.
 - [FAQ](https://netassistant.trydo.top/ru/faq): поддерживаемые платформы, отличия от NetAssist, winget и пакеты Linux.
+- [Руководство по отладке MQTT](https://netassistant.trydo.top/ru/mqtt): обзор, руководство, TLS, 5.0, тестирование и устранение неполадок.
+- [MQTT-клиент](https://netassistant.trydo.top/ru/mqtt-client): MQTT 3.1.1 / 5.0 через mqtt://, mqtts://, ws:// и wss://, путь WebSocket, QoS 0/1/2, retain, Last Will.
+- [Руководство по MQTT](https://netassistant.trydo.top/ru/guide/mqtt): подключение к брокеру, подписка, публикация и настройка TLS.
+- [Устранение неполадок MQTT](https://netassistant.trydo.top/ru/mqtt-troubleshooting): соединение отклонено, нет сообщений, ошибки TLS-рукопожатия и пути WebSocket.
+- [MQTT TLS](https://netassistant.trydo.top/ru/mqtt-tls): проверка сертификатов, самоподписанные сертификаты и взаимная аутентификация для mqtts:// и wss://.
+- [MQTT 5.0](https://netassistant.trydo.top/ru/mqtt-5): Clean Start, срок жизни сессии, receive maximum и коды причин.
+- [Сценарии тестирования MQTT](https://netassistant.trydo.top/ru/mqtt-testing): QoS, retain, Last Will, подстановочные знаки и ACL.
+- [FAQ по MQTT](https://netassistant.trydo.top/ru/mqtt-faq): порты 1883/8883/8083/8084, ID клиента, версия протокола и retain.
+- [Сравнение с MQTTX](https://netassistant.trydo.top/ru/comparison-mqttx): лёгкий клиент на Rust против MQTTX.
+- [Сравнение MQTT-клиентов](https://netassistant.trydo.top/ru/compare/): MQTTX, MQTT Explorer, MQTT.fx и NetAssistant.
+- [Сравнение с MQTT Explorer](https://netassistant.trydo.top/ru/compare/mqtt-explorer): дерево топиков сессии против дерева всего брокера.
+- [Сравнение с MQTT.fx](https://netassistant.trydo.top/ru/compare/mqtt-fx): бесплатно и с открытым кодом против коммерческой лицензии.
+- [Возможности](https://netassistant.trydo.top/ru/features)
+- [История изменений](https://netassistant.trydo.top/ru/changelog)
+- [Сравнение инструментов](https://netassistant.trydo.top/ru/comparison)
+- [vs. NetAssist](https://netassistant.trydo.top/ru/compare/netassist)
+- [Руководство](https://netassistant.trydo.top/ru/guide/)
+- [Отладка TCP/UDP](https://netassistant.trydo.top/ru/guide/tcp-udp)
+- [Нагрузочное тестирование](https://netassistant.trydo.top/ru/guide/stress)
+- [TCP-отладчик](https://netassistant.trydo.top/ru/tcp-debug-tool)
+- [UDP-отладчик](https://netassistant.trydo.top/ru/udp-debug-tool)
+- [Socket-отладчик](https://netassistant.trydo.top/ru/socket-debug-tool)
+- [«Склейка» пакетов TCP](https://netassistant.trydo.top/ru/tcp-sticky-packet)
+- [Нагрузочное тестирование TCP/UDP](https://netassistant.trydo.top/ru/tcp-stress-test)
+- [Отладка Modbus TCP](https://netassistant.trydo.top/ru/modbus-tcp)
+- [HEX-отправка](https://netassistant.trydo.top/ru/hex-send)
+- [Поиск устройств по UDP-широковещанию](https://netassistant.trydo.top/ru/udp-broadcast-device-discovery)
+- [Версия для Windows](https://netassistant.trydo.top/ru/windows-network-debug-tool)
+- [Версия для macOS](https://netassistant.trydo.top/ru/mac-network-debug-tool)
+- [Версия для Linux](https://netassistant.trydo.top/ru/linux-network-debug-tool)
+- [MQTT-клиент для Windows](https://netassistant.trydo.top/ru/mqtt-client-windows)
+- [MQTT-клиент для macOS](https://netassistant.trydo.top/ru/mqtt-client-mac)
+- [MQTT-клиент для Linux](https://netassistant.trydo.top/ru/mqtt-client-linux)
 
 ### Português (Brasil)
 
 - [Início](https://netassistant.trydo.top/pt-BR/): visão geral do produto, capturas de tela e downloads.
 - [Download](https://netassistant.trydo.top/pt-BR/download): winget, instalador, ZIP portátil, deb/AppImage/tar.gz e DMG.
 - [Perguntas frequentes](https://netassistant.trydo.top/pt-BR/faq): plataformas suportadas, diferenças em relação ao NetAssist, winget e pacotes Linux.
+- [Guia de depuração MQTT](https://netassistant.trydo.top/pt-BR/mqtt): visão geral, tutorial, TLS, 5.0, testes e solução de problemas.
+- [Cliente MQTT](https://netassistant.trydo.top/pt-BR/mqtt-client): MQTT 3.1.1 / 5.0 via mqtt://, mqtts://, ws:// e wss://, caminho WebSocket, QoS 0/1/2, retain, Last Will.
+- [Tutorial de MQTT](https://netassistant.trydo.top/pt-BR/guide/mqtt): conectar a um broker, assinar, publicar e configurar TLS.
+- [Solução de problemas de MQTT](https://netassistant.trydo.top/pt-BR/mqtt-troubleshooting): conexão recusada, nenhuma mensagem, handshake TLS e caminho WebSocket.
+- [MQTT TLS](https://netassistant.trydo.top/pt-BR/mqtt-tls): verificação de certificado, certificados autoassinados e autenticação mútua para mqtts:// e wss://.
+- [MQTT 5.0](https://netassistant.trydo.top/pt-BR/mqtt-5): Clean Start, expiração de sessão, receive maximum e códigos de motivo.
+- [Cenários de teste MQTT](https://netassistant.trydo.top/pt-BR/mqtt-testing): QoS, retain, Last Will, curingas e ACL.
+- [FAQ MQTT](https://netassistant.trydo.top/pt-BR/mqtt-faq): portas 1883/8883/8083/8084, ID do cliente, versão do protocolo e retain.
+- [Comparativo com o MQTTX](https://netassistant.trydo.top/pt-BR/comparison-mqttx): cliente Rust leve contra o MQTTX.
+- [Comparativo de clientes MQTT](https://netassistant.trydo.top/pt-BR/compare/): MQTTX, MQTT Explorer, MQTT.fx e NetAssistant.
+- [Comparativo com o MQTT Explorer](https://netassistant.trydo.top/pt-BR/compare/mqtt-explorer): árvore de tópicos da sessão contra árvore de todo o broker.
+- [Comparativo com o MQTT.fx](https://netassistant.trydo.top/pt-BR/compare/mqtt-fx): gratuito e open source contra licença comercial.
+- [Recursos](https://netassistant.trydo.top/pt-BR/features)
+- [Registro de alterações](https://netassistant.trydo.top/pt-BR/changelog)
+- [Comparativo de ferramentas](https://netassistant.trydo.top/pt-BR/comparison)
+- [vs. NetAssist](https://netassistant.trydo.top/pt-BR/compare/netassist)
+- [Guia](https://netassistant.trydo.top/pt-BR/guide/)
+- [Depuração TCP/UDP](https://netassistant.trydo.top/pt-BR/guide/tcp-udp)
+- [Testes de carga](https://netassistant.trydo.top/pt-BR/guide/stress)
+- [Ferramenta de depuração TCP](https://netassistant.trydo.top/pt-BR/tcp-debug-tool)
+- [Ferramenta de depuração UDP](https://netassistant.trydo.top/pt-BR/udp-debug-tool)
+- [Ferramenta de depuração de socket](https://netassistant.trydo.top/pt-BR/socket-debug-tool)
+- [Sticky packets TCP](https://netassistant.trydo.top/pt-BR/tcp-sticky-packet)
+- [Teste de carga TCP/UDP](https://netassistant.trydo.top/pt-BR/tcp-stress-test)
+- [Depuração Modbus TCP](https://netassistant.trydo.top/pt-BR/modbus-tcp)
+- [Envio hexadecimal](https://netassistant.trydo.top/pt-BR/hex-send)
+- [Descoberta de dispositivos por broadcast UDP](https://netassistant.trydo.top/pt-BR/udp-broadcast-device-discovery)
+- [Versão para Windows](https://netassistant.trydo.top/pt-BR/windows-network-debug-tool)
+- [Versão para macOS](https://netassistant.trydo.top/pt-BR/mac-network-debug-tool)
+- [Versão para Linux](https://netassistant.trydo.top/pt-BR/linux-network-debug-tool)
+- [Cliente MQTT para Windows](https://netassistant.trydo.top/pt-BR/mqtt-client-windows)
+- [Cliente MQTT para macOS](https://netassistant.trydo.top/pt-BR/mqtt-client-mac)
+- [Cliente MQTT para Linux](https://netassistant.trydo.top/pt-BR/mqtt-client-linux)
 
 ### Español
 
 - [Inicio](https://netassistant.trydo.top/es/): descripción del producto, capturas de pantalla y descargas.
 - [Descargar](https://netassistant.trydo.top/es/download): winget, instalador, ZIP portátil, deb/AppImage/tar.gz y DMG.
 - [Preguntas frecuentes](https://netassistant.trydo.top/es/faq): plataformas compatibles, diferencias con NetAssist, winget y paquetes de Linux.
+- [Guía de depuración MQTT](https://netassistant.trydo.top/es/mqtt): descripción general, tutorial, TLS, 5.0, pruebas y solución de problemas.
+- [Cliente MQTT](https://netassistant.trydo.top/es/mqtt-client): MQTT 3.1.1 / 5.0 mediante mqtt://, mqtts://, ws:// y wss://, ruta WebSocket, QoS 0/1/2, retain, última voluntad.
+- [Tutorial de MQTT](https://netassistant.trydo.top/es/guide/mqtt): conectar a un broker, suscribirse, publicar y configurar TLS.
+- [Solución de problemas de MQTT](https://netassistant.trydo.top/es/mqtt-troubleshooting): conexión rechazada, sin mensajes, handshake TLS y ruta WebSocket.
+- [MQTT TLS](https://netassistant.trydo.top/es/mqtt-tls): verificación del certificado, certificados autoassinados y autenticación mutua para mqtts:// y wss://.
+- [MQTT 5.0](https://netassistant.trydo.top/es/mqtt-5): Clean Start, caducidad de sesión, receive maximum y códigos de motivo.
+- [Escenarios de prueba MQTT](https://netassistant.trydo.top/es/mqtt-testing): QoS, retain, última voluntad, comodines y ACL.
+- [Preguntas frecuentes sobre MQTT](https://netassistant.trydo.top/es/mqtt-faq): puertos 1883/8883/8083/8084, ID de cliente, versión del protocolo y retain.
+- [Comparativa con MQTTX](https://netassistant.trydo.top/es/comparison-mqttx): cliente Rust ligero frente a MQTTX.
+- [Comparativa de clientes MQTT](https://netassistant.trydo.top/es/compare/): MQTTX, MQTT Explorer, MQTT.fx y NetAssistant.
+- [Comparativa con MQTT Explorer](https://netassistant.trydo.top/es/compare/mqtt-explorer): árbol de temas de la sesión frente al árbol de todo el broker.
+- [Comparativa con MQTT.fx](https://netassistant.trydo.top/es/compare/mqtt-fx): gratuito y de código abierto frente a licencia comercial.
+- [Funciones](https://netassistant.trydo.top/es/features)
+- [Registro de cambios](https://netassistant.trydo.top/es/changelog)
+- [Comparativa de herramientas](https://netassistant.trydo.top/es/comparison)
+- [vs. NetAssist](https://netassistant.trydo.top/es/compare/netassist)
+- [Guía](https://netassistant.trydo.top/es/guide/)
+- [Depuración TCP/UDP](https://netassistant.trydo.top/es/guide/tcp-udp)
+- [Pruebas de carga](https://netassistant.trydo.top/es/guide/stress)
+- [Herramienta de depuración TCP](https://netassistant.trydo.top/es/tcp-debug-tool)
+- [Herramienta de depuración UDP](https://netassistant.trydo.top/es/udp-debug-tool)
+- [Herramienta de depuración de sockets](https://netassistant.trydo.top/es/socket-debug-tool)
+- [Paquetes pegados TCP](https://netassistant.trydo.top/es/tcp-sticky-packet)
+- [Pruebas de carga TCP/UDP](https://netassistant.trydo.top/es/tcp-stress-test)
+- [Depuración Modbus TCP](https://netassistant.trydo.top/es/modbus-tcp)
+- [Envío hexadecimal](https://netassistant.trydo.top/es/hex-send)
+- [Descubrimiento de dispositivos por difusión UDP](https://netassistant.trydo.top/es/udp-broadcast-device-discovery)
+- [Versión para Windows](https://netassistant.trydo.top/es/windows-network-debug-tool)
+- [Versión para macOS](https://netassistant.trydo.top/es/mac-network-debug-tool)
+- [Versión para Linux](https://netassistant.trydo.top/es/linux-network-debug-tool)
+- [Cliente MQTT para Windows](https://netassistant.trydo.top/es/mqtt-client-windows)
+- [Cliente MQTT para macOS](https://netassistant.trydo.top/es/mqtt-client-mac)
+- [Cliente MQTT para Linux](https://netassistant.trydo.top/es/mqtt-client-linux)

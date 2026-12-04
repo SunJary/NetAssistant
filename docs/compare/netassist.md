@@ -75,7 +75,7 @@ head:
                 "name": "Does it support MQTT?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "NetAssistant includes an MQTT 3.1.1 / 5.0 client with TLS; NetAssist does not provide MQTT. MQTT over WebSocket and advanced 5.0 features are not provided."
+                  "text": "NetAssistant includes an MQTT 3.1.1 / 5.0 client with TLS and MQTT over WebSocket (ws:// / wss://); NetAssist does not provide MQTT. Advanced 5.0 features are not provided."
                 }
               }
             ]
@@ -110,7 +110,7 @@ This page compares both tools by real usage scenarios so you can decide whether 
 | TCP sticky-packet decoders | Raw / line / length-prefix / JSON | Limited |
 | Built-in stress testing | QPS + p50/p95/p99 | No |
 | IPv6 | Full support | Partial |
-| MQTT | MQTT 3.1.1 / 5.0 client | No |
+| MQTT | MQTT 3.1.1 / 5.0 client (TCP / TLS / WebSocket) | No |
 | Message search/favorites/export | TXT / JSON / CSV | Limited |
 | Auto-reply / periodic send | Yes | Yes |
 | UI | Native GPUI rendering, dark mode, tabs | Traditional |
@@ -158,7 +158,7 @@ NetAssistant presents traffic as a chat-style log with search, favorites, notes 
 
 ### MQTT and protocol coverage
 
-NetAssist focuses on TCP/UDP. NetAssistant adds an MQTT client (3.1.1 or 5.0 per connection) with subscription management, QoS 0/1/2, retain, last-will messages and auto-reply, plus TLS with three verification modes and mutual TLS. MQTT over WebSocket and advanced 5.0 features are not provided.
+NetAssist focuses on TCP/UDP. NetAssistant adds an MQTT client (3.1.1 or 5.0 per connection) with subscription management, QoS 0/1/2, retain, last-will messages and auto-reply, plus TLS with three verification modes and mutual TLS, and MQTT over WebSocket via ws:// / wss://. Advanced 5.0 features are not provided.
 
 ### Automation
 
@@ -215,7 +215,7 @@ Yes. IPv4 and IPv6 addresses such as `::1` or `fe80::xxxx` are supported in both
 
 ### Does it support MQTT?
 
-NetAssistant includes an MQTT 3.1.1 / 5.0 client with TLS; NetAssist does not provide MQTT. MQTT over WebSocket and advanced 5.0 features are not provided.
+NetAssistant includes an MQTT 3.1.1 / 5.0 client with TLS and MQTT over WebSocket (ws:// / wss://); NetAssist does not provide MQTT. Advanced 5.0 features are not provided.
 
 ## Related pages
 

@@ -1,6 +1,6 @@
 ---
 title: MQTT Tutorial - Connect to a Broker, Subscribe and Publish
-description: "Step-by-step MQTT client tutorial: create a connection, connect to a broker, subscribe to topics, publish messages and enable TLS, with a local Mosquitto example and troubleshooting links. MQTT 3.1.1 / 5.0."
+description: "Step-by-step MQTT client tutorial: create a connection, connect to a broker, subscribe to topics, publish messages and configure TLS, with a local Mosquitto example and troubleshooting links. MQTT 3.1.1 / 5.0."
 head:
   - - script
     - type: application/ld+json
@@ -14,7 +14,7 @@ head:
             "name": "What is the default MQTT port?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Plain MQTT uses port 1883 by default and TLS uses 8883. Enable TLS in the connection settings when using 8883, otherwise the handshake fails. MQTT over WebSocket is not supported."
+              "text": "Plain MQTT uses port 1883 by default, TLS uses 8883, and MQTT over WebSocket commonly uses 8083 (ws) or 8084 (wss). Choose mqtts:// (8883) or wss:// (8084) for TLS, otherwise the handshake fails; ws/wss also take a configurable path (default /mqtt)."
             }
           },
           {
@@ -38,7 +38,7 @@ head:
             "name": "Does NetAssistant support MQTT over WebSocket?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. It connects to brokers over TCP only; use MQTTX or another client for WebSocket endpoints."
+              "text": "Yes. Choose the ws:// (8083) or wss:// (8084) transport and set the WebSocket path (default /mqtt), for example ws://broker.emqx.io:8083/mqtt. TLS and client certificates work the same way as with mqtts://."
             }
           },
           {
@@ -71,7 +71,8 @@ Click `+ New` on the left, choose **MQTT** as the protocol, then fill in:
 
 | Field | Description |
 | ----- | ----- |
-| Host / port | Broker hostname and port; 1883 for plain MQTT, 8883 for TLS |
+| Transport | `mqtt://` (1883), `mqtts://` (8883), `ws://` (8083) or `wss://` (8084); ws/wss show a WebSocket path field (default `/mqtt`) |
+| Host / port | Broker hostname and port; 1883 for mqtt, 8883 for mqtts, 8083 for ws and 8084 for wss |
 | Client ID | Must be unique per broker; when empty, 5.0 forces a clean start |
 | Username / password | Required when the broker enables authentication; leave empty for anonymous access |
 | KeepAlive | Heartbeat interval, 60 seconds by default; raise it on unstable networks |
@@ -122,7 +123,7 @@ When publishing fails, the top-right notification names the target topic and rea
 
 ## Connect over TLS (optional)
 
-If the broker listens on 8883 or requires encryption, enable TLS and choose how to verify the certificate:
+If the broker requires encryption, choose `mqtts://` (8883) or `wss://` (8084) and choose how to verify the certificate:
 
 - **System roots**: the broker uses a certificate from a public CA
 - **Custom CA**: self-built CA or private chain, as a PEM file
@@ -151,7 +152,7 @@ Then connect to `127.0.0.1:1883` in NetAssistant, subscribe to `test/#` and publ
 
 ### What is the default MQTT port?
 
-Plain MQTT uses 1883 and TLS uses 8883. Enable TLS when connecting to 8883, otherwise the handshake fails. MQTT over WebSocket is not supported.
+Plain MQTT uses port 1883 by default, TLS uses 8883, and MQTT over WebSocket commonly uses 8083 (ws) or 8084 (wss). Choose mqtts:// (8883) or wss:// (8084) for TLS, otherwise the handshake fails; ws/wss also take a configurable path (default /mqtt).
 
 ### Can I use any client ID?
 
@@ -163,7 +164,7 @@ Check that the subscription switch is on and the publish topic matches the filte
 
 ### Does NetAssistant support MQTT over WebSocket?
 
-No. It connects over TCP only; use MQTTX or another client for WebSocket endpoints.
+Yes. Choose the ws:// (8083) or wss:// (8084) transport and set the WebSocket path (default /mqtt), for example ws://broker.emqx.io:8083/mqtt. TLS and client certificates work the same way as with mqtts://.
 
 ### Should I choose MQTT 5.0?
 

@@ -46,7 +46,7 @@ head:
             "name": "Does the Linux version support MQTT over WebSocket?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Like the other platforms, the Linux version connects to the broker over TCP only; use a client such as MQTTX for WebSocket access."
+              "text": "Yes. Like the other platforms, the Linux version supports MQTT over WebSocket with ws:// (8083) and wss:// (8084) alongside mqtt:// (1883) and mqtts:// (8883); ws/wss use a WebSocket path that defaults to /mqtt."
             }
           }
         ]
@@ -72,7 +72,7 @@ An MQTT debugging tool on Linux is usually either a command-line utility or an E
 | Distribution | Ubuntu 22.04 and later plus derivatives; other distributions should use the AppImage |
 | Architecture | x86_64 or ARM64 (aarch64) |
 | Graphics | Vulkan-compatible GPU and driver |
-| Network | Access to the broker on port 1883 (plain) or 8883 (TLS) |
+| Network | Access to the broker on port 1883 (mqtt), 8883 (mqtts), 8083 (ws) or 8084 (wss) |
 
 NetAssistant needs Vulkan to render its interface. On Ubuntu you can install `mesa-vulkan-drivers`; in a virtual machine, WSL or remote desktop environment, make sure 3D acceleration is enabled, otherwise the graphical interface cannot start.
 
@@ -110,8 +110,8 @@ On a Raspberry Pi 5, an ARM server or similar hardware, download the `linux-aarc
 ## First MQTT connection
 
 1. Open NetAssistant, click `+ New` and choose **MQTT** as the protocol
-2. Enter the broker address, port, client ID, username and password
-3. Turn on TLS if encryption is needed and choose the verification mode based on the certificate source
+2. Choose the transport (`mqtt://`, `mqtts://`, `ws://` or `wss://`), then enter the broker address, port, client ID, username and password
+3. If encryption is needed, choose mqtts:// (8883) or wss:// (8084) and choose the verification mode based on the certificate source
 4. After connecting, subscribe to `test/#` or a real business topic
 5. In the send area, fill in topic, QoS, retain and payload, then publish
 
@@ -155,7 +155,7 @@ Run `chmod +x` first and check FUSE; if it still fails, switch to the tar.gz.
 
 ### Does the Linux version support MQTT over WebSocket?
 
-No, it connects to the broker over TCP only.
+Yes. Like the other platforms, the Linux version supports MQTT over WebSocket with ws:// (8083) and wss:// (8084) alongside mqtt:// (1883) and mqtts:// (8883); ws/wss use a WebSocket path that defaults to /mqtt.
 
 ## Related pages
 

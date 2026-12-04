@@ -46,7 +46,7 @@ head:
             "name": "Linux 版支持 MQTT over WebSocket 吗？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "不支持。Linux 版与其他平台一致，只通过 TCP 直连 Broker；WebSocket 接入请使用 MQTTX 等客户端。"
+              "text": "支持。Linux 版与其他平台一致，除 mqtt://（1883）与 mqtts://（8883）外，也支持 ws://（8083）与 wss://（8084）的 MQTT over WebSocket；ws/wss 的 WebSocket 路径默认 /mqtt，可自行配置。"
             }
           }
         ]
@@ -72,7 +72,7 @@ Linux 上的 MQTT 调试工具要么是命令行，要么是基于 Electron 的�
 | 发行版 | Ubuntu 22.04 及以上及衍生版；其他发行版建议 AppImage |
 | 架构 | x86_64 或 ARM64（aarch64） |
 | 图形 | Vulkan 兼容 GPU 与驱动 |
-| 网络 | 可访问 Broker 的 1883（明文）或 8883（TLS）端口 |
+| 网络 | 可访问 Broker 的 1883（mqtt）、8883（mqtts）、8083（ws）或 8084（wss）端口 |
 
 NetAssistant 需要 Vulkan 渲染界面。Ubuntu 上可安装 `mesa-vulkan-drivers`；虚拟机、WSL 或远程桌面环境需确认已启用 3D 加速，否则无法启动图形界面。
 
@@ -110,8 +110,8 @@ chmod +x netassistant
 ## 第一次连接 MQTT
 
 1. 打开 NetAssistant，点击 `+新建`，协议选择 **MQTT**
-2. 填写 Broker 地址、端口、Client ID、用户名与密码
-3. 需要加密时打开 TLS，按证书来源选择校验方式
+2. 选择连接方式（`mqtt://`、`mqtts://`、`ws://` 或 `wss://`），再填写 Broker 地址、端口、Client ID、用户名与密码
+3. 需要加密时，将连接方式切换为 mqtts://（8883）或 wss://（8084），按证书来源选择校验方式
 4. 连接成功后订阅 `test/#` 或业务 topic
 5. 在发送区填写 topic、QoS、retain 与 payload，点击发布
 
@@ -155,7 +155,7 @@ Ubuntu/Debian 用 deb 包；其他发行版用 AppImage 或 tar.gz，赋予执�
 
 ### Linux 版支持 MQTT over WebSocket 吗？
 
-不支持，只通过 TCP 直连 Broker。
+支持。Linux 版与其他平台一致，除 mqtt://（1883）与 mqtts://（8883）外，也支持 ws://（8083）与 wss://（8084）的 MQTT over WebSocket；ws/wss 的 WebSocket 路径默认 /mqtt，可自行配置。
 
 ## 相关页面
 

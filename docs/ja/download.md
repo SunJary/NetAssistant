@@ -73,7 +73,7 @@ head:
 
 NetAssistant は Windows、Linux、macOS で利用でき、各プラットフォームで x64 と ARM64 の両方のビルドを提供しています。以下のダウンロードリンクは常に[最新リリース](https://github.com/sunjary/netassistant/releases/latest)のファイルを指しているため、クリックするだけでダウンロードできます。過去のバージョンは [GitHub Releases](https://github.com/sunjary/netassistant/releases) で確認できます。
 
-プラットフォーム別のインストールガイド: [Windows](/en/windows-network-debug-tool) · [macOS](/en/mac-network-debug-tool) · [Linux](/en/linux-network-debug-tool)
+プラットフォーム別のインストールガイド: [Windows](/ja/windows-network-debug-tool) · [macOS](/ja/mac-network-debug-tool) · [Linux](/ja/linux-network-debug-tool)
 
 <DownloadHero />
 
@@ -200,4 +200,4 @@ winget を使います。ターミナルで winget install SunJary.NetAssistant 
 
 署名・公証されていないアプリでは通常の動作で、アプリが壊れているわけではありません。NetAssistant を右クリックして「開く」を選ぶか、システム設定 → プライバシーとセキュリティで「このまま開く」をクリックしてください。
 
-その他の質問は [FAQ](/ja/faq)、リリース情報は[変更履歴](/en/changelog)をご覧ください。
+その他の質問は [FAQ](/ja/faq)、リリース情報は[変更履歴](/ja/changelog)をご覧ください。

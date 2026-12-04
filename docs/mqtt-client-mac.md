@@ -69,7 +69,7 @@ Native macOS tools that handle both TCP/UDP and MQTT debugging are rare: the cla
 
 - macOS 10.15 or later
 - Apple Silicon or Intel
-- Access to the broker on port 1883 (plain) or 8883 (TLS)
+- Access to the broker on port 1883 (mqtt), 8883 (mqtts), 8083 (ws) or 8084 (wss)
 
 ## Installation
 
@@ -89,7 +89,7 @@ Download `netassistant-macos-universal.zip`, extract it and run the app directly
 
 1. Open NetAssistant, click `+ New` and choose **MQTT** as the protocol
 2. Enter the broker address, port, client ID, username and password
-3. Turn on TLS if encryption is needed and pick the verification mode that matches where the certificate comes from
+3. If encryption is needed, choose mqtts:// (8883) or wss:// (8084) and pick the verification mode that matches where the certificate comes from
 4. After connecting, subscribe to `test/#` or a business topic
 5. In the send area, fill in topic, QoS, retain and payload, then publish
 

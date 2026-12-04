@@ -14,7 +14,7 @@ head:
             "name": "MQTT 默认端口是多少？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "明文 MQTT 默认使用 1883，TLS 加密使用 8883。使用 8883 时需要在连接配置中开启 TLS，否则握手会失败；NetAssistant 不支持 MQTT over WebSocket。"
+              "text": "明文 MQTT 默认 1883，TLS 默认 8883，WebSocket 常见 8083（ws）与 8084（wss）。8883 对应 mqtts://、8084 对应 wss://，选择错误会在握手阶段失败；ws/wss 还需填写 WebSocket 路径（默认 /mqtt）。"
             }
           },
           {
@@ -38,7 +38,7 @@ head:
             "name": "NetAssistant 支持 MQTT over WebSocket 吗？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "不支持。目前只支持 TCP 直连 Broker，WebSocket 接入需要使用 MQTTX 等其他客户端。"
+              "text": "支持。在「连接方式」中选择 ws://（8083）或 wss://（8084），并填写 WebSocket 路径（默认 /mqtt），例如 ws://broker.emqx.io:8083/mqtt；TLS 与客户端证书的用法和 mqtts:// 一致。"
             }
           },
           {
@@ -71,7 +71,8 @@ head:
 
 | 字段 | 说明 |
 | ---- | ---- |
-| 地址 / 端口 | Broker 主机名与端口，明文默认 1883，TLS 默认 8883 |
+| 连接方式 | `mqtt://`（1883）、`mqtts://`（8883）、`ws://`（8083）或 `wss://`（8084）；ws/wss 会显示「WebSocket 路径」输入框（默认 `/mqtt`） |
+| 地址 / 端口 | Broker 主机名与端口：mqtt 默认 1883，mqtts 默认 8883，ws 默认 8083，wss 默认 8084 |
 | Client ID | 同一 Broker 上必须唯一；留空时 5.0 会强制 clean start |
 | 用户名 / 密码 | Broker 开启认证时填写，留空表示匿名 |
 | KeepAlive | 心跳间隔，默认 60 秒；网络不稳定时可适当调大 |
@@ -122,7 +123,7 @@ head:
 
 ## 用 TLS 连接（可选）
 
-如果 Broker 使用 8883 或要求加密，在连接配置中开启 TLS，并按证书来源选择校验方式：
+如果 Broker 要求加密，在连接配置中将连接方式切换为 `mqtts://`（8883）或 `wss://`（8084），并按证书来源选择校验方式：
 
 - **系统根证书**：Broker 使用公共 CA 签发的证书
 - **自定义 CA**：自建 CA 或私有证书链，填 PEM 路径
@@ -151,7 +152,7 @@ mosquitto -c mosquitto.conf -v
 
 ### MQTT 默认端口是多少？
 
-明文 MQTT 默认 1883，TLS 默认 8883。使用 8883 时必须在连接配置中开启 TLS，否则握手会失败；NetAssistant 不支持 MQTT over WebSocket。
+明文 MQTT 默认 1883，TLS 默认 8883，WebSocket 常见 8083（ws）与 8084（wss）。8883 对应 mqtts://、8084 对应 wss://，选择错误会在握手阶段失败；ws/wss 还需填写 WebSocket 路径（默认 /mqtt）。
 
 ### Client ID 可以随便填吗？
 
@@ -163,7 +164,7 @@ mosquitto -c mosquitto.conf -v
 
 ### 支持 MQTT over WebSocket 吗？
 
-不支持。目前只支持 TCP 直连 Broker，WebSocket 接入需要使用 MQTTX 等其他客户端。
+支持。在「连接方式」中选择 ws://（8083）或 wss://（8084），并填写 WebSocket 路径（默认 /mqtt），例如 ws://broker.emqx.io:8083/mqtt；TLS 与客户端证书的用法和 mqtts:// 一致。
 
 ### 需要选择 MQTT 5.0 吗？
 

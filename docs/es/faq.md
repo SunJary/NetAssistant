@@ -70,7 +70,7 @@ Primero, una aclaración rápida: son **dos productos diferentes** cuyos nombres
 - **NetAssistant** (la herramienta documentada en este sitio): de código abierto y multiplataforma; **Windows, Linux y macOS son compatibles**, con compilaciones nativas x64 y ARM64, así que funciona en un Mac sin configuración adicional → [descargar](/es/download)
 - **NetAssist** (la clásica herramienta solo para Windows): no tiene versión para macOS ni Linux
 
-Así que para depurar TCP/UDP en un Mac o en Linux, usa directamente **NetAssistant**: funciona igual que los asistentes de depuración que ya conoces. Consulta [Primeros pasos](/en/guide/) y la [tabla comparativa](/en/comparison) completa.
+Así que para depurar TCP/UDP en un Mac o en Linux, usa directamente **NetAssistant**: funciona igual que los asistentes de depuración que ya conoces. Consulta [Primeros pasos](/es/guide/) y la [tabla comparativa](/es/comparison) completa.
 
 ## ¿Cuál es la diferencia entre NetAssistant y NetAssist?
 
@@ -83,7 +83,7 @@ Son **programas diferentes** con nombres similares:
 | Decodificadores TCP (paquetes pegados) | Datos sin procesar / línea / prefijo de longitud / JSON | Limitados |
 | Pruebas de carga TCP/UDP de alta concurrencia | ✅ QPS + p50/p95/p99 | ❌ |
 
-Consulta la [tabla comparativa](/en/comparison) completa.
+Consulta la [tabla comparativa](/es/comparison) completa.
 
 ## ¿Cómo instalo NetAssistant con winget?
 
@@ -124,4 +124,4 @@ NetAssistant incluye cuatro decodificadores TCP que dividen el flujo de bytes au
 3. **Prefijo de longitud**: se divide por el campo de longitud de la cabecera
 4. **JSON**: se divide por cada objeto JSON completo
 
-Consulta la [guía de depuración TCP/UDP](/en/guide/tcp-udp) para ver su uso.
+Consulta la [guía de depuración TCP/UDP](/es/guide/tcp-udp) para ver su uso.

@@ -14,7 +14,7 @@ head:
             "name": "Which MQTT client is best?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Choose MQTTX when you need WebSocket, scripting and full 5.0 features; MQTT Explorer when you need a broker-wide topic tree with retained values and cleanup; MQTT.fx when you already hold a commercial license; NetAssistant when you want a free, lightweight client that keeps TCP/UDP and MQTT debugging in one app."
+              "text": "Choose MQTTX when you need scripting, data visualization and full 5.0 features; MQTT Explorer when you need a broker-wide topic tree with retained values and cleanup; MQTT.fx when you already hold a commercial license; NetAssistant when you want a free, lightweight client that keeps TCP/UDP and MQTT debugging in one app."
             }
           },
           {
@@ -22,7 +22,7 @@ head:
             "name": "What is the MQTT default port?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Plain MQTT uses 1883 by default and TLS uses 8883; WebSocket commonly uses 8083/8084. NetAssistant only connects over TCP, so WebSocket is not supported."
+              "text": "Plain MQTT uses 1883 by default, TLS uses 8883 and WebSocket commonly uses 8083/8084. NetAssistant supports all four through mqtt://, mqtts://, ws:// and wss://, with a configurable WebSocket path (default /mqtt)."
             }
           },
           {
@@ -46,7 +46,7 @@ head:
             "name": "How do I configure TLS for MQTT?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Set the port to 8883 and enable TLS; use system roots for a public CA, a custom CA for a private one, and skipped verification only for temporary self-signed testing. Add a client certificate and private key when mutual TLS is required."
+              "text": "Choose mqtts:// (8883) or wss:// (8084), then choose system roots for a public CA, a custom CA for a private one, or skipped verification only for temporary self-signed testing; add a client certificate and private key when mutual TLS is required."
             }
           },
           {
@@ -107,7 +107,7 @@ An MQTT client is a tool that connects to a broker, subscribes to topics, publis
 
 | Requirement | Recommendation |
 | ---- | ---- |
-| WebSocket, scripting, full 5.0 | MQTTX |
+| Scripting, data visualization, full 5.0 | MQTTX |
 | Broker-wide topic tree, retained cleanup, numeric charts | MQTT Explorer |
 | A commercial license already purchased, full 5.0 toolchain | MQTT.fx |
 | Free and open source, lightweight, message stream + session topic tree, TCP/UDP and MQTT in one app | NetAssistant |
@@ -126,7 +126,7 @@ Windows 10/11, Ubuntu 22.04 and later, and macOS 10.15 and later, covering both 
 
 ### What is the MQTT default port?
 
-Plain MQTT uses 1883, TLS uses 8883 and WebSocket commonly uses 8083/8084. NetAssistant only supports direct TCP connections, so `ws://` and `wss://` addresses cannot connect.
+Plain MQTT uses 1883 by default, TLS uses 8883 and WebSocket commonly uses 8083/8084. NetAssistant supports all four through mqtt://, mqtts://, ws:// and wss://, with a configurable WebSocket path (default /mqtt).
 
 ### Can a client ID be reused?
 
@@ -138,11 +138,11 @@ Use 3.1.1 for older devices, older brokers or basic publish and subscribe; use 5
 
 ### How do I configure TLS for MQTT?
 
-Set the port to 8883 and enable TLS, then choose system roots, a custom CA or skipped verification depending on where the certificate comes from; add a client certificate and private key when mutual TLS is required. See [MQTT TLS configuration](/mqtt-tls).
+Choose mqtts:// (8883) or wss:// (8084), then choose system roots for a public CA, a custom CA for a private one, or skipped verification only for temporary self-signed testing; add a client certificate and private key when mutual TLS is required.
 
 ### What if the connection is refused?
 
-First confirm the port is reachable, the address and TLS switch match, the client ID is unique and the account has permission, then use the CONNACK return code or the 5.0 reason code to pinpoint the cause. See [MQTT troubleshooting](/mqtt-troubleshooting#connection-refused-or-never-connects).
+First confirm the port is reachable, the address, connection type and port match, the client ID is unique and the account has permission, then use the CONNACK return code or the 5.0 reason code to pinpoint the cause. See [MQTT troubleshooting](/mqtt-troubleshooting#connection-refused-or-never-connects).
 
 ## Subscribing and publishing
 

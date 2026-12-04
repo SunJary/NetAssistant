@@ -69,7 +69,7 @@ macOS 上能同时做 TCP/UDP 与 MQTT 调试的原生工具并不多：老牌�
 
 - macOS 10.15 及以上
 - Apple Silicon 或 Intel
-- 可访问 Broker 的 1883（明文）或 8883（TLS）端口
+- 可访问 Broker 的 1883（mqtt）、8883（mqtts）、8083（ws）或 8084（wss）端口
 
 ## 安装
 
@@ -89,7 +89,7 @@ macOS 上能同时做 TCP/UDP 与 MQTT 调试的原生工具并不多：老牌�
 
 1. 打开 NetAssistant，点击 `+新建`，协议选择 **MQTT**
 2. 填写 Broker 地址、端口、Client ID、用户名与密码
-3. 需要加密时打开 TLS，按证书来源选择校验方式
+3. 需要加密时，将连接方式切换为 mqtts://（8883）或 wss://（8084），按证书来源选择校验方式
 4. 连接成功后订阅 `test/#` 或业务 topic
 5. 在发送区填写 topic、QoS、retain 与 payload，点击发布
 

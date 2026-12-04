@@ -1,6 +1,6 @@
 ---
 title: MQTTX 替代品 - NetAssistant vs MQTTX 客户端对比
-description: "NetAssistant 与 MQTTX 对比：Rust 原生、内存约 20MB、MQTT 3.1.1 / 5.0 并支持 TLS；低内存、Windows 现场和 TCP/UDP 混合调试可作轻量替代，WebSocket、脚本与完整 5.0 仍选 MQTTX。"
+description: "NetAssistant 与 MQTTX 对比：Rust 原生、内存约 20MB、MQTT 3.1.1 / 5.0 并支持 TLS；低内存、Windows 现场和 TCP/UDP 混合调试可作轻量替代，脚本、数据可视化与完整 5.0 仍选 MQTTX。"
 ---
 
 # MQTTX 替代品：NetAssistant 与 MQTTX 轻量对比
@@ -31,7 +31,7 @@ Rust 原生构建把这部分开销砍掉了：没有 JS 引擎、没有 DOM 树
 | ---- | ---- | ---- |
 | MQTT 版本 | ✅ 3.1.1 / 5.0（基础特性） | ✅ 3.1.1 / 5.0（更完整） |
 | MQTT over TLS | ✅ 三档证书校验 + 双向认证 | ✅ |
-| MQTT over WebSocket | ❌ 暂不支持 | ✅ |
+| MQTT over WebSocket | ✅ mqtt:// / mqtts:// / ws:// / wss://（路径默认 /mqtt） | ✅ |
 | 连接管理 | ✅ 多标签页 | ✅ 左侧连接列表分组 |
 | 订阅管理 | ✅ 运行时增 / 改 / 取消，断线重连后自动恢复 | ✅ 支持通配符订阅树 |
 | 发布消息 | ✅ 设置 topic、QoS 0/1/2、retain | ✅ |
@@ -56,7 +56,7 @@ MQTT 连接会隐藏一部分通用功能，这是设计上的协议约束，不
 - **不提供压测**：压测 tab 在 MQTT 连接下不显示，压测引擎仅用于 TCP/UDP
 - **不提供解码器与「结尾字符」**：MQTT 的消息边界由协议自身保证，无需按行 / 长度前缀 / JSON 拆帧
 - **不提供逐行发送与定时任务**：发送任务入口在 MQTT 连接下隐藏；周期发送仍然可用
-- **不支持 MQTT over WebSocket**；**MQTT 5.0 仅覆盖基础特性**（协议版本、会话过期、接收最大值、原因码），用户属性、Will Delay、订阅标识符、共享订阅等未提供
+- **不提供独立 WebSocket 协议调试**；**MQTT 5.0 仅覆盖基础特性**（协议版本、会话过期、接收最大值、原因码），用户属性、Will Delay、订阅标识符、共享订阅等未提供
 - **自动回复的条件范围**：字节级条件、JSON 字段条件作用于 MQTT 载荷；「来源地址」条件在 MQTT 下指向 broker 地址而非设备地址；解码器相关（帧尾等）条件不适用
 - **自动回复的应答参数**：固定回发到收到消息的 topic，QoS 0，retain=false
 
@@ -72,7 +72,7 @@ NetAssistant 还有几项 MQTTX 完全没有的能力，但它们**只在 TCP/UD
 ## 坦白说：MQTTX 做得更好的地方
 
 - **更完整的 MQTT 5.0 支持**：NetAssistant 已支持 3.1.1 / 5.0 与基础连接属性，但用户属性、Will Delay、订阅标识符、共享订阅等高级特性仍需 MQTTX
-- **MQTT over WebSocket**：NetAssistant 只支持 TCP 直连 Broker，走 WebSocket 的 Broker 或网关只能用 MQTTX；TLS 双方都支持，NetAssistant 还提供三档证书校验与双向认证
+- **独立 WebSocket 调试**：NetAssistant 的 WebSocket 能力仅用于 MQTT 传输，通用的 WebSocket 协议客户端仍需其他工具；MQTT 的 TLS 双方都支持，NetAssistant 还提供三档证书校验与双向认证
 - **脚本自动化**：MQTTX 的 JavaScript 脚本引擎可以做复杂数据处理和自动化测试
 - **数据可视化**：MQTTX 的折线图面板适合监控传感器数据流
 - **订阅管理体验**：MQTTX 的通配符订阅树更直观
@@ -86,9 +86,9 @@ NetAssistant 还有几项 MQTTX 完全没有的能力，但它们**只在 TCP/UD
 
 ## 总结
 
-MQTTX 是目前功能最完善的开源 MQTT 客户端。如果你需要 MQTT over WebSocket、完整的 5.0 特性、脚本自动化或数据可视化，它仍然是首选。TLS 双方都支持：NetAssistant 提供系统根证书 / 自定义 CA / 跳过校验三档校验与双向认证，常规加密连接不必为此换工具。
+MQTTX 是目前功能最完善的开源 MQTT 客户端。如果你需要完整的 5.0 特性、脚本自动化或数据可视化，它仍然是首选。TLS 双方都支持：NetAssistant 提供系统根证书 / 自定义 CA / 跳过校验三档校验与双向认证，常规加密连接不必为此换工具。
 
-NetAssistant 的 MQTT 能力是「够用」级别：3.1.1 / 5.0、TLS、订阅管理、QoS 0/1/2、retain、遗嘱、自动回复、周期发送都有，但 5.0 只覆盖基础特性，MQTT over WebSocket 不支持；压测、解码器、逐行/定时任务这些能力只在 TCP/UDP 下生效。如果你要的是**极轻量的 MQTT 调试**，或者需要**和 TCP/UDP 一起调**，它就是 MQTTX 的轻量场景替代；如果要覆盖 WebSocket、脚本与完整 5.0，继续用 MQTTX。
+NetAssistant 的 MQTT 能力是「够用」级别：3.1.1 / 5.0、TLS、订阅管理、QoS 0/1/2、retain、遗嘱、自动回复、周期发送都有，但 5.0 只覆盖基础特性，且不提供独立 WebSocket 协议调试；压测、解码器、逐行/定时任务这些能力只在 TCP/UDP 下生效。如果你要的是**极轻量的 MQTT 调试**，或者需要**和 TCP/UDP 一起调**，它就是 MQTTX 的轻量场景替代；如果要覆盖脚本、数据可视化与完整 5.0，继续用 MQTTX。
 
 > 要不要试试看？[下载 NetAssistant](/zh/download)
 

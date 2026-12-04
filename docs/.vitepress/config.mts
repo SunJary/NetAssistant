@@ -60,24 +60,88 @@ const pageNames: Record<string, Partial<Record<LocaleCode, string>>> = {
     es: 'Preguntas frecuentes'
   },
   comparison: { zh: '网络调试工具对比', en: 'Network Debugging Tool Comparison' },
-  'comparison-mqttx': { zh: 'vs MQTTX', en: 'vs MQTTX' },
+  'comparison-mqttx': { zh: 'vs MQTTX', en: 'vs MQTTX', de: 'vs. MQTTX', es: 'vs. MQTTX', 'pt-BR': 'vs. MQTTX', ru: 'vs. MQTTX' },
   changelog: { zh: '更新日志', en: 'Changelog' },
   'guide/index': { zh: '使用指南', en: 'Guide' },
   'guide/tcp-udp': { zh: 'TCP/UDP 调试', en: 'TCP/UDP Debugging' },
-  'guide/mqtt': { zh: 'MQTT 调试', en: 'MQTT Debugging' },
-  'mqtt-client': { zh: 'MQTT 客户端', en: 'MQTT Client', ja: 'MQTT クライアント' },
-  'mqtt-troubleshooting': { zh: 'MQTT 排错', en: 'MQTT Troubleshooting' },
-  'mqtt-tls': { zh: 'MQTT TLS', en: 'MQTT TLS' },
-  'mqtt-5': { zh: 'MQTT 5.0', en: 'MQTT 5.0' },
-  'mqtt-testing': { zh: 'MQTT 测试场景', en: 'MQTT Testing' },
-  'compare/mqtt-explorer': { zh: 'MQTT Explorer 对比', en: 'MQTT Explorer Comparison' },
+  'guide/mqtt': {
+    zh: 'MQTT 调试',
+    en: 'MQTT Debugging',
+    de: 'MQTT-Anleitung',
+    es: 'Tutorial de MQTT',
+    'pt-BR': 'Tutorial de MQTT',
+    ru: 'Руководство по MQTT'
+  },
+  'mqtt-client': {
+    zh: 'MQTT 客户端',
+    en: 'MQTT Client',
+    ja: 'MQTT クライアント',
+    de: 'MQTT-Client',
+    es: 'Cliente MQTT',
+    'pt-BR': 'Cliente MQTT',
+    ru: 'MQTT-клиент'
+  },
+  'mqtt-troubleshooting': {
+    zh: 'MQTT 排错',
+    en: 'MQTT Troubleshooting',
+    de: 'MQTT-Fehlerbehebung',
+    es: 'Solución de problemas de MQTT',
+    'pt-BR': 'Solução de problemas de MQTT',
+    ru: 'Устранение неполадок MQTT'
+  },
+  'mqtt-tls': { zh: 'MQTT TLS', en: 'MQTT TLS', de: 'MQTT TLS', es: 'MQTT TLS', 'pt-BR': 'MQTT TLS', ru: 'MQTT TLS' },
+  'mqtt-5': { zh: 'MQTT 5.0', en: 'MQTT 5.0', de: 'MQTT 5.0', es: 'MQTT 5.0', 'pt-BR': 'MQTT 5.0', ru: 'MQTT 5.0' },
+  'mqtt-testing': {
+    zh: 'MQTT 测试场景',
+    en: 'MQTT Testing',
+    de: 'MQTT-Testszenarien',
+    es: 'Pruebas de MQTT',
+    'pt-BR': 'Testes de MQTT',
+    ru: 'Тестирование MQTT'
+  },
+  'compare/mqtt-explorer': {
+    zh: 'MQTT Explorer 对比',
+    en: 'MQTT Explorer Comparison',
+    de: 'Vergleich mit MQTT Explorer',
+    es: 'Comparativa con MQTT Explorer',
+    'pt-BR': 'Comparativo com o MQTT Explorer',
+    ru: 'Сравнение с MQTT Explorer'
+  },
   'mqtt-client-windows': { zh: 'Windows MQTT 客户端', en: 'MQTT Client for Windows' },
   'mqtt-client-mac': { zh: 'macOS MQTT 客户端', en: 'MQTT Client for macOS' },
   'mqtt-client-linux': { zh: 'Linux MQTT 客户端', en: 'MQTT Client for Linux' },
-  'compare/mqtt-fx': { zh: 'MQTT.fx 对比', en: 'MQTT.fx Comparison' },
-  'mqtt-faq': { zh: 'MQTT 常见问题', en: 'MQTT FAQ' },
-  'mqtt': { zh: 'MQTT 调试指南', en: 'MQTT Debugging Guide' },
-  'compare/index': { zh: 'MQTT 客户端对比', en: 'MQTT Client Comparison' },
+  'compare/mqtt-fx': {
+    zh: 'MQTT.fx 对比',
+    en: 'MQTT.fx Comparison',
+    de: 'Vergleich mit MQTT.fx',
+    es: 'Comparativa con MQTT.fx',
+    'pt-BR': 'Comparativo com o MQTT.fx',
+    ru: 'Сравнение с MQTT.fx'
+  },
+  'mqtt-faq': {
+    zh: 'MQTT 常见问题',
+    en: 'MQTT FAQ',
+    de: 'MQTT-FAQ',
+    es: 'Preguntas frecuentes sobre MQTT',
+    'pt-BR': 'Perguntas frequentes sobre MQTT',
+    ru: 'FAQ по MQTT'
+  },
+  'mqtt': {
+    zh: 'MQTT 调试指南',
+    en: 'MQTT Debugging Guide',
+    de: 'MQTT-Debugging-Anleitung',
+    es: 'Guía de depuración MQTT',
+    'pt-BR': 'Guia de depuração MQTT',
+    ru: 'Руководство по отладке MQTT'
+  },
+  'compare/index': {
+    zh: 'MQTT 客户端对比',
+    en: 'MQTT Client Comparison',
+    de: 'MQTT-Client-Vergleich',
+    es: 'Comparativa de clientes MQTT',
+    'pt-BR': 'Comparativo de clientes MQTT',
+    ru: 'Сравнение MQTT-клиентов'
+  },
   'compare/netassist': { zh: 'NetAssist 对比', en: 'NetAssist Comparison' },
   'guide/stress': { zh: '压力测试', en: 'Stress Testing' },
   'tcp-debug-tool': { zh: 'TCP 调试工具', en: 'TCP Debug Tool', ja: 'TCP デバッグツール' },
@@ -125,70 +189,186 @@ const breadcrumbParents: Record<string, string> = {
   'compare/netassist': 'comparison'
 }
 
-// MQTT 相关内容共用同一套侧栏，避免教程页与客户端页菜单不一致
-const mqttSidebarZh = [
-  {
-    text: 'MQTT 调试',
-    items: [
-      { text: 'MQTT 总览', link: '/zh/mqtt' },
-      { text: 'MQTT 客户端', link: '/zh/mqtt-client' },
-      { text: '调试教程', link: '/zh/guide/mqtt' },
-      { text: '连接与订阅排错', link: '/zh/mqtt-troubleshooting' },
-      { text: 'TLS 与双向认证', link: '/zh/mqtt-tls' },
-      { text: 'MQTT 5.0', link: '/zh/mqtt-5' },
-      { text: '测试场景', link: '/zh/mqtt-testing' }
-    ]
-  },
-  {
-    text: '对比与选型',
-    items: [
-      { text: 'MQTTX 对比', link: '/zh/comparison-mqttx' },
-      { text: 'MQTT Explorer 对比', link: '/zh/compare/mqtt-explorer' },
-      { text: 'MQTT.fx 对比', link: '/zh/compare/mqtt-fx' }
-    ]
-  },
-  {
-    text: '平台与常见问题',
-    items: [
-      { text: 'Windows 版', link: '/zh/mqtt-client-windows' },
-      { text: 'macOS 版', link: '/zh/mqtt-client-mac' },
-      { text: 'Linux 版', link: '/zh/mqtt-client-linux' },
-      { text: '常见问题', link: '/zh/mqtt-faq' }
-    ]
-  }
-]
+// MQTT 侧栏标签；各语种复用同一套结构，只替换文案与链接前缀
+type MqttSidebarLabels = {
+  group: string
+  overview: string
+  client: string
+  tutorial: string
+  troubleshooting: string
+  tls: string
+  mqtt5: string
+  testing: string
+  compareGroup: string
+  vsMqttx: string
+  vsExplorer: string
+  vsMqttFx: string
+  // 有平台落地页的语种传入平台分组，否则 FAQ 并入第一组
+  extraGroup?: string
+  windows?: string
+  mac?: string
+  linux?: string
+  faq: string
+}
 
-const mqttSidebarEn = [
-  {
-    text: 'MQTT Debugging',
-    items: [
-      { text: 'MQTT overview', link: '/zh/en/mqtt' },
-      { text: 'MQTT client', link: '/zh/en/mqtt-client' },
-      { text: 'Tutorial', link: '/zh/en/guide/mqtt' },
-      { text: 'Troubleshooting', link: '/zh/en/mqtt-troubleshooting' },
-      { text: 'TLS & mutual auth', link: '/zh/en/mqtt-tls' },
-      { text: 'MQTT 5.0', link: '/zh/en/mqtt-5' },
-      { text: 'Testing scenarios', link: '/zh/en/mqtt-testing' }
-    ]
-  },
-  {
-    text: 'Comparison',
-    items: [
-      { text: 'vs MQTTX', link: '/zh/en/comparison-mqttx' },
-      { text: 'vs MQTT Explorer', link: '/zh/en/compare/mqtt-explorer' },
-      { text: 'vs MQTT.fx', link: '/zh/en/compare/mqtt-fx' }
-    ]
-  },
-  {
-    text: 'Platforms & FAQ',
-    items: [
-      { text: 'Windows client', link: '/zh/en/mqtt-client-windows' },
-      { text: 'macOS client', link: '/zh/en/mqtt-client-mac' },
-      { text: 'Linux client', link: '/zh/en/mqtt-client-linux' },
-      { text: 'FAQ', link: '/zh/en/mqtt-faq' }
-    ]
+const buildMqttSidebar = (prefix: string, l: MqttSidebarLabels) => {
+  const p = (key: string) => `${prefix}/${key}`
+  const sidebar = [
+    {
+      text: l.group,
+      items: [
+        { text: l.overview, link: p('mqtt') },
+        { text: l.client, link: p('mqtt-client') },
+        { text: l.tutorial, link: p('guide/mqtt') },
+        { text: l.troubleshooting, link: p('mqtt-troubleshooting') },
+        { text: l.tls, link: p('mqtt-tls') },
+        { text: l.mqtt5, link: p('mqtt-5') },
+        { text: l.testing, link: p('mqtt-testing') }
+      ]
+    },
+    {
+      text: l.compareGroup,
+      items: [
+        { text: l.vsMqttx, link: p('comparison-mqttx') },
+        { text: l.vsExplorer, link: p('compare/mqtt-explorer') },
+        { text: l.vsMqttFx, link: p('compare/mqtt-fx') }
+      ]
+    }
+  ] as { text: string; items: { text: string; link: string }[] }[]
+
+  if (l.extraGroup) {
+    const items: { text: string; link: string }[] = []
+    if (l.windows) items.push({ text: l.windows, link: p('mqtt-client-windows') })
+    if (l.mac) items.push({ text: l.mac, link: p('mqtt-client-mac') })
+    if (l.linux) items.push({ text: l.linux, link: p('mqtt-client-linux') })
+    items.push({ text: l.faq, link: p('mqtt-faq') })
+    sidebar.push({ text: l.extraGroup, items })
+  } else {
+    sidebar[0].items.push({ text: l.faq, link: p('mqtt-faq') })
   }
-]
+  return sidebar
+}
+
+// MQTT 相关内容共用同一套侧栏，避免教程页与客户端页菜单不一致
+const mqttSidebarZh = buildMqttSidebar('/zh', {
+  group: 'MQTT 调试',
+  overview: 'MQTT 总览',
+  client: 'MQTT 客户端',
+  tutorial: '调试教程',
+  troubleshooting: '连接与订阅排错',
+  tls: 'TLS 与双向认证',
+  mqtt5: 'MQTT 5.0',
+  testing: '测试场景',
+  compareGroup: '对比与选型',
+  vsMqttx: 'MQTTX 对比',
+  vsExplorer: 'MQTT Explorer 对比',
+  vsMqttFx: 'MQTT.fx 对比',
+  extraGroup: '平台与常见问题',
+  windows: 'Windows 版',
+  mac: 'macOS 版',
+  linux: 'Linux 版',
+  faq: '常见问题'
+})
+
+const mqttSidebarEn = buildMqttSidebar('', {
+  group: 'MQTT Debugging',
+  overview: 'MQTT overview',
+  client: 'MQTT client',
+  tutorial: 'Tutorial',
+  troubleshooting: 'Troubleshooting',
+  tls: 'TLS & mutual auth',
+  mqtt5: 'MQTT 5.0',
+  testing: 'Testing scenarios',
+  compareGroup: 'Comparison',
+  vsMqttx: 'vs MQTTX',
+  vsExplorer: 'vs MQTT Explorer',
+  vsMqttFx: 'vs MQTT.fx',
+  extraGroup: 'Platforms & FAQ',
+  windows: 'Windows client',
+  mac: 'macOS client',
+  linux: 'Linux client',
+  faq: 'FAQ'
+})
+
+const mqttSidebarDe = buildMqttSidebar('/de', {
+  group: 'MQTT-Debugging',
+  overview: 'MQTT-Überblick',
+  client: 'MQTT-Client',
+  tutorial: 'Anleitung',
+  troubleshooting: 'Fehlerbehebung',
+  tls: 'TLS & gegenseitige Authentifizierung',
+  mqtt5: 'MQTT 5.0',
+  testing: 'Testszenarien',
+  compareGroup: 'Vergleich',
+  vsMqttx: 'vs. MQTTX',
+  vsExplorer: 'vs. MQTT Explorer',
+  vsMqttFx: 'vs. MQTT.fx',
+  faq: 'FAQ'
+})
+
+const mqttSidebarEs = buildMqttSidebar('/es', {
+  group: 'Depuración MQTT',
+  overview: 'Descripción general de MQTT',
+  client: 'Cliente MQTT',
+  tutorial: 'Tutorial',
+  troubleshooting: 'Solución de problemas',
+  tls: 'TLS y autenticación mutua',
+  mqtt5: 'MQTT 5.0',
+  testing: 'Escenarios de prueba',
+  compareGroup: 'Comparativa',
+  vsMqttx: 'vs. MQTTX',
+  vsExplorer: 'vs. MQTT Explorer',
+  vsMqttFx: 'vs. MQTT.fx',
+  faq: 'Preguntas frecuentes'
+})
+
+const mqttSidebarPtBr = buildMqttSidebar('/pt-BR', {
+  group: 'Depuração MQTT',
+  overview: 'Visão geral do MQTT',
+  client: 'Cliente MQTT',
+  tutorial: 'Tutorial',
+  troubleshooting: 'Solução de problemas',
+  tls: 'TLS e autenticação mútua',
+  mqtt5: 'MQTT 5.0',
+  testing: 'Cenários de teste',
+  compareGroup: 'Comparativo',
+  vsMqttx: 'vs. MQTTX',
+  vsExplorer: 'vs. MQTT Explorer',
+  vsMqttFx: 'vs. MQTT.fx',
+  faq: 'Perguntas frequentes'
+})
+
+const mqttSidebarRu = buildMqttSidebar('/ru', {
+  group: 'Отладка MQTT',
+  overview: 'Обзор MQTT',
+  client: 'MQTT-клиент',
+  tutorial: 'Руководство',
+  troubleshooting: 'Устранение неполадок',
+  tls: 'TLS и взаимная аутентификация',
+  mqtt5: 'MQTT 5.0',
+  testing: 'Сценарии тестирования',
+  compareGroup: 'Сравнение',
+  vsMqttx: 'vs. MQTTX',
+  vsExplorer: 'vs. MQTT Explorer',
+  vsMqttFx: 'vs. MQTT.fx',
+  faq: 'FAQ'
+})
+
+const mqttSidebarJa = buildMqttSidebar('/ja', {
+  group: 'MQTT デバッグ',
+  overview: 'MQTT デバッグガイド',
+  client: 'MQTT クライアント',
+  tutorial: 'MQTT チュートリアル',
+  troubleshooting: 'MQTT トラブルシューティング',
+  tls: 'MQTT TLS',
+  mqtt5: 'MQTT 5.0',
+  testing: 'MQTT テストシナリオ',
+  compareGroup: '比較',
+  vsMqttx: 'vs MQTTX',
+  vsExplorer: 'vs MQTT Explorer',
+  vsMqttFx: 'vs MQTT.fx',
+  faq: 'MQTT よくある質問'
+})
 
 const compareSidebarZh = [
   {
@@ -213,17 +393,17 @@ const compareSidebarEn = [
   {
     text: 'MQTT clients',
     items: [
-      { text: 'MQTT client comparison', link: '/zh/en/compare/' },
-      { text: 'vs MQTTX', link: '/zh/en/comparison-mqttx' },
-      { text: 'vs MQTT Explorer', link: '/zh/en/compare/mqtt-explorer' },
-      { text: 'vs MQTT.fx', link: '/zh/en/compare/mqtt-fx' }
+      { text: 'MQTT client comparison', link: '/compare/' },
+      { text: 'vs MQTTX', link: '/comparison-mqttx' },
+      { text: 'vs MQTT Explorer', link: '/compare/mqtt-explorer' },
+      { text: 'vs MQTT.fx', link: '/compare/mqtt-fx' }
     ]
   },
   {
     text: 'TCP/UDP tools',
     items: [
-      { text: 'Network debugging tool comparison', link: '/zh/en/comparison' },
-      { text: 'vs NetAssist', link: '/zh/en/compare/netassist' }
+      { text: 'Network debugging tool comparison', link: '/comparison' },
+      { text: 'vs NetAssist', link: '/compare/netassist' }
     ]
   }
 ]
@@ -244,10 +424,10 @@ const platformSidebarEn = [
   {
     text: 'Platforms',
     items: [
-      { text: 'Windows', link: '/zh/en/windows-network-debug-tool' },
-      { text: 'macOS', link: '/zh/en/mac-network-debug-tool' },
-      { text: 'Linux', link: '/zh/en/linux-network-debug-tool' },
-      { text: 'Download', link: '/zh/en/download' }
+      { text: 'Windows', link: '/windows-network-debug-tool' },
+      { text: 'macOS', link: '/mac-network-debug-tool' },
+      { text: 'Linux', link: '/linux-network-debug-tool' },
+      { text: 'Download', link: '/download' }
     ]
   }
 ]
@@ -279,37 +459,309 @@ const tcpSidebarEn = [
   {
     text: 'TCP/UDP Debugging',
     items: [
-      { text: 'TCP debug tool', link: '/zh/en/tcp-debug-tool' },
-      { text: 'UDP debug tool', link: '/zh/en/udp-debug-tool' },
-      { text: 'Socket debug tool', link: '/zh/en/socket-debug-tool' },
-      { text: 'TCP sticky packets', link: '/zh/en/tcp-sticky-packet' },
-      { text: 'TCP/UDP stress testing', link: '/zh/en/tcp-stress-test' },
-      { text: 'Modbus TCP debugging', link: '/zh/en/modbus-tcp' },
-      { text: 'Hex send', link: '/zh/en/hex-send' },
-      { text: 'UDP broadcast discovery', link: '/zh/en/udp-broadcast-device-discovery' }
+      { text: 'TCP debug tool', link: '/tcp-debug-tool' },
+      { text: 'UDP debug tool', link: '/udp-debug-tool' },
+      { text: 'Socket debug tool', link: '/socket-debug-tool' },
+      { text: 'TCP sticky packets', link: '/tcp-sticky-packet' },
+      { text: 'TCP/UDP stress testing', link: '/tcp-stress-test' },
+      { text: 'Modbus TCP debugging', link: '/modbus-tcp' },
+      { text: 'Hex send', link: '/hex-send' },
+      { text: 'UDP broadcast discovery', link: '/udp-broadcast-device-discovery' }
     ]
   },
   {
     text: 'Learn',
     items: [
-      { text: 'Tutorial', link: '/zh/en/guide/tcp-udp' },
-      { text: 'All features', link: '/zh/en/features' }
+      { text: 'Tutorial', link: '/guide/tcp-udp' },
+      { text: 'All features', link: '/features' }
     ]
   }
 ]
 
-const jaSidebar = [
-  {
-    text: 'ドキュメント',
-    items: [
-      { text: 'TCP デバッグツール', link: '/zh/ja/tcp-debug-tool' },
-      { text: 'UDP デバッグツール', link: '/zh/ja/udp-debug-tool' },
-      { text: 'MQTT クライアント', link: '/zh/ja/mqtt-client' },
-      { text: 'よくある質問', link: '/zh/ja/faq' },
-      { text: 'ダウンロード', link: '/zh/ja/download' }
-    ]
+// 各语种短标签：用于导航、侧栏与面包屑，避免在页面间复制同一套文案
+const localePageLabels: Record<string, Record<string, string>> = {
+  de: {
+    changelog: 'Änderungsprotokoll',
+    features: 'Funktionen',
+    comparison: 'Vergleich von Netzwerk-Debugging-Tools',
+    'compare/netassist': 'vs. NetAssist',
+    'guide/index': 'Anleitung',
+    'guide/tcp-udp': 'TCP/UDP-Debugging',
+    'guide/stress': 'Lasttests',
+    'tcp-debug-tool': 'TCP-Debug-Tool',
+    'udp-debug-tool': 'UDP-Debug-Tool',
+    'socket-debug-tool': 'Socket-Debug-Tool',
+    'tcp-sticky-packet': 'TCP-Sticky-Packets',
+    'tcp-stress-test': 'TCP/UDP-Lasttests',
+    'modbus-tcp': 'Modbus-TCP-Debugging',
+    'hex-send': 'HEX senden',
+    'udp-broadcast-device-discovery': 'UDP-Broadcast-Geräteerkennung',
+    'windows-network-debug-tool': 'Windows Netzwerk-Debugging-Tool',
+    'mac-network-debug-tool': 'macOS Netzwerk-Debugging-Tool',
+    'linux-network-debug-tool': 'Linux Netzwerk-Debugging-Tool',
+    'mqtt-client-windows': 'MQTT-Client für Windows',
+    'mqtt-client-mac': 'MQTT-Client für macOS',
+    'mqtt-client-linux': 'MQTT-Client für Linux'
+  },
+  es: {
+    changelog: 'Registro de cambios',
+    features: 'Funciones',
+    comparison: 'Comparativa de herramientas de depuración de red',
+    'compare/netassist': 'vs. NetAssist',
+    'guide/index': 'Guía',
+    'guide/tcp-udp': 'Depuración TCP/UDP',
+    'guide/stress': 'Pruebas de carga',
+    'tcp-debug-tool': 'Herramienta de depuración TCP',
+    'udp-debug-tool': 'Herramienta de depuración UDP',
+    'socket-debug-tool': 'Herramienta de depuración de sockets',
+    'tcp-sticky-packet': 'Paquetes pegados TCP',
+    'tcp-stress-test': 'Pruebas de carga TCP/UDP',
+    'modbus-tcp': 'Depuración Modbus TCP',
+    'hex-send': 'Envío hexadecimal',
+    'udp-broadcast-device-discovery': 'Descubrimiento de dispositivos por difusión UDP',
+    'windows-network-debug-tool': 'Herramienta de depuración de red para Windows',
+    'mac-network-debug-tool': 'Herramienta de depuración de red para macOS',
+    'linux-network-debug-tool': 'Herramienta de depuración de red para Linux',
+    'mqtt-client-windows': 'Cliente MQTT para Windows',
+    'mqtt-client-mac': 'Cliente MQTT para macOS',
+    'mqtt-client-linux': 'Cliente MQTT para Linux'
+  },
+  'pt-BR': {
+    changelog: 'Registro de alterações',
+    features: 'Recursos',
+    comparison: 'Comparativo de ferramentas de depuração de rede',
+    'compare/netassist': 'vs. NetAssist',
+    'guide/index': 'Guia',
+    'guide/tcp-udp': 'Depuração TCP/UDP',
+    'guide/stress': 'Testes de carga',
+    'tcp-debug-tool': 'Ferramenta de depuração TCP',
+    'udp-debug-tool': 'Ferramenta de depuração UDP',
+    'socket-debug-tool': 'Ferramenta de depuração de socket',
+    'tcp-sticky-packet': 'Sticky packets TCP',
+    'tcp-stress-test': 'Teste de carga TCP/UDP',
+    'modbus-tcp': 'Depuração Modbus TCP',
+    'hex-send': 'Envio hexadecimal',
+    'udp-broadcast-device-discovery': 'Descoberta de dispositivos por broadcast UDP',
+    'windows-network-debug-tool': 'Ferramenta de depuração de rede para Windows',
+    'mac-network-debug-tool': 'Ferramenta de depuração de rede para macOS',
+    'linux-network-debug-tool': 'Ferramenta de depuração de rede para Linux',
+    'mqtt-client-windows': 'Cliente MQTT para Windows',
+    'mqtt-client-mac': 'Cliente MQTT para macOS',
+    'mqtt-client-linux': 'Cliente MQTT para Linux'
+  },
+  ru: {
+    changelog: 'История изменений',
+    features: 'Возможности',
+    comparison: 'Сравнение инструментов отладки сети',
+    'compare/netassist': 'vs. NetAssist',
+    'guide/index': 'Руководство',
+    'guide/tcp-udp': 'Отладка TCP/UDP',
+    'guide/stress': 'Нагрузочное тестирование',
+    'tcp-debug-tool': 'TCP-отладчик',
+    'udp-debug-tool': 'UDP-отладчик',
+    'socket-debug-tool': 'Socket-отладчик',
+    'tcp-sticky-packet': '«Склейка» пакетов TCP',
+    'tcp-stress-test': 'Нагрузочное тестирование TCP/UDP',
+    'modbus-tcp': 'Отладка Modbus TCP',
+    'hex-send': 'HEX-отправка',
+    'udp-broadcast-device-discovery': 'Поиск устройств по UDP-широковещанию',
+    'windows-network-debug-tool': 'Сетевой отладчик для Windows',
+    'mac-network-debug-tool': 'Сетевой отладчик для macOS',
+    'linux-network-debug-tool': 'Сетевой отладчик для Linux',
+    'mqtt-client-windows': 'MQTT-клиент для Windows',
+    'mqtt-client-mac': 'MQTT-клиент для macOS',
+    'mqtt-client-linux': 'MQTT-клиент для Linux'
+  },
+  ja: {
+    changelog: '更新履歴',
+    features: '機能',
+    comparison: 'ネットワーク診断ツール比較',
+    'compare/netassist': 'vs NetAssist',
+    'guide/index': 'ガイド',
+    'guide/tcp-udp': 'TCP/UDP デバッグ',
+    'guide/stress': '負荷テスト',
+    'tcp-debug-tool': 'TCP デバッグツール',
+    'udp-debug-tool': 'UDP デバッグツール',
+    'socket-debug-tool': 'Socket デバッグツール',
+    'tcp-sticky-packet': 'TCP 粘着パケット',
+    'tcp-stress-test': 'TCP/UDP 負荷テスト',
+    'modbus-tcp': 'Modbus TCP デバッグ',
+    'hex-send': 'HEX 送信',
+    'udp-broadcast-device-discovery': 'UDP ブロードキャストによるデバイス検出',
+    'windows-network-debug-tool': 'Windows ネットワーク診断ツール',
+    'mac-network-debug-tool': 'macOS ネットワーク診断ツール',
+    'linux-network-debug-tool': 'Linux ネットワーク診断ツール',
+    'mqtt-client-windows': 'Windows 版 MQTT クライアント',
+    'mqtt-client-mac': 'macOS 版 MQTT クライアント',
+    'mqtt-client-linux': 'Linux 版 MQTT クライアント',
+    mqtt: 'MQTT デバッグガイド',
+    'guide/mqtt': 'MQTT デバッグ',
+    'mqtt-tls': 'MQTT TLS',
+    'mqtt-faq': 'MQTT よくある質問',
+    'mqtt-troubleshooting': 'MQTT トラブルシューティング',
+    'mqtt-5': 'MQTT 5.0',
+    'mqtt-testing': 'MQTT テストシナリオ',
+    'comparison-mqttx': 'vs MQTTX',
+    'compare/index': 'MQTT クライアント比較',
+    'compare/mqtt-explorer': 'MQTT Explorer 比較',
+    'compare/mqtt-fx': 'MQTT.fx 比較'
   }
-]
+}
+
+// 导航/侧栏分组标题
+const localeChrome: Record<string, { platforms: string; compare: string; learn: string }> = {
+  de: { platforms: 'Plattformen', compare: 'Vergleich', learn: 'Lernen' },
+  es: { platforms: 'Plataformas', compare: 'Comparativa', learn: 'Aprender' },
+  'pt-BR': { platforms: 'Plataformas', compare: 'Comparativo', learn: 'Aprender' },
+  ru: { platforms: 'Платформы', compare: 'Сравнение', learn: 'Обучение' },
+  ja: { platforms: 'プラットフォーム', compare: '比較', learn: '学習' }
+}
+
+const localeMqttSidebars: Record<string, ReturnType<typeof buildMqttSidebar>> = {
+  de: mqttSidebarDe,
+  es: mqttSidebarEs,
+  'pt-BR': mqttSidebarPtBr,
+  ru: mqttSidebarRu,
+  ja: mqttSidebarJa
+}
+
+// 取本地化短名称：优先语种标签，其次 pageNames，最后英文
+const labelFor = (code: LocaleCode, key: string) =>
+  localePageLabels[code]?.[key] ?? pageNames[key]?.[code] ?? pageNames[key]?.en ?? key
+
+// guide/index → /xx/guide/，compare/index → /xx/compare/
+const pageLink = (prefix: string, key: string) =>
+  key.endsWith('/index') ? `${prefix}/${key.slice(0, -6)}` : `${prefix}/${key}`
+
+const buildLocaleNav = (prefix: string, code: LocaleCode) => {
+  const l = (key: string) => labelFor(code, key)
+  const p = (key: string) => pageLink(prefix, key)
+  const items = (keys: string[]) => keys.map((key) => ({ text: l(key), link: p(key) }))
+  return [
+    { text: localeList.find((x) => x.code === code)?.home ?? 'Home', link: `${prefix}/` },
+    {
+      text: localeChrome[code].platforms,
+      items: items([
+        'windows-network-debug-tool',
+        'mac-network-debug-tool',
+        'linux-network-debug-tool'
+      ])
+    },
+    {
+      text: 'TCP/UDP',
+      items: items([
+        'tcp-debug-tool',
+        'udp-debug-tool',
+        'socket-debug-tool',
+        'tcp-sticky-packet',
+        'tcp-stress-test',
+        'modbus-tcp',
+        'hex-send',
+        'udp-broadcast-device-discovery',
+        'guide/tcp-udp',
+        'features'
+      ])
+    },
+    {
+      text: 'MQTT',
+      items: items([
+        'mqtt',
+        'mqtt-client',
+        'guide/mqtt',
+        'mqtt-troubleshooting',
+        'mqtt-tls',
+        'mqtt-5',
+        'mqtt-testing',
+        'comparison-mqttx',
+        'compare/mqtt-explorer',
+        'compare/mqtt-fx',
+        'mqtt-faq'
+      ])
+    },
+    {
+      text: localeChrome[code].compare,
+      items: items(['compare/index', 'compare/netassist', 'comparison', 'comparison-mqttx'])
+    },
+    { text: l('faq'), link: p('faq') },
+    { text: l('guide/index'), link: p('guide/index') },
+    { text: l('download'), link: p('download') },
+    { text: l('changelog'), link: p('changelog') }
+  ]
+}
+
+const buildLocaleSidebars = (prefix: string, code: LocaleCode) => {
+  const l = (key: string) => labelFor(code, key)
+  const p = (key: string) => pageLink(prefix, key)
+  const items = (keys: string[]) => keys.map((key) => ({ text: l(key), link: p(key) }))
+  const tool = [
+    {
+      text: 'TCP/UDP',
+      items: items([
+        'tcp-debug-tool',
+        'udp-debug-tool',
+        'socket-debug-tool',
+        'tcp-sticky-packet',
+        'tcp-stress-test',
+        'modbus-tcp',
+        'hex-send',
+        'udp-broadcast-device-discovery'
+      ])
+    },
+    { text: localeChrome[code].learn, items: items(['guide/tcp-udp', 'features']) }
+  ]
+  const platform = [
+    {
+      text: localeChrome[code].platforms,
+      items: items([
+        'windows-network-debug-tool',
+        'mac-network-debug-tool',
+        'linux-network-debug-tool',
+        'download'
+      ])
+    }
+  ]
+  const compare = [
+    {
+      text: l('compare/index'),
+      items: items([
+        'compare/index',
+        'comparison-mqttx',
+        'compare/mqtt-explorer',
+        'compare/mqtt-fx'
+      ])
+    },
+    { text: 'TCP/UDP', items: items(['comparison', 'compare/netassist']) }
+  ]
+  const guide = [
+    {
+      text: l('guide/index'),
+      items: items(['guide/index', 'guide/mqtt', 'guide/tcp-udp', 'guide/stress'])
+    }
+  ]
+  const mqtt = localeMqttSidebars[code]
+  return {
+    [`${prefix}/mqtt`]: mqtt,
+    [`${prefix}/guide/mqtt`]: mqtt,
+    [`${prefix}/compare/`]: compare,
+    [`${prefix}/comparison-mqttx`]: compare,
+    [`${prefix}/comparison`]: compare,
+    [`${prefix}/compare/mqtt-explorer`]: mqtt,
+    [`${prefix}/compare/mqtt-fx`]: mqtt,
+    [`${prefix}/compare/netassist`]: compare,
+    [`${prefix}/windows-network-debug-tool`]: platform,
+    [`${prefix}/mac-network-debug-tool`]: platform,
+    [`${prefix}/linux-network-debug-tool`]: platform,
+    [`${prefix}/tcp-debug-tool`]: tool,
+    [`${prefix}/udp-debug-tool`]: tool,
+    [`${prefix}/socket-debug-tool`]: tool,
+    [`${prefix}/tcp-sticky-packet`]: tool,
+    [`${prefix}/tcp-stress-test`]: tool,
+    [`${prefix}/modbus-tcp`]: tool,
+    [`${prefix}/hex-send`]: tool,
+    [`${prefix}/udp-broadcast-device-discovery`]: tool,
+    [`${prefix}/guide/`]: guide
+  }
+}
 
 // https://vitepress.dev/zh/reference/site-config
 export default defineConfig({
@@ -488,7 +940,10 @@ export default defineConfig({
           }
         ]
         const nameOf = (key: string) =>
-          pageNames[key]?.[locale.code] ?? pageNames[key]?.en ?? rawTitle
+          localePageLabels[locale.code]?.[key] ??
+          pageNames[key]?.[locale.code] ??
+          pageNames[key]?.en ??
+          rawTitle
         const parentKey = breadcrumbParents[pathKey]
         if (parentKey && pageExists(`${localePath(parentKey)}.md`)) {
           items.push({
@@ -762,25 +1217,8 @@ export default defineConfig({
       description: defaultDescription.ja,
       themeConfig: {
         logo: '/logo.png',
-        nav: [
-          { text: 'ホーム', link: '/ja/' },
-          {
-            text: 'TCP/UDP',
-            items: [
-              { text: 'TCP デバッグツール', link: '/ja/tcp-debug-tool' },
-              { text: 'UDP デバッグツール', link: '/ja/udp-debug-tool' }
-            ]
-          },
-          { text: 'MQTT クライアント', link: '/ja/mqtt-client' },
-          { text: 'よくある質問', link: '/ja/faq' },
-          { text: 'ダウンロード', link: '/ja/download' }
-        ],
-        sidebar: {
-          '/ja/tcp-debug-tool': jaSidebar,
-          '/ja/udp-debug-tool': jaSidebar,
-          '/ja/mqtt-client': jaSidebar,
-          '/ja/faq': jaSidebar
-        },
+        nav: buildLocaleNav('/ja', 'ja'),
+        sidebar: buildLocaleSidebars('/ja', 'ja'),
         socialLinks: [{ icon: 'github', link: 'https://github.com/SunJary/NetAssistant' }],
         search: {
           provider: 'local',
@@ -810,13 +1248,22 @@ export default defineConfig({
       description: defaultDescription.de,
       themeConfig: {
         logo: '/logo.png',
-        nav: [
-          { text: 'Startseite', link: '/de/' },
-          { text: 'FAQ', link: '/de/faq' },
-          { text: 'Download', link: '/de/download' }
-        ],
+        nav: buildLocaleNav('/de', 'de'),
+        sidebar: buildLocaleSidebars('/de', 'de'),
         socialLinks: [{ icon: 'github', link: 'https://github.com/SunJary/NetAssistant' }],
-        search: { provider: 'local' },
+        search: {
+          provider: 'local',
+          options: {
+            translations: {
+              button: { buttonText: 'Suchen', buttonAriaLabel: 'Dokumentation durchsuchen' },
+              modal: {
+                noResultsText: 'Keine Ergebnisse gefunden',
+                resetButtonTitle: 'Suche zurücksetzen',
+                footer: { selectText: 'Auswählen', navigateText: 'Navigieren', closeText: 'Schließen' }
+              }
+            }
+          }
+        },
         outline: { level: [2, 3] },
         lastUpdated: { text: 'Zuletzt aktualisiert:' },
         footer: {
@@ -832,13 +1279,22 @@ export default defineConfig({
       description: defaultDescription.ru,
       themeConfig: {
         logo: '/logo.png',
-        nav: [
-          { text: 'Главная', link: '/ru/' },
-          { text: 'FAQ', link: '/ru/faq' },
-          { text: 'Скачать', link: '/ru/download' }
-        ],
+        nav: buildLocaleNav('/ru', 'ru'),
+        sidebar: buildLocaleSidebars('/ru', 'ru'),
         socialLinks: [{ icon: 'github', link: 'https://github.com/SunJary/NetAssistant' }],
-        search: { provider: 'local' },
+        search: {
+          provider: 'local',
+          options: {
+            translations: {
+              button: { buttonText: 'Поиск', buttonAriaLabel: 'Поиск по документации' },
+              modal: {
+                noResultsText: 'Ничего не найдено',
+                resetButtonTitle: 'Сбросить поиск',
+                footer: { selectText: 'Выбрать', navigateText: 'Перейти', closeText: 'Закрыть' }
+              }
+            }
+          }
+        },
         outline: { level: [2, 3] },
         lastUpdated: { text: 'Обновлено:' },
         footer: {
@@ -854,13 +1310,22 @@ export default defineConfig({
       description: defaultDescription['pt-BR'],
       themeConfig: {
         logo: '/logo.png',
-        nav: [
-          { text: 'Início', link: '/pt-BR/' },
-          { text: 'Perguntas frequentes', link: '/pt-BR/faq' },
-          { text: 'Download', link: '/pt-BR/download' }
-        ],
+        nav: buildLocaleNav('/pt-BR', 'pt-BR'),
+        sidebar: buildLocaleSidebars('/pt-BR', 'pt-BR'),
         socialLinks: [{ icon: 'github', link: 'https://github.com/SunJary/NetAssistant' }],
-        search: { provider: 'local' },
+        search: {
+          provider: 'local',
+          options: {
+            translations: {
+              button: { buttonText: 'Pesquisar', buttonAriaLabel: 'Pesquisar na documentação' },
+              modal: {
+                noResultsText: 'Nenhum resultado encontrado',
+                resetButtonTitle: 'Limpar pesquisa',
+                footer: { selectText: 'Selecionar', navigateText: 'Navegar', closeText: 'Fechar' }
+              }
+            }
+          }
+        },
         outline: { level: [2, 3] },
         lastUpdated: { text: 'Última atualização:' },
         footer: {
@@ -876,13 +1341,22 @@ export default defineConfig({
       description: defaultDescription.es,
       themeConfig: {
         logo: '/logo.png',
-        nav: [
-          { text: 'Inicio', link: '/es/' },
-          { text: 'Preguntas frecuentes', link: '/es/faq' },
-          { text: 'Descargar', link: '/es/download' }
-        ],
+        nav: buildLocaleNav('/es', 'es'),
+        sidebar: buildLocaleSidebars('/es', 'es'),
         socialLinks: [{ icon: 'github', link: 'https://github.com/SunJary/NetAssistant' }],
-        search: { provider: 'local' },
+        search: {
+          provider: 'local',
+          options: {
+            translations: {
+              button: { buttonText: 'Buscar', buttonAriaLabel: 'Buscar en la documentación' },
+              modal: {
+                noResultsText: 'No se encontraron resultados',
+                resetButtonTitle: 'Borrar búsqueda',
+                footer: { selectText: 'Seleccionar', navigateText: 'Navegar', closeText: 'Cerrar' }
+              }
+            }
+          }
+        },
         outline: { level: [2, 3] },
         lastUpdated: { text: 'Última actualización:' },
         footer: {

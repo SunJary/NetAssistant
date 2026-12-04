@@ -23,7 +23,7 @@ hero:
 features:
   - icon: 🔌
     title: Multi-Protocol Support
-    details: Full support for TCP/UDP client and server modes plus an MQTT 3.1.1 / 5.0 client (TLS, per-subscription switches, QoS 0/1/2, last-will messages), with IPv4/IPv6 dual stack for any network environment.
+    details: Full support for TCP/UDP client and server modes plus an MQTT 3.1.1 / 5.0 client (TLS, MQTT over WebSocket with ws/wss, per-subscription switches, QoS 0/1/2, last-will messages), with IPv4/IPv6 dual stack for any network environment.
   - icon: 🧰
     title: Built-in Toolbox
     details: Seven everyday groups — convert, checksum, hash, time, JSON, encoding and random — with instant results and one-click copy, no need to switch to external sites.

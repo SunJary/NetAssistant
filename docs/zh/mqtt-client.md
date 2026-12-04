@@ -35,7 +35,7 @@ head:
                 "name": "支持 MQTT over TLS 或 WebSocket 吗？",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "支持 TLS，不支持 MQTT over WebSocket。TLS 可在连接配置中开启，证书校验可选系统根证书、自定义 CA 或跳过校验，并支持客户端证书与私钥做双向认证，3.1.1 与 5.0 均生效。"
+                  "text": "两者都支持。TLS 适用于 mqtts://（8883）与 wss://（8084）；MQTT over WebSocket 支持 ws://（8083）与 wss://（8084），路径可配置，默认 /mqtt。证书校验可选系统根证书、自定义 CA 或跳过校验，并支持客户端证书与私钥做双向认证，3.1.1 与 5.0 均生效。"
                 }
               },
               {
@@ -43,7 +43,7 @@ head:
                 "name": "NetAssistant 能替代 MQTTX 吗？",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "在轻量调试场景可以替代：日常订阅、发布、TLS 联调，以及低内存环境、Windows 现场或需要和 TCP/UDP 一起调试时都很合适；如果你需要 MQTT over WebSocket、脚本自动化、数值曲线或更完整的 5.0 特性，MQTTX 仍是更合适的选择。"
+                  "text": "在轻量调试场景可以替代：日常订阅、发布、TLS 联调，以及低内存环境、Windows 现场或需要和 TCP/UDP 一起调试时都很合适；如果你需要脚本自动化、数值曲线或更完整的 5.0 特性，MQTTX 仍是更合适的选择。"
                 }
               },
               {
@@ -64,7 +64,7 @@ head:
 
 如果你只是偶尔连一下 Broker，验证设备有没有发消息、topic 对不对、QoS 有没有生效，专门装一个 Electron 客户端并不划算。NetAssistant 内置 **MQTT 客户端**（MQTT 3.1.1 / 5.0），和 TCP/UDP 调试在同一个应用里，Rust 原生构建，内存约 20MB。
 
-**定位**：MQTTX 等专用客户端的轻量场景替代——日常订阅、发布、TLS 联调足够用，低内存环境、Windows 现场、需要和 TCP/UDP 混合调试时更顺手。它不追求功能全集替代：MQTT over WebSocket、脚本自动化与数值曲线暂不支持，MQTT 5.0 只覆盖基础特性，这些场景仍建议用 MQTTX。
+**定位**：MQTTX 等专用客户端的轻量场景替代——日常订阅、发布、TLS 联调足够用，低内存环境、Windows 现场、需要和 TCP/UDP 混合调试时更顺手。它不追求功能全集替代：脚本自动化与数值曲线暂不支持，MQTT 5.0 只覆盖基础特性，这些场景仍建议用 MQTTX。
 
 > [下载 NetAssistant](/zh/download) · [和 MQTTX 的详细对比](/zh/comparison-mqttx) · [全部功能](/zh/features)
 
@@ -77,19 +77,19 @@ head:
 - **需要少装一个客户端的人**：TCP/UDP 联调和 MQTT 调试用同一个工具
 - **低内存环境**：不想为偶尔的 MQTT 调试常驻几百 MB 内存
 
-**不适合**：需要 MQTT over WebSocket、用户属性等完整 5.0 特性、脚本自动化或大量连接管理的场景，建议使用 MQTTX、EMQX 或其他专业客户端。
+**不适合**：需要用户属性等完整 5.0 特性、脚本自动化、大量连接管理，或独立 WebSocket 协议调试的场景，建议使用 MQTTX、EMQX 或其他专业客户端。
 
 ## 核心功能
 
 ### 连接配置
 
-新建连接选择 MQTT，填写 Broker 地址与端口（默认 1883）、Client ID、用户名/密码与 KeepAlive；协议版本可选 5.0（默认）与 3.1.1。「更多设置」可配置 Clean Session 与遗嘱消息（topic / payload / QoS / retain）。
+新建连接选择 MQTT，填写 Broker 地址与端口（默认 1883）、Client ID、用户名/密码与 KeepAlive；协议版本可选 5.0（默认）与 3.1.1。「连接方式」提供四选一：`mqtt://`（默认端口 1883）、`mqtts://`（8883）、`ws://`（8083）与 `wss://`（8084）；选择 ws/wss 时会出现「WebSocket 路径」输入框，默认 `/mqtt`，例如 `ws://broker.emqx.io:8083/mqtt`。旧版本保存的连接配置保持兼容，无需迁移。「更多设置」可配置 Clean Session 与遗嘱消息（topic / payload / QoS / retain）。
 
 连接名称可选：填写后连接列表显示「名称 @ 地址 [协议]」、标签页标题显示名称，详情页仍有独立的「地址:」行；留空则列表与标题只显示地址。右键连接可「重命名连接」或「复制连接」，复制会预填源配置并另存为新连接，MQTT 自动生成新的 Client ID，避免同 Broker 上两个连接互踢。
 
 ### MQTT over TLS
 
-开启 TLS 后连接经加密传输，对 3.1.1 与 5.0 同时生效。证书校验分三档：
+选择 `mqtts://` 或 `wss://` 时，连接经加密传输，对 3.1.1 与 5.0 同时生效。证书校验分三档：
 
 - **系统根证书**（默认）：按系统信任链校验证书
 - **自定义 CA**：填 PEM 文件路径，「选择文件」可直接回填，适合自建 CA 签发的 Broker 证书
@@ -147,13 +147,13 @@ MQTT 侧栏可在「订阅」与「主题」两个视图间切换，标题旁显
 | 技术栈 | Rust + GPUI 原生 | Electron + Vue |
 | 内存占用 | 约 20MB | 日常几百 MB |
 | MQTT 版本 | MQTT 3.1.1 / 5.0（基础特性） | MQTT 3.1.1 / 5.0（更完整） |
-| TLS / WebSocket | TLS 支持（三档校验、双向认证）；WebSocket 不支持 | 均支持 |
+| TLS / WebSocket | TLS 支持（三档校验、双向认证）；MQTT over WebSocket 支持（ws:// / wss://，路径默认 /mqtt） | 均支持 |
 | 脚本自动化 | 无 | 支持 |
 | 连接管理 | 基础多连接 | 更完善 |
 | 与 TCP/UDP 调试集成 | 同一应用 | 独立应用 |
 | 价格 | 免费开源 | 免费 |
 
-结论：**基础 MQTT 调试选 NetAssistant，需要 WebSocket、脚本自动化或完整 5.0 特性选 MQTTX**。详细差异见 [MQTTX 对比](/zh/comparison-mqttx)。
+结论：**基础 MQTT 调试选 NetAssistant，需要脚本自动化、数据可视化或完整 5.0 特性选 MQTTX**。详细差异见 [MQTTX 对比](/zh/comparison-mqttx)。
 
 ## 常见问题
 
@@ -163,11 +163,11 @@ MQTT 侧栏可在「订阅」与「主题」两个视图间切换，标题旁显
 
 ### 支持 TLS 或 WebSocket 吗？
 
-支持 TLS，不支持 MQTT over WebSocket。TLS 证书校验可选系统根证书、自定义 CA 或跳过校验，并支持客户端证书与私钥做双向认证。
+两者都支持。TLS 适用于 mqtts://（8883）与 wss://（8084）；MQTT over WebSocket 支持 ws://（8083）与 wss://（8084），路径可配置，默认 /mqtt。证书校验可选系统根证书、自定义 CA 或跳过校验，并支持客户端证书与私钥做双向认证，3.1.1 与 5.0 均生效。
 
 ### 能替代 MQTTX 吗？
 
-基础订阅、发布与轻量调试可以覆盖；需要 MQTT over WebSocket、脚本自动化、数值曲线或更完整的 5.0 特性时，MQTTX 更合适。
+基础订阅、发布与轻量调试可以覆盖；需要脚本自动化、数值曲线或更完整的 5.0 特性时，MQTTX 更合适。
 
 ### 支持 QoS 2 和 retain 吗？
 

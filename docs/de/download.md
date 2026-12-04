@@ -73,7 +73,7 @@ head:
 
 NetAssistant ist für Windows, Linux und macOS verfügbar, jeweils mit x64- und ARM64-Builds. Die untenstehenden Download-Links verweisen immer auf die Dateien der [neuesten Version](https://github.com/sunjary/netassistant/releases/latest) – ein Klick genügt. Ältere Versionen finden Sie in den [GitHub Releases](https://github.com/sunjary/netassistant/releases).
 
-Plattformspezifische Installationsanleitungen: [Windows](/en/windows-network-debug-tool) · [macOS](/en/mac-network-debug-tool) · [Linux](/en/linux-network-debug-tool).
+Plattformspezifische Installationsanleitungen: [Windows](/de/windows-network-debug-tool) · [macOS](/de/mac-network-debug-tool) · [Linux](/de/linux-network-debug-tool).
 
 <DownloadHero />
 
@@ -200,4 +200,4 @@ Ja. Windows und Linux bieten aarch64-Builds, und macOS bietet ein universelles D
 
 Das ist bei nicht signierten, nicht notarisierten Apps normal und bedeutet nicht, dass die App beschädigt ist. Klicken Sie mit der rechten Maustaste auf NetAssistant und wählen Sie **Öffnen**, oder gehen Sie zu **Systemeinstellungen → Datenschutz & Sicherheit** und klicken Sie auf **Trotzdem öffnen**.
 
-Weitere Fragen finden Sie im [FAQ](/de/faq), Releases im [Changelog](/en/changelog).
+Weitere Fragen finden Sie im [FAQ](/de/faq), Releases im [Changelog](/de/changelog).

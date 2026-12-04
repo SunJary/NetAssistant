@@ -73,7 +73,7 @@ head:
 
 NetAssistant доступен для Windows, Linux и macOS, со сборками x64 и ARM64 для каждой платформы. Ссылки ниже всегда ведут на файлы [последнего релиза](https://github.com/sunjary/netassistant/releases/latest) — нажмите, чтобы скачать напрямую. Старые версии можно найти на [GitHub Releases](https://github.com/sunjary/netassistant/releases).
 
-Руководства по установке для отдельных платформ: [Windows](/en/windows-network-debug-tool) · [macOS](/en/mac-network-debug-tool) · [Linux](/en/linux-network-debug-tool).
+Руководства по установке для отдельных платформ: [Windows](/ru/windows-network-debug-tool) · [macOS](/ru/mac-network-debug-tool) · [Linux](/ru/linux-network-debug-tool).
 
 <DownloadHero />
 
@@ -200,4 +200,4 @@ Windows 10 версии 1709 или новее, macOS 10.15 или новее, �
 
 Это нормально для неподписанных приложений без нотаризации и не означает, что приложение повреждено. Нажмите правой кнопкой мыши на NetAssistant и выберите **«Открыть»** либо перейдите в **«Системные настройки → Конфиденциальность и безопасность»** и нажмите **«Всё равно открыть»**.
 
-Другие вопросы — в разделе [FAQ](/ru/faq), а список изменений — в [changelog](/en/changelog).
+Другие вопросы — в разделе [FAQ](/ru/faq), а список изменений — в [changelog](/ru/changelog).

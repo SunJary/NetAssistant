@@ -14,7 +14,7 @@ head:
             "name": "Which port does MQTT TLS use?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "TLS usually uses 8883, while plain MQTT uses 1883. The port and the TLS switch must match, or the connection fails during the handshake."
+              "text": "TLS usually uses 8883 (mqtts) and 8084 (wss), while plain MQTT uses 1883 (mqtt) and 8083 (ws). The connection type and port must match, or the connection fails during the handshake."
             }
           },
           {
@@ -59,12 +59,12 @@ Public networks, cloud IoT platforms and most production brokers require encrypt
 
 ## When you need TLS
 
-- The broker listens on 8883, or the cloud platform explicitly requires `mqtts`
+- The broker listens on 8883 (`mqtts`) or 8084 (`wss`), or the cloud platform explicitly requires TLS
 - Traffic crosses the public internet, an external corporate network or untrusted Wi-Fi
 - The platform requires mutual TLS, so the client must present a certificate
-- Local debugging can use plaintext 1883; once it works, switch to TLS and retest before going live
+- Local debugging can use plaintext 1883; once it works, switch the connection type to `mqtts://` or `wss://` and retest before going live
 
-> NetAssistant only supports direct TCP connections and not MQTT over WebSocket, so `wss://` addresses cannot be used.
+> MQTT over WebSocket is supported as well: `wss://` uses the same three verification modes and mutual TLS as `mqtts://`, and the WebSocket path defaults to `/mqtt`. A standalone WebSocket protocol client is still not provided.
 
 ## Three certificate verification modes
 
@@ -78,8 +78,8 @@ Custom CA is safer than skipped verification: it keeps encryption and still conf
 
 ## Configuration steps
 
-1. Set the port to the broker's TLS port, usually `8883`.
-2. Turn on the **TLS** switch.
+1. Set the port to the broker's TLS port, usually `8883` for `mqtts` or `8084` for `wss`.
+2. Switch the **connection type** to **mqtts://** or **wss://**.
 3. Choose a verification mode for the certificate source; for a private CA, point to its PEM file.
 4. If the broker requires mutual TLS, fill in the client certificate and private key (PEM, as a pair).
 5. If the broker requires ALPN, enter the protocol names, comma-separated, for example `mqtt`; leave it empty to omit them.
@@ -130,7 +130,7 @@ Some brokers or gateways require TLS ALPN negotiation. Enter the protocol names 
 | hostname mismatch | The connection address is not in the certificate SAN | Connect using the domain in the certificate, or reissue the certificate |
 | certificate expired | The certificate has expired | Renew it; skip verification temporarily while debugging |
 | Broker requires a client certificate | Mutual TLS is enabled | Add the client certificate and private key |
-| handshake failure | Port and TLS switch do not match, or ALPN differs | Enable TLS on 8883 and disable it on 1883; set ALPN as the broker requires |
+| handshake failure | Connection type and port do not match, a wrong WebSocket path, or ALPN differs | Use mqtts:// (8883) or wss:// (8084) for TLS, and mqtt:// (1883) or ws:// (8083) for plaintext; match the WebSocket path; set ALPN as the broker requires |
 
 For more connection and subscription issues, see [MQTT troubleshooting](/mqtt-troubleshooting).
 
@@ -146,7 +146,7 @@ For more connection and subscription issues, see [MQTT troubleshooting](/mqtt-tr
 
 ### Which port does MQTT TLS use?
 
-TLS usually uses 8883 and plain MQTT uses 1883. The port and the TLS switch must match, or the connection fails during the handshake.
+TLS usually uses 8883 (mqtts) and 8084 (wss), while plain MQTT uses 1883 (mqtt) and 8083 (ws). The connection type and port must match, or the connection fails during the handshake.
 
 ### Do self-signed certificates always require skipping verification?
 

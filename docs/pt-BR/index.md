@@ -15,7 +15,7 @@ hero:
       link: /pt-BR/download
     - theme: alt
       text: Guia do usuário
-      link: /en/guide/
+      link: /pt-BR/guide/
     - theme: alt
       text: GitHub
       link: https://github.com/SunJary/NetAssistant
@@ -23,7 +23,7 @@ hero:
 features:
   - icon: 🔌
     title: Suporte a múltiplos protocolos
-    details: Suporte completo aos modos cliente e servidor TCP/UDP e a um cliente MQTT 3.1.1 / 5.0 (TLS, chaves por assinatura, QoS 0/1/2, mensagens de última vontade), com pilha dupla IPv4/IPv6 para qualquer ambiente de rede.
+    details: Suporte completo aos modos cliente e servidor TCP/UDP e a um cliente MQTT 3.1.1 / 5.0 (TLS, MQTT over WebSocket com ws/wss, chaves por assinatura, QoS 0/1/2, mensagens de última vontade), com pilha dupla IPv4/IPv6 para qualquer ambiente de rede.
   - icon: 🧰
     title: Caixa de ferramentas integrada
     details: Sete grupos do dia a dia — conversão, checksum, hash, tempo, JSON, codificação e aleatório — com resultados instantâneos e cópia em um clique, sem precisar abrir sites externos.
@@ -77,34 +77,34 @@ features:
 - **Multiplataforma**: suporte completo a Windows, Linux e macOS, com builds nativos para x64 e ARM64
 - **Open source e gratuito**: distribuído sob a licença Apache-2.0, contribuições são bem-vindas
 
-Para mais detalhes, veja [Recursos](/en/features); para começar, leia o [Guia](/en/guide/). Para comparar com o NetAssist e ferramentas semelhantes, consulte a [Comparação](/en/comparison).
+Para mais detalhes, veja [Recursos](/pt-BR/features); para começar, leia o [Guia](/pt-BR/guide/). Para comparar com o NetAssist e ferramentas semelhantes, consulte a [Comparação](/pt-BR/comparison).
 
 ## Download por plataforma
 
-- [Ferramenta de depuração de rede para Windows](/en/windows-network-debug-tool): instalação em um único comando com winget, Windows 10/11 em x64 e ARM64
-- [Ferramenta de depuração de rede para Mac](/en/mac-network-debug-tool): DMG universal para Apple Silicon e Intel
-- [Ferramenta de depuração de rede para Linux](/en/linux-network-debug-tool): deb, AppImage e tar.gz para x86_64 e ARM64
+- [Ferramenta de depuração de rede para Windows](/pt-BR/windows-network-debug-tool): instalação em um único comando com winget, Windows 10/11 em x64 e ARM64
+- [Ferramenta de depuração de rede para Mac](/pt-BR/mac-network-debug-tool): DMG universal para Apple Silicon e Intel
+- [Ferramenta de depuração de rede para Linux](/pt-BR/linux-network-debug-tool): deb, AppImage e tar.gz para x86_64 e ARM64
 
 ## Guias populares
 
-- [Alternativa ao NetAssist: comparação e migração](/en/compare/netassist)
-- [Ferramenta de depuração TCP: envio, recebimento e framing](/en/tcp-debug-tool)
-- [Ferramenta de depuração UDP: envio sem conexão e respostas de vários dispositivos](/en/udp-debug-tool)
-- [Ferramenta de depuração de socket: escuta de porta e verificação de alcance](/en/socket-debug-tool)
-- [Envio em hexadecimal: payloads HEX e conversão para texto](/en/hex-send)
-- [Depuração Modbus TCP: frames e CRC16](/en/modbus-tcp)
-- [Sticky packets TCP: causas, quatro soluções e depuração](/en/tcp-sticky-packet)
-- [Guia de depuração MQTT: encontre páginas por tarefa](/en/mqtt)
-- [Comparativo de clientes MQTT: MQTTX, Explorer e MQTT.fx](/en/compare/)
-- [Cliente MQTT: ferramenta leve de depuração MQTT 3.1.1 / 5.0](/en/mqtt-client)
-- [Alternativa ao MQTTX: comparativo de clientes MQTT leves](/en/comparison-mqttx)
-- [Tutorial MQTT: conectar, assinar e publicar](/en/guide/mqtt)
-- [Solução de problemas MQTT: conexões e mensagens ausentes](/en/mqtt-troubleshooting)
-- [MQTT TLS: verificação de certificado e autenticação mútua](/en/mqtt-tls)
-- [MQTT 5.0: expiração de sessão e códigos de motivo](/en/mqtt-5)
-- [Comparativo da alternativa MQTT Explorer](/en/compare/mqtt-explorer)
-- [Comparativo da alternativa MQTT.fx](/en/compare/mqtt-fx)
-- [FAQ MQTT](/en/mqtt-faq)
-- [Instalação do cliente MQTT no Linux](/en/mqtt-client-linux)
-- [Teste de carga TCP/UDP: QPS e latência p99](/en/tcp-stress-test)
-- [Descoberta de dispositivos via broadcast UDP: busca na LAN e solução de problemas](/en/udp-broadcast-device-discovery)
+- [Alternativa ao NetAssist: comparação e migração](/pt-BR/compare/netassist)
+- [Ferramenta de depuração TCP: envio, recebimento e framing](/pt-BR/tcp-debug-tool)
+- [Ferramenta de depuração UDP: envio sem conexão e respostas de vários dispositivos](/pt-BR/udp-debug-tool)
+- [Ferramenta de depuração de socket: escuta de porta e verificação de alcance](/pt-BR/socket-debug-tool)
+- [Envio em hexadecimal: payloads HEX e conversão para texto](/pt-BR/hex-send)
+- [Depuração Modbus TCP: frames e CRC16](/pt-BR/modbus-tcp)
+- [Sticky packets TCP: causas, quatro soluções e depuração](/pt-BR/tcp-sticky-packet)
+- [Guia de depuração MQTT: encontre páginas por tarefa](/pt-BR/mqtt)
+- [Comparativo de clientes MQTT: MQTTX, Explorer e MQTT.fx](/pt-BR/compare/)
+- [Cliente MQTT: ferramenta leve de depuração MQTT 3.1.1 / 5.0](/pt-BR/mqtt-client)
+- [Alternativa ao MQTTX: comparativo de clientes MQTT leves](/pt-BR/comparison-mqttx)
+- [Tutorial MQTT: conectar, assinar e publicar](/pt-BR/guide/mqtt)
+- [Solução de problemas MQTT: conexões e mensagens ausentes](/pt-BR/mqtt-troubleshooting)
+- [MQTT TLS: verificação de certificado e autenticação mútua](/pt-BR/mqtt-tls)
+- [MQTT 5.0: expiração de sessão e códigos de motivo](/pt-BR/mqtt-5)
+- [Comparativo da alternativa MQTT Explorer](/pt-BR/compare/mqtt-explorer)
+- [Comparativo da alternativa MQTT.fx](/pt-BR/compare/mqtt-fx)
+- [FAQ MQTT](/pt-BR/mqtt-faq)
+- [Instalação do cliente MQTT no Linux](/pt-BR/mqtt-client-linux)
+- [Teste de carga TCP/UDP: QPS e latência p99](/pt-BR/tcp-stress-test)
+- [Descoberta de dispositivos via broadcast UDP: busca na LAN e solução de problemas](/pt-BR/udp-broadcast-device-discovery)

@@ -35,7 +35,7 @@ head:
                 "name": "Does it support MQTT over TLS or WebSocket?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "TLS is supported; MQTT over WebSocket is not. Enable TLS in the connection settings and choose system roots, a custom CA or skipped verification, with an optional client certificate and private key for mutual TLS. It applies to both 3.1.1 and 5.0."
+                  "text": "Both are supported. TLS works for mqtts:// (8883) and wss:// (8084); MQTT over WebSocket works over ws:// (8083) and wss:// (8084) with a configurable path (default /mqtt). Choose system roots, a custom CA or skipped verification, with an optional client certificate and private key for mutual TLS; it applies to both 3.1.1 and 5.0."
                 }
               },
               {
@@ -43,7 +43,7 @@ head:
                 "name": "Can NetAssistant replace MQTTX?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Yes for lightweight debugging: everyday subscribe, publish and TLS work, low-memory environments, Windows field machines, or debugging MQTT alongside TCP/UDP. For MQTT over WebSocket, scripting, value charts or fuller 5.0 features, MQTTX remains the better fit."
+                  "text": "Yes for lightweight debugging: everyday subscribe, publish and TLS work, low-memory environments, Windows field machines, or debugging MQTT alongside TCP/UDP. For scripting, value charts or fuller 5.0 features, MQTTX remains the better fit."
                 }
               },
               {
@@ -64,7 +64,7 @@ head:
 
 If you only need to connect to a broker occasionally to check whether a device is publishing, whether the topic is right or whether QoS is working, installing an Electron client is overkill. NetAssistant includes an **MQTT client** (MQTT 3.1.1 / 5.0) in the same app as its TCP/UDP tools, built with Rust and using about 20MB of memory.
 
-**Positioning**: a lightweight, scenario-based alternative to dedicated clients such as MQTTX — enough for everyday subscribing, publishing and TLS work, and handier in low-memory environments, on Windows field machines, or when MQTT has to be debugged alongside TCP/UDP. It does not aim to replace every MQTTX feature: MQTT over WebSocket, scripting and value charts are not supported, and MQTT 5.0 covers the basics only, so MQTTX is still the better fit for those cases.
+**Positioning**: a lightweight, scenario-based alternative to dedicated clients such as MQTTX — enough for everyday subscribing, publishing and TLS work, and handier in low-memory environments, on Windows field machines, or when MQTT has to be debugged alongside TCP/UDP. It does not aim to replace every MQTTX feature: scripting and value charts are not supported, and MQTT 5.0 covers the basics only, so MQTTX is still the better fit for those cases.
 
 > [Download NetAssistant](/download) · [Detailed MQTTX comparison](/comparison-mqttx) · [All features](/features)
 
@@ -77,19 +77,19 @@ If you only need to connect to a broker occasionally to check whether a device i
 - **Developers who want fewer apps**: keep TCP/UDP and MQTT debugging in one tool
 - **Low-memory environments**: avoid a several-hundred-MB client for occasional MQTT checks
 
-**Not ideal for**: MQTT over WebSocket, full 5.0 features such as user properties, scripting or large-scale connection management. Use MQTTX, EMQX or another dedicated client for those.
+**Not ideal for**: full 5.0 features such as user properties, scripting, large-scale connection management or a standalone WebSocket protocol client. Use MQTTX, EMQX or another dedicated client for those.
 
 ## Core features
 
 ### Connection settings
 
-Create an MQTT connection with broker address and port (default 1883), client ID, username/password and keep-alive; the protocol version can be 5.0 (default) or 3.1.1. Additional settings cover clean session and last-will messages (topic / payload / QoS / retain).
+Create an MQTT connection with broker address and port (default 1883), client ID, username/password and keep-alive; the protocol version can be 5.0 (default) or 3.1.1. The transport offers four choices: `mqtt://` (default 1883), `mqtts://` (8883), `ws://` (8083) and `wss://` (8084); choosing ws or wss shows a WebSocket path field that defaults to `/mqtt`, for example `ws://broker.emqx.io:8083/mqtt`. Existing saved connections remain compatible and need no migration. Additional settings cover clean session and last-will messages (topic / payload / QoS / retain).
 
 The connection name is optional: once set, the connection list and tab title show the name (the address still appears in the info panel and as `name @ host:port [PROTOCOL]` in the list), and an empty name falls back to the address. Right-click a connection to "Rename Connection" or "Duplicate Connection"; duplicating prefills the source config into a new connection and generates a fresh Client ID for MQTT so two clients never kick each other off the same broker.
 
 ### MQTT over TLS
 
-With TLS enabled the connection is encrypted, for both 3.1.1 and 5.0. Certificate verification has three modes:
+With `mqtts://` or `wss://` the connection is encrypted, for both 3.1.1 and 5.0. Certificate verification has three modes:
 
 - **System roots** (default): verify against the system trust store
 - **Custom CA**: a PEM file path, filled in with the file picker, for brokers using a private CA
@@ -147,13 +147,13 @@ Auto-reply publishes the response back to the topic that received the message. P
 | Stack | Rust + GPUI native | Electron + Vue |
 | Memory | About 20MB | Several hundred MB |
 | MQTT version | MQTT 3.1.1 / 5.0 (basics) | MQTT 3.1.1 / 5.0 (more complete) |
-| TLS / WebSocket | TLS yes (three verification modes, mutual TLS); WebSocket no | Both yes |
+| TLS / WebSocket | TLS yes (three verification modes, mutual TLS); MQTT over WebSocket yes (ws:// / wss://, path defaults to /mqtt) | Both yes |
 | Scripting | No | Yes |
 | Connection management | Basic multi-connection | More advanced |
 | TCP/UDP debugging integration | Same app | Separate app |
 | Price | Free and open source | Free |
 
-Bottom line: **choose NetAssistant for basic MQTT debugging, and MQTTX for WebSocket, scripting or fuller 5.0 features**. See the [MQTTX comparison](/comparison-mqttx) for details.
+Bottom line: **choose NetAssistant for basic MQTT debugging, and MQTTX for scripting or fuller 5.0 features**. See the [MQTTX comparison](/comparison-mqttx) for details.
 
 ## FAQ
 
@@ -163,11 +163,11 @@ Yes. The protocol version can be switched between 3.1.1 and 5.0, and 5.0 covers 
 
 ### Does it support TLS or WebSocket?
 
-TLS is supported; MQTT over WebSocket is not. Choose system roots, a custom CA or skipped verification, with an optional client certificate and private key for mutual TLS.
+Both are supported. TLS works for mqtts:// (8883) and wss:// (8084); MQTT over WebSocket works over ws:// (8083) and wss:// (8084) with a configurable path (default /mqtt). Choose system roots, a custom CA or skipped verification, with an optional client certificate and private key for mutual TLS; it applies to both 3.1.1 and 5.0.
 
 ### Can it replace MQTTX?
 
-It covers basic subscribe, publish and lightweight debugging. For MQTT over WebSocket, scripting, value charts or fuller 5.0 features, MQTTX is better.
+It covers basic subscribe, publish and lightweight debugging. For scripting, value charts or fuller 5.0 features, MQTTX is better.
 
 ### Does it support QoS 2 and retain?
 

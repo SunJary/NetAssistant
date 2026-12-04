@@ -14,7 +14,7 @@ head:
             "name": "MQTT 客户端哪个好？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "需要 WebSocket、脚本与完整 5.0 选 MQTTX；需要 Broker 全量 topic 树、retained 值与清理选 MQTT Explorer；已购商业授权选 MQTT.fx；需要免费、轻量并把 TCP/UDP 与 MQTT 放在一起调试，选 NetAssistant。"
+              "text": "需要脚本、数据可视化与完整 5.0 选 MQTTX；需要 Broker 全量 topic 树、retained 值与清理选 MQTT Explorer；已购商业授权选 MQTT.fx；需要免费、轻量并把 TCP/UDP 与 MQTT 放在一起调试，选 NetAssistant。"
             }
           },
           {
@@ -22,7 +22,7 @@ head:
             "name": "MQTT 默认端口是多少？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "明文 MQTT 默认 1883，TLS 默认 8883，WebSocket 常见 8083/8084。NetAssistant 只支持 TCP 直连，不支持 WebSocket。"
+              "text": "明文 MQTT 默认 1883，TLS 默认 8883，WebSocket 常见 8083/8084。NetAssistant 通过 mqtt://、mqtts://、ws:// 与 wss:// 均支持，WebSocket 路径可配置，默认 /mqtt。"
             }
           },
           {
@@ -46,7 +46,7 @@ head:
             "name": "MQTT 怎么配置 TLS？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "端口填 8883 并打开 TLS；公共 CA 用系统根证书，私有 CA 用自定义 CA，自签证书联调可临时跳过校验。需要双向认证时再填客户端证书与私钥。"
+              "text": "连接方式选择 mqtts://（8883）或 wss://（8084），公共 CA 用系统根证书，私有 CA 用自定义 CA，自签证书联调可临时跳过校验；需要双向认证时再填客户端证书与私钥。"
             }
           },
           {
@@ -107,7 +107,7 @@ MQTT 客户端是连接 Broker、订阅 topic、发布和查看报文的工具�
 
 | 需求 | 推荐 |
 | ---- | ---- |
-| WebSocket、脚本、完整 5.0 | MQTTX |
+| 脚本、数据可视化、完整 5.0 | MQTTX |
 | Broker 全量 topic 树、retained 清理、数值曲线 | MQTT Explorer |
 | 已购商业授权、完整 5.0 工具链 | MQTT.fx |
 | 免费开源、轻量、报文流 + 会话主题树、TCP/UDP 与 MQTT 一体 | NetAssistant |
@@ -126,7 +126,7 @@ Windows 10/11、Ubuntu 22.04 及以上、macOS 10.15 及以上，覆盖 x64 与 
 
 ### MQTT 默认端口是多少？
 
-明文 1883，TLS 8883，WebSocket 常见 8083/8084。NetAssistant 只支持 TCP 直连，`ws://` 与 `wss://` 地址无法连接。
+明文 MQTT 默认 1883，TLS 默认 8883，WebSocket 常见 8083/8084。NetAssistant 通过 mqtt://、mqtts://、ws:// 与 wss:// 均支持，WebSocket 路径可配置，默认 /mqtt。
 
 ### Client ID 可以重复吗？
 
@@ -138,11 +138,11 @@ Windows 10/11、Ubuntu 22.04 及以上、macOS 10.15 及以上，覆盖 x64 与 
 
 ### MQTT 怎么配置 TLS？
 
-端口填 8883 并打开 TLS，按证书来源选择系统根证书、自定义 CA 或跳过校验；需要双向认证时补客户端证书与私钥。详见 [MQTT TLS 配置](/zh/mqtt-tls)。
+连接方式选择 mqtts://（8883）或 wss://（8084），公共 CA 用系统根证书，私有 CA 用自定义 CA，自签证书联调可临时跳过校验；需要双向认证时再填客户端证书与私钥。
 
 ### 连接被拒绝怎么办？
 
-先确认端口连通、地址与 TLS 开关匹配、Client ID 唯一、账号有权限，再按 CONNACK 返回码或 5.0 原因码定位。详见 [MQTT 排错](/zh/mqtt-troubleshooting#连接被拒绝或一直连不上)。
+先确认端口连通、地址、连接方式与端口匹配、Client ID 唯一、账号有权限，再按 CONNACK 返回码或 5.0 原因码定位。详见 [MQTT 排错](/zh/mqtt-troubleshooting#连接被拒绝或一直连不上)。
 
 ## 订阅与发布
 

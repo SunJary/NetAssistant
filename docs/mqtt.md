@@ -31,11 +31,11 @@ This page ties the MQTT content together by task. If you are new, start with Qui
 ## Capabilities at a glance
 
 - Protocol versions: MQTT 3.1.1 and 5.0, switchable in the same connection config
-- Transport: direct TCP; TLS supports system roots, a custom CA, skipped verification and mutual TLS
+- Transport: `mqtt://` (1883), `mqtts://` (8883), `ws://` (8083) and `wss://` (8084); MQTT over WebSocket uses a configurable path (default `/mqtt`). TLS supports system roots, a custom CA, skipped verification and mutual TLS for both `mqtts://` and `wss://`
 - Send and receive: QoS 0/1/2, retain, last-will messages, wildcard subscriptions, per-subscription switches
 - 5.0: Clean Start, session expiry, receive maximum, connect/subscribe/publish reason codes
 - Debugging: message search, a session topic tree that filters by exact topic or prefix, favorites, TXT / JSON / CSV export, auto-reply, periodic send
-- Boundaries: no MQTT over WebSocket, no scripting, no shared subscriptions, no MQTT stress testing
+- Boundaries: no standalone WebSocket protocol client, no scripting, no shared subscriptions, no MQTT stress testing
 
 For the full settings, see [MQTT client](/mqtt-client).
 
@@ -50,7 +50,7 @@ For the full settings, see [MQTT client](/mqtt-client).
 ## Choosing and comparing
 
 - [MQTT client comparison overview](/compare/): MQTTX vs MQTT Explorer vs MQTT.fx and NetAssistant, and where each one fits
-- [MQTTX comparison](/comparison-mqttx): the differences in WebSocket, scripting and full 5.0
+- [MQTTX comparison](/comparison-mqttx): the differences in scripting, full 5.0 and data visualization
 - [MQTT Explorer comparison](/compare/mqtt-explorer): session topic tree or broker-wide topic tree
 - [MQTT.fx comparison](/compare/mqtt-fx): commercial licensing or free and open source
 

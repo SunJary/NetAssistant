@@ -69,7 +69,7 @@ Windows 上的 MQTT 客户端不少，但多数是基于 Electron 的专用工�
 
 - Windows 10 1709 及以上，或 Windows 11
 - x64 或 ARM64
-- 出站网络可访问 Broker 的 1883（明文）或 8883（TLS）端口
+- 出站网络可访问 Broker 的 1883（mqtt）、8883（mqtts）、8083（ws）或 8084（wss）端口
 
 ## 安装
 
@@ -94,8 +94,8 @@ winget upgrade SunJary.NetAssistant
 ## 第一次连接 MQTT
 
 1. 打开 NetAssistant，点击 `+新建`，协议选择 **MQTT**
-2. 填写 Broker 地址、端口（1883 或 8883）、Client ID、用户名与密码
-3. 需要加密时打开 TLS，选择证书校验方式
+2. 填写 Broker 地址、端口（1883、8883、8083 或 8084）、Client ID、用户名与密码
+3. 需要加密时，将连接方式切换为 mqtts://（8883）或 wss://（8084），并选择证书校验方式
 4. 连接成功后，在左侧订阅 `test/#` 或真实业务 topic
 5. 在发送区填写 topic、QoS、retain 和 payload，点击发布
 

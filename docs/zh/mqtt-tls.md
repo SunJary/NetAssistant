@@ -14,7 +14,7 @@ head:
             "name": "MQTT TLS 用哪个端口？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "TLS 通常使用 8883，明文 MQTT 使用 1883。端口和 TLS 开关必须匹配，否则会在握手阶段失败。"
+              "text": "TLS 通常使用 8883（mqtts）与 8084（wss），明文 MQTT 使用 1883（mqtt）与 8083（ws）。连接方式和端口必须匹配，否则会在握手阶段失败。"
             }
           },
           {
@@ -59,12 +59,12 @@ head:
 
 ## 什么时候需要 TLS
 
-- Broker 监听 8883，或云平台明确要求 `mqtts`
+- Broker 监听 8883（`mqtts`）或 8084（`wss`），或云平台明确要求 TLS
 - 报文经过公网、公司外部网络或不可信 Wi-Fi
 - 平台要求双向认证，客户端必须出示证书
-- 本地联调可以用明文 1883；一旦验证通过，上线前再切 TLS 复测
+- 本地联调可以用明文 1883；一旦验证通过，上线前再将连接方式切换为 `mqtts://` 或 `wss://` 复测
 
-> NetAssistant 只支持 TCP 直连，不支持 MQTT over WebSocket，因此 `wss://` 地址无法连接。
+> MQTT over WebSocket 同样支持：`wss://` 与 `mqtts://` 使用相同的三档证书校验与双向认证，WebSocket 路径默认 `/mqtt`。仍不提供独立的 WebSocket 协议调试客户端。
 
 ## 三种证书校验方式
 
@@ -78,8 +78,8 @@ head:
 
 ## 配置步骤
 
-1. 端口填 Broker 的 TLS 端口，通常是 `8883`。
-2. 打开 **TLS** 开关。
+1. 端口填 Broker 的 TLS 端口，`mqtts` 通常是 `8883`，`wss` 通常是 `8084`。
+2. 将**连接方式**切换为 **mqtts://** 或 **wss://**。
 3. 按证书来源选择校验方式；使用私有 CA 时填入 CA 的 PEM 文件。
 4. Broker 要求双向认证时，填写客户端证书与私钥（PEM，成对）。
 5. Broker 要求 ALPN 时填写协议名，多个用逗号分隔，例如 `mqtt`；留空则不下发。
@@ -130,7 +130,7 @@ Broker 开启 `require_certificate true` 后，客户端必须提供由可信 CA
 | hostname mismatch | 连接地址不在证书 SAN 中 | 使用证书里的域名连接，或重签证书 |
 | certificate expired | 证书过期 | 更新证书；联调时可临时跳过校验 |
 | Broker 要求客户端证书 | 开启了双向认证 | 补客户端证书与私钥 |
-| handshake failure | 端口与 TLS 开关不匹配、ALPN 不一致 | 8883 开 TLS、1883 关 TLS，按 Broker 要求填 ALPN |
+| handshake failure | 连接方式与端口不匹配、WebSocket 路径错误、ALPN 不一致 | TLS 用 mqtts://（8883）或 wss://（8084），明文用 mqtt://（1883）或 ws://（8083）；核对 WebSocket 路径，按 Broker 要求填 ALPN |
 
 更多连接与订阅问题见 [MQTT 排错](/zh/mqtt-troubleshooting)。
 
@@ -146,7 +146,7 @@ Broker 开启 `require_certificate true` 后，客户端必须提供由可信 CA
 
 ### MQTT TLS 用哪个端口？
 
-TLS 通常使用 8883，明文 MQTT 使用 1883。端口和 TLS 开关必须匹配，否则会在握手阶段失败。
+TLS 通常使用 8883（mqtts）与 8084（wss），明文 MQTT 使用 1883（mqtt）与 8083（ws）。连接方式和端口必须匹配，否则会在握手阶段失败。
 
 ### 自签证书一定要跳过校验吗？
 

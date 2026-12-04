@@ -14,7 +14,7 @@ head:
             "name": "MQTT 连接被拒绝最常见的原因是什么？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "最常见的是地址或端口不对、TLS 开关与端口不匹配、Client ID 重复、用户名密码错误和 ACL 未授权。3.1.1 的 CONNACK 返回码和 5.0 的原因码能直接区分这几类问题。"
+              "text": "最常见的是地址或端口不对、连接方式与端口不匹配、Client ID 重复、用户名密码错误和 ACL 未授权。3.1.1 的 CONNACK 返回码和 5.0 的原因码能直接区分这几类问题。"
             }
           },
           {
@@ -60,7 +60,7 @@ MQTT 的问题大多能归到几类：网络不通、认证或权限不对、top
 ## 先做三个快速检查
 
 1. **端口通不通**：Windows 用 `Test-NetConnection broker.example.com -Port 1883`，macOS / Linux 用 `nc -vz broker.example.com 1883`。超时通常是网络、VPN、防火墙或云安全组问题。
-2. **地址、端口、TLS 是否配对**：1883 对应明文，8883 对应 TLS；端口用 8883 却没开 TLS，或者 1883 开了 TLS，都会握手失败。NetAssistant 不支持 MQTT over WebSocket，`ws://` 或 `wss://` 地址无法直连。
+2. **地址、端口与连接方式是否配对**：1883 对应 `mqtt://`，8883 对应 `mqtts://`，8083 对应 `ws://`，8084 对应 `wss://`；端口用 8883/8084 却选 `mqtt://` 或 `ws://`，或者 1883/8083 选了 `mqtts://` 或 `wss://`，都会握手失败。`ws://` 与 `wss://` 还要确认 WebSocket 路径与 Broker 一致（默认 `/mqtt`）。仍不提供独立的 WebSocket 协议调试客户端。
 3. **Client ID 与凭据是否正确**：同一 Broker 上 Client ID 必须唯一，重复会把前一个连接踢下线；用户名密码错误或被 ACL 拒绝会直接体现在 CONNACK 返回码里。
 
 > 只有你的机器连不上、别人能连上时，优先检查公司网络、代理、VPN 与云平台 IP 白名单。
@@ -88,7 +88,7 @@ MQTT 的问题大多能归到几类：网络不通、认证或权限不对、top
 | hostname mismatch | 连接地址不在证书 SAN 中 | 用证书里的域名连接，或为 Broker 换签包含该地址的证书 |
 | certificate expired | 证书过期 | 更新 Broker 证书；联调阶段可临时跳过校验 |
 | Broker 要求客户端证书 | 开启了双向认证 | 填写成对的客户端证书与私钥（PEM） |
-| handshake failure / 无响应 | 端口与 TLS 开关不匹配，或 ALPN 要求不一致 | 8883 开启 TLS、1883 关闭 TLS；按 Broker 要求填写 ALPN |
+| handshake failure / 无响应 | 连接方式与端口不匹配、WebSocket 路径错误，或 ALPN 要求不一致 | TLS 用 mqtts://（8883）或 wss://（8084），明文用 mqtt://（1883）或 ws://（8083）；核对 WebSocket 路径；按 Broker 要求填写 ALPN |
 
 「跳过校验」只跳过身份验证，传输仍然加密，适合自签证书联调，不建议用于生产环境。
 
@@ -157,7 +157,7 @@ QoS 1 是「至少一次」，网络重传或断线重连后可能重复投递�
 
 提交问题前收集这些信息，能显著缩短定位时间：
 
-- Broker 地址、端口、协议版本，以及是否启用 TLS
+- Broker 地址、端口、协议版本，以及连接方式（mqtt://、mqtts://、ws:// 或 wss://）
 - 完整错误提示或原因码（截图即可）
 - Client ID、用户名（不要贴密码）与订阅 topic / 发布 topic
 - 发布时的 QoS 与 retain 设置
@@ -169,7 +169,7 @@ QoS 1 是「至少一次」，网络重传或断线重连后可能重复投递�
 
 ### MQTT 连接被拒绝最常见的原因是什么？
 
-地址或端口不对、TLS 开关与端口不匹配、Client ID 重复、用户名密码错误和 ACL 未授权。3.1.1 的 CONNACK 返回码和 5.0 的原因码能直接区分这几类问题。
+最常见的是地址或端口不对、连接方式与端口不匹配、Client ID 重复、用户名密码错误和 ACL 未授权。3.1.1 的 CONNACK 返回码和 5.0 的原因码能直接区分这几类问题。
 
 ### 订阅成功但收不到消息怎么办？
 

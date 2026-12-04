@@ -68,9 +68,9 @@ MQTT.fx is one of the first graphical MQTT clients many IoT developers tried; ve
 
 - **Free and open source**: Apache-2.0, all features available, with no trial period and no license management
 - **Rust native**: not a Java or Electron wrapper, about 20MB of memory, lighter on low-spec field machines and remote desktops
-- **Wider protocol scope**: TCP/UDP client and server plus MQTT 3.1.1 / 5.0
+- **Wider protocol scope**: TCP/UDP client and server plus MQTT 3.1.1 / 5.0 over TCP, TLS and WebSocket
 - **Finer TLS control**: system roots / custom CA / skipped verification, with a client certificate for mutual TLS
-- **Clear boundaries**: no scripting, no MQTT over WebSocket and no advanced 5.0 features; built for verifying functionality rather than serving as a full-featured workbench
+- **Clear boundaries**: no scripting, no standalone WebSocket protocol client and no advanced 5.0 features; built for verifying functionality rather than serving as a full-featured workbench
 
 ## Comparison table
 
@@ -104,7 +104,7 @@ MQTT.fx is one of the first graphical MQTT clients many IoT developers tried; ve
 ## Migrating from MQTT.fx
 
 1. Create an MQTT connection in NetAssistant and enter the same broker, port and account
-2. Configure TLS according to the certificate source; if you used 8883 before, remember to enable TLS
+2. Configure TLS according to the certificate source; if the broker uses 8883, choose mqtts:// (8883)
 3. Subscribe to the topics or wildcards you used in MQTT.fx
 4. Reproduce a publish in the send area, search keywords in the message view, and export JSON when needed
 5. When both clients connect at the same time, the client IDs must differ

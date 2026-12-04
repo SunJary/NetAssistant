@@ -1,24 +1,24 @@
 ---
 title: MQTT 客户端对比 - MQTTX、Explorer 与 MQTT.fx
-description: 四种 MQTT 客户端怎么选：MQTTX 适合 WebSocket 与脚本，MQTT Explorer 适合 Broker 全量 topic 树浏览，MQTT.fx 是商业客户端，NetAssistant 免费轻量并支持 TCP/UDP 与 MQTT。
+description: 四种 MQTT 客户端怎么选：MQTTX 适合脚本与完整 5.0，MQTT Explorer 适合 Broker 全量 topic 树浏览，MQTT.fx 是商业客户端，NetAssistant 免费轻量并支持 TCP/UDP 与 MQTT。
 ---
 
 # MQTT 客户端对比：四种工具怎么选
 
-选 MQTT 客户端没有唯一答案，差别主要在四件事：是否免费、占多少资源、要不要 WebSocket 或脚本、以及你是在「浏览 Broker」还是「盯报文排错」。下面先给结论，再按场景展开。
+选 MQTT 客户端没有唯一答案，差别主要在四件事：是否免费、占多少资源、要不要脚本或完整 5.0、以及你是在「浏览 Broker」还是「盯报文排错」。下面先给结论，再按场景展开。
 
 ## 一句话结论
 
 | 工具 | 授权 | 技术栈 | 协议范围 | 界面模型 | 最适合 |
 | ---- | ---- | ---- | ---- | ---- | ---- |
-| MQTTX | 免费开源 | Electron | MQTT（TCP / TLS / WebSocket） | 聊天式收发 + 脚本 | 全功能调试、WebSocket、自动化 |
+| MQTTX | 免费开源 | Electron | MQTT（TCP / TLS / WebSocket） | 聊天式收发 + 脚本 | 全功能调试、脚本、自动化 |
 | MQTT Explorer | 免费开源 | Electron | MQTT | topic 树 + 数值图表 | 浏览 Broker 结构、清理 retained |
 | MQTT.fx | 商业授权，提供试用 | Java | MQTT | topic 浏览器 + 消息编辑 | 已购授权、完整 5.0 工具链 |
-| NetAssistant | 免费开源（Apache-2.0） | Rust 原生 | TCP/UDP + MQTT | 报文流 + 会话主题树 | 轻量现场、TCP/UDP 混合调试 |
+| NetAssistant | 免费开源（Apache-2.0） | Rust 原生 | TCP/UDP + MQTT（TCP / TLS / WebSocket） | 报文流 + 会话主题树 | 轻量现场、TCP/UDP 混合调试 |
 
 ## 按场景选择
 
-- **需要 WebSocket、脚本或完整 5.0 属性**：选 [MQTTX](/zh/comparison-mqttx)
+- **需要脚本、数据可视化或完整 5.0 属性**：选 [MQTTX](/zh/comparison-mqttx)
 - **要摸清 Broker 上有哪些 topic、批量清理 retained**：选 [MQTT Explorer](/zh/compare/mqtt-explorer)
 - **公司已购授权，团队流程固定**：继续用 [MQTT.fx](/zh/compare/mqtt-fx)
 - **要免费、低内存，且同时调 TCP/UDP 与 MQTT**：选 [NetAssistant](/zh/mqtt-client)
@@ -32,7 +32,7 @@ Electron 客户端功能多，但常驻内存更高；Rust 原生的 NetAssistan
 
 ### 传输与协议
 
-MQTTX 支持 WebSocket，适合浏览器或云平台接入；NetAssistant 只支持 TCP 直连，但把 TCP/UDP 客户端与服务端和 MQTT 放在同一个应用里。MQTT Explorer 与 MQTT.fx 主要围绕 MQTT 本身。
+MQTTX 支持 WebSocket，适合云平台接入；NetAssistant 同样支持 MQTT over WebSocket（`ws://` 与 `wss://`，路径默认 `/mqtt`），并与 `mqtt://`、`mqtts://` 并列可选，还把 TCP/UDP 客户端与服务端和 MQTT 放在同一个应用里。MQTT Explorer 与 MQTT.fx 主要围绕 MQTT 本身。
 
 ### 界面模型
 

@@ -72,7 +72,7 @@ head:
 
 UDP にはハンドシェイクも再送もありません。アドレスを入力して送信するだけです。そのためデバイス探索、ハートビート、ログ転送、リアルタイム制御の定番プロトコルになっていますが、その一方で「送ったのに応答がない」問題の切り分けが難しくなります。NetAssistant の UDP デバッグツールは、クライアント、サーバー、複数デバイスの返信を 1 つのウィンドウにまとめます。
 
-> [NetAssistant をダウンロード](/ja/download) · [TCP/UDP デバッグガイド](/en/guide/tcp-udp) · [すべての機能](/en/features)
+> [NetAssistant をダウンロード](/ja/download) · [TCP/UDP デバッグガイド](/ja/guide/tcp-udp) · [すべての機能](/ja/features)
 
 ![ダークテーマの UDP クライアント](../../assets/screenshots/en/screenshot_udp_client_dark.png)
 
@@ -97,7 +97,7 @@ UDP クライアントは「接続」しません。対象アドレスがその�
 
 `192.168.1.255` のようなサブネットのブロードキャストアドレスに探索コマンドを送ると、ネットワーク上のすべてのデバイスが応答する可能性があります。多くのツールは設定した送信先からの返信だけを表示し、それ以外を黙って破棄します。NetAssistant はすべてを表示し、想定外の送信元を強調表示するため、デバイスを見逃しません。
 
-ブロードキャストアドレスの選び方、パケットキャプチャ、よくある失敗原因は [UDP ブロードキャストによるデバイス探索](/en/udp-broadcast-device-discovery)をご覧ください。
+ブロードキャストアドレスの選び方、パケットキャプチャ、よくある失敗原因は [UDP ブロードキャストによるデバイス探索](/ja/udp-broadcast-device-discovery)をご覧ください。
 
 ![UDP クライアントの手動追加](../../assets/screenshots/en/screenshot_udp_add_client.png)
 
@@ -155,9 +155,9 @@ UDP は配信を保証しません。対象側のリスナー、ファイアウ�
 
 ## 関連ページ
 
-- [UDP ブロードキャストによるデバイス探索](/en/udp-broadcast-device-discovery)
+- [UDP ブロードキャストによるデバイス探索](/ja/udp-broadcast-device-discovery)
 - [TCP デバッグツール](/ja/tcp-debug-tool)
-- [TCP/UDP 負荷テスト](/en/tcp-stress-test)
-- [Windows ネットワーク診断ツール](/en/windows-network-debug-tool)
-- [すべての機能](/en/features)
+- [TCP/UDP 負荷テスト](/ja/tcp-stress-test)
+- [Windows ネットワーク診断ツール](/ja/windows-network-debug-tool)
+- [すべての機能](/ja/features)
 - [NetAssistant をダウンロード](/ja/download)

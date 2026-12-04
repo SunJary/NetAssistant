@@ -59,7 +59,7 @@ head:
                 "name": "支持 MQTT 吗？",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "支持 MQTT 3.1.1 / 5.0 客户端与 TLS，包含订阅管理、QoS 0/1/2、retain 与遗嘱消息；MQTT over WebSocket 与 5.0 高级特性未提供。"
+                  "text": "支持 MQTT 3.1.1 / 5.0 客户端与 TLS，包含订阅管理、QoS 0/1/2、retain 与遗嘱消息；MQTT over WebSocket（ws:// / wss://）同样支持，5.0 高级特性未提供。"
                 }
               }
             ]
@@ -175,7 +175,7 @@ Packet Sender 的协议覆盖更广，支持 SSL/DTLS、HTTP 客户端与 CLI �
 
 ### 支持 MQTT 吗？
 
-支持 MQTT 3.1.1 / 5.0 客户端与 TLS，包含订阅管理、QoS 0/1/2、retain 与遗嘱消息；MQTT over WebSocket 与 5.0 高级特性未提供。
+支持 MQTT 3.1.1 / 5.0 客户端与 TLS，包含订阅管理、QoS 0/1/2、retain 与遗嘱消息；MQTT over WebSocket（ws:// / wss://）同样支持，5.0 高级特性未提供。
 
 ## 相关页面
 
