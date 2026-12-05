@@ -625,6 +625,18 @@ const localeMqttSidebars: Record<string, ReturnType<typeof buildMqttSidebar>> = 
   ja: mqttSidebarJa
 }
 
+// 暂不参与搜索索引的语种：内容尚未达到独立索引质量，页面保留可访问但不提交收录
+const noindexLocales = ['ja', 'de', 'ru', 'pt-BR', 'es']
+// sitemap 中需要剔除的路径前缀：/en/ 是重定向存根，其余为上面的低优先级语种
+const noindexPathPrefixes = ['/en/', ...noindexLocales.map((code) => `/${code}/`)]
+const isNoindexPath = (pathname: string) =>
+  noindexPathPrefixes.some((prefix) => pathname.startsWith(prefix))
+// VitePress 传入的 url 可能是站内路径（无前导 /），也可能带 hostname
+const sitemapPathname = (url: string) => {
+  const p = url.startsWith('http') ? new URL(url).pathname : url
+  return p.startsWith('/') ? p : `/${p}`
+}
+
 // 取本地化短名称：优先语种标签，其次 pageNames，最后英文
 const labelFor = (code: LocaleCode, key: string) =>
   localePageLabels[code]?.[key] ?? pageNames[key]?.[code] ?? pageNames[key]?.en ?? key
@@ -772,8 +784,21 @@ export default defineConfig({
   // 正式域名（Cloudflare Pages）会把 *.html 308 重定向到无后缀地址，GitHub Pages 两种都可访问；
   // 统一使用无后缀地址，避免站内链接、sitemap 与 canonical 出现「canonical 指向重定向」的冲突信号
   cleanUrls: true,
+  // 只提交需要被索引的语种；重定向存根与暂不索引的语种不进 sitemap
   sitemap: {
-    hostname: siteUrl
+    hostname: siteUrl,
+    transformItems: (items) =>
+      items
+        .filter((item) => !isNoindexPath(sitemapPathname(item.url)))
+        // 剔除条目内的 hreflang 备用链接，避免又间接把 noindex 页面提交给搜索引擎
+        .map((item) =>
+          item.links
+            ? {
+                ...item,
+                links: item.links.filter((link) => !isNoindexPath(sitemapPathname(link.url)))
+              }
+            : item
+        )
   },
   head: [
     ['link', { rel: 'icon', type: 'image/png', href: `${base}logo.png` }],
@@ -785,7 +810,12 @@ export default defineConfig({
   transformPageData(pageData, ctx) {
     const { relativePath } = pageData
     // 旧 /en/ 地址现为重定向存根页，不生成 SEO 元数据（实际跳转由 Cloudflare _redirects 308 完成）
-    if (relativePath.startsWith('en/')) return
+    if (relativePath.startsWith('en/')) {
+      // 兜底：万一被其他托管方式直接暴露，也不让存根页进入索引
+      pageData.frontmatter.head ??= []
+      pageData.frontmatter.head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
+      return
+    }
     const toUrl = (p: string) =>
       `${siteUrl}/${p}`.replace(/index\.md$/, '').replace(/\.md$/, '')
     // 对应语言页面是否存在，避免 hreflang 指向不存在的地址
@@ -793,6 +823,8 @@ export default defineConfig({
     // 当前页面所属语言：带目录前缀的走对应语言，根目录视为英文
     const locale =
       localeList.find((l) => l.dir && relativePath.startsWith(`${l.dir}/`)) ?? localeList[0]
+    // 低优先级语种：页面照常可访问，但不参与搜索索引，避免近重复译文拖累整站质量信号
+    const localeNoindex = noindexLocales.includes(locale.code)
     const localePath = (key: string) => (locale.dir ? `${locale.dir}/${key}` : key)
     const pathKey = (locale.dir ? relativePath.slice(locale.dir.length + 1) : relativePath).replace(
       /\.md$/,
@@ -813,9 +845,10 @@ export default defineConfig({
     const description = pageData.frontmatter.description || defaultDescription[locale.code]
     const inLanguage = locale.hreflang
 
-    // 只为真实存在的翻译页面生成 hreflang 与 og:locale:alternate
-    const existingLocales = localeList.filter((l) =>
-      pageExists(`${l.dir ? `${l.dir}/` : ''}${pathKey}.md`)
+    // 只为真实存在、且参与索引的翻译页面生成 hreflang 与 og:locale:alternate
+    const existingLocales = localeList.filter(
+      (l) =>
+        !noindexLocales.includes(l.code) && pageExists(`${l.dir ? `${l.dir}/` : ''}${pathKey}.md`)
     )
     const alternates: any[] = []
     for (const l of existingLocales) {
@@ -845,6 +878,9 @@ export default defineConfig({
     }
 
     pageData.frontmatter.head ??= []
+    if (localeNoindex) {
+      pageData.frontmatter.head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
+    }
     pageData.frontmatter.head.push(
       ['link', { rel: 'canonical', href: canonicalUrl }],
       ...alternates,
