@@ -7,6 +7,27 @@ description: NetAssistant 版本更新记录与路线图：TCP 解码器、UDP �
 
 所有正式版本的更新记录发布在 [GitHub Releases](https://github.com/sunjary/netassistant/releases) 页面。
 
+## v1.5.2 <Badge type="tip" text="2026-12-05" />
+
+- **MQTT over WebSocket 与连接方式选择**：MQTT 连接现在可以走 WebSocket，通过新建/编辑连接中新增的「连接方式」选择
+  - **四种方式**：`mqtt://`（1883）、`mqtts://`（8883）、`ws://`（8083）与 `wss://`（8084），切换后自动带出默认端口
+  - **WebSocket 路径**：选 `ws://` 或 `wss://` 时显示路径输入框（默认 `/mqtt`），缺少前导 `/` 会自动补齐，query 原样保留
+  - **TLS 不变**：`wss://` 复用 `mqtts://` 的系统根证书 / 自定义 CA / 跳过校验三档校验与双向认证
+  - 旧版本保存的连接仍走 TCP，无需迁移
+- **MQTT 主题树与过滤**：MQTT 侧栏可在「订阅」与「主题」视图间切换，各自显示数量
+  - 当前会话出现过的 topic 按 `/` 层级分组，每个节点显示消息条数
+  - 主题数不超过 20 个时全部展开，超出时只展开根节点，箭头逐级展开
+  - 点击叶子按精确 topic 过滤，点击分支按前缀过滤（`path/#`）；再次点击或选「全部主题」取消，选中主题因消息淘汰而消失时过滤自动清除
+  - 主题树统计的是当前会话收发的 topic，不是对 Broker retained 主题的全量扫描
+- **气泡内命中高亮**：除当前行高亮外，每条消息气泡内的搜索命中文本同步高亮，每条最多 200 处
+- **应用内自动更新**
+  - 启动时检查更新清单（开发版跳过），后台下载安装包并显示进度
+  - 按清单中的 SHA-256 校验，且只接受 github.com、objects.githubusercontent.com、release-assets.githubusercontent.com 与 codeload.github.com 下的 https 地址
+  - 退出应用时自动安装，也可点「重启并更新」立即安装
+  - 覆盖 Windows x64、macOS universal 与 Linux x86_64 AppImage，其余平台降级为手动下载
+  - 安装前写入回执，新版本启动后提示「已更新到 vX」或「上次更新未完成」
+- **七种界面语言**：新增 日本語、Deutsch、Русский、Português (Brasil) 与 Español，连同中文与 English 共 7 种，菜单切换后持久化
+
 ## v1.5.1 <Badge type="tip" text="2026-11-23" />
 
 - **随机数据生成**：工具箱新增「随机」分组，覆盖 UUID、随机字符串与国密密钥
@@ -258,4 +279,5 @@ description: NetAssistant 版本更新记录与路线图：TCP 解码器、UDP �
 - [x] 文件数据源（v1.2.0）
 - [ ] 支持 SSE 调试
 - [ ] 支持更多数据格式的编解码
-- [ ] 支持 WebSocket 协议
+- [x] MQTT over WebSocket（v1.5.2）
+- [ ] 独立 WebSocket 协议客户端

@@ -47,7 +47,7 @@ description: "为 NetAssistant 官网（docs/ + VitePress）撰写与优化 SEO 
 相关页面至少出现一次以下边界，不虚构；**这些边界同样会随版本变化，写前先用 `docs/features.md` 与最新 changelog 复核，已不成立的条目直接删掉，不要保留旧结论**：
 
 - 不做串口、Unix Domain Socket、HTTP/WebSocket 客户端
-- MQTT over WebSocket 不支持；无脚本引擎；主题树只统计当前会话出现过的 topic（不是 Broker 全量 retained 扫描），无数值曲线与 retained 批量清理
+- MQTT over WebSocket 支持（`ws://` 8083 / `wss://` 8084，路径默认 `/mqtt`），但**不提供独立 WebSocket 协议客户端**；无脚本引擎；主题树只统计当前会话出现过的 topic（不是 Broker 全量 retained 扫描），无数值曲线与 retained 批量清理
 - MQTT 5.0 仅覆盖 Clean Start / 会话过期 / 接收最大值 / 原因码等基础特性，无用户属性、Will Delay、共享订阅、订阅标识符
 - MQTT 不支持压测、逐行发送与定时任务（这些仅 TCP/UDP 提供）
 - UDP 支持广播发送与多设备回复；**组播接收未实现**，不要写成「支持组播调试」
@@ -188,7 +188,7 @@ description: 主关键词 + 差异点 + 行动词（中文 70–110 字，英文
 - 本地地址仅支持 IP，不支持域名；本地地址族需与远端一致
 - 压力测试仅 TCP/UDP；MQTT 页面不得暗示可压测
 - UDP 广播默认不跨路由器；组播接收未实现
-- 不支持的协议（串口、Unix Socket、HTTP、WebSocket）用 FAQ 明确否定，避免错误流量
+- 不支持的协议（串口、Unix Socket、HTTP、独立 WebSocket 协议）用 FAQ 明确否定，避免错误流量
 
 ## 交付检查清单
 

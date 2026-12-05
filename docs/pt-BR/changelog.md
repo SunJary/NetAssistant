@@ -7,6 +7,27 @@ description: "Changelog do NetAssistant: decodificadores TCP, descoberta de disp
 
 Todas as notas de versão oficiais são publicadas na página [GitHub Releases](https://github.com/sunjary/netassistant/releases).
 
+## v1.5.2 <Badge type="tip" text="2026-12-05" />
+
+- **MQTT sobre WebSocket e seletor de esquema**: as conexões MQTT agora podem usar WebSocket, escolhido em um novo seletor de esquema no diálogo de conexão
+  - **Quatro esquemas**: `mqtt://` (1883), `mqtts://` (8883), `ws://` (8083) e `wss://` (8084); ao escolher, a porta padrão é preenchida
+  - **Caminho WebSocket**: `ws://` e `wss://` mostram um campo de caminho (padrão `/mqtt`); a `/` inicial é adicionada quando falta e as query strings são preservadas
+  - **TLS inalterado**: `wss://` reutiliza os mesmos modos raízes do sistema / CA personalizada / ignorar verificação e a autenticação mútua de `mqtts://`
+  - As conexões salvas continuam em TCP e não exigem migração
+- **Árvore de tópicos e filtros MQTT**: o painel lateral alterna entre Assinaturas e Tópicos, com contagem em cada um
+  - Os tópicos vistos na sessão atual são agrupados pela hierarquia `/`, com o número de mensagens em cada nó
+  - Com 20 tópicos ou menos a árvore abre completa; acima disso só os nós raiz expandem e a seta abre um nível por vez
+  - Clique em uma folha para filtrar por aquele tópico exato, ou em um ramo para filtrar pelo prefixo (`path/#`); clicar de novo ou em Todos os tópicos remove o filtro, que é limpo automaticamente quando o tópico selecionado sai do limite de mensagens
+  - A árvore reflete o que a sessão atual recebeu e publicou, não uma varredura completa de tópicos retidos do broker
+- **Ocorrências destacadas nas bolhas**: além do destaque da linha atual, o texto correspondente é destacado dentro de cada mensagem, até 200 ocorrências por mensagem
+- **Atualizações automáticas no aplicativo**
+  - Na inicialização o manifesto de atualização é consultado (builds de desenvolvimento pulam) e o pacote é baixado em segundo plano com progresso
+  - Os downloads são verificados pelo SHA-256 do manifesto e só aceitos de URLs https em github.com, objects.githubusercontent.com, release-assets.githubusercontent.com e codeload.github.com
+  - A atualização é instalada ao sair, ou imediatamente por Reiniciar e atualizar
+  - Cobre Windows x64, macOS universal e Linux x86_64 AppImage; outras plataformas recorrem ao download manual
+  - Um recibo gravado antes da instalação informa na próxima inicialização «Atualizado para vX» ou «A última atualização não foi concluída»
+- **Sete idiomas de interface**: 日本語, Deutsch, Русский, Português (Brasil) e Español se juntam a chinês e inglês; a escolha no menu de idioma é persistida
+
 ## v1.5.1 <Badge type="tip" text="2026-11-23" />
 
 - **Geração de dados aleatórios**: a caixa de ferramentas ganha um grupo Aleatório para UUIDs, strings aleatórias e chaves de criptografia nacional chinesa
@@ -258,4 +279,5 @@ Destaques desta versão:
 - [x] Fonte de dados em arquivo (v1.2.0)
 - [ ] Depuração SSE
 - [ ] Mais codecs de formato de dados
-- [ ] Protocolo WebSocket
+- [x] MQTT sobre WebSocket (v1.5.2)
+- [ ] Cliente independente do protocolo WebSocket

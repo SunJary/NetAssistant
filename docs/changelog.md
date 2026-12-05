@@ -7,6 +7,27 @@ description: "NetAssistant changelog: TCP decoders, UDP broadcast device discove
 
 All official release notes are published on the [GitHub Releases](https://github.com/sunjary/netassistant/releases) page.
 
+## v1.5.2 <Badge type="tip" text="2026-12-05" />
+
+- **MQTT over WebSocket and a connection scheme selector**: MQTT connections can now run over WebSocket, chosen from a new scheme selector in the connection dialog
+  - **Four schemes**: `mqtt://` (1883), `mqtts://` (8883), `ws://` (8083) and `wss://` (8084); switching a scheme fills in its default port
+  - **WebSocket path**: `ws://` and `wss://` show a path field (default `/mqtt`); a missing leading `/` is added automatically and query strings are kept as typed
+  - **TLS unchanged**: `wss://` reuses the same system roots / custom CA / skip verification modes and mutual TLS as `mqtts://`
+  - Existing saved connections keep using TCP and need no migration
+- **MQTT topic tree and filtering**: the MQTT side panel now switches between Subscriptions and Topics, with a count next to each
+  - Topics seen in the current session are grouped by `/` hierarchy, with the message count on every node
+  - With 20 or fewer topics the tree opens fully; beyond that only root nodes expand and the arrow toggles one level at a time
+  - Click a leaf to filter the stream to that exact topic, or a branch to filter everything under that prefix (`path/#`); clicking the same node again or All topics clears it, and the filter resets automatically when the selected topic ages out of the message cap
+  - The tree reflects what the current session has received and published, not a full retained-topic scan of the broker
+- **Search hits highlighted inside bubbles**: matching text inside each message is highlighted in addition to the current row highlight, up to 200 hits per message
+- **In-app automatic updates**
+  - The update manifest is checked at startup (development builds skip the check) and the package downloads in the background with progress
+  - Downloads are verified against the SHA-256 in the manifest and only accepted from https URLs under github.com, objects.githubusercontent.com, release-assets.githubusercontent.com and codeload.github.com
+  - The update installs when you quit, or immediately via Restart and update
+  - Covers Windows x64, macOS universal and Linux x86_64 AppImage; other platforms fall back to a manual download
+  - A receipt written before installing reports "Updated to vX" or "the last update did not complete" on the next launch
+- **Seven UI languages**: 日本語, Deutsch, Русский, Português (Brasil) and Español join Chinese and English; switch from the language menu and the choice is persisted
+
 ## v1.5.1 <Badge type="tip" text="2026-11-23" />
 
 - **Random data generation**: the toolbox gains a Random group for UUIDs, random strings and Chinese national crypto keys
@@ -258,4 +279,5 @@ Highlights within this release:
 - [x] File data source (v1.2.0)
 - [ ] SSE debugging
 - [ ] More data format codecs
-- [ ] WebSocket protocol
+- [x] MQTT over WebSocket (v1.5.2)
+- [ ] Standalone WebSocket protocol client
