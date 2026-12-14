@@ -364,6 +364,20 @@ impl<'a> MainWindow<'a> {
                     .flex()
                     .flex_1()
                     .overflow_hidden()
+                    // 拖拽事件挂在整行：鼠标移出 8px 手柄区后仍能继续跟随
+                    .on_mouse_move(cx.listener(|app, event: &MouseMoveEvent, _window, cx| {
+                        if app.sidebar_resizing {
+                            app.resize_sidebar(event.position.x, cx);
+                        }
+                    }))
+                    .on_mouse_up(
+                        MouseButton::Left,
+                        cx.listener(|app, _event, _window, cx| {
+                            if app.sidebar_resizing {
+                                app.end_sidebar_resize(cx);
+                            }
+                        }),
+                    )
                     .when(!self.app.sidebar_collapsed, |this_div| {
                         this_div
                             // 左侧连接面板
@@ -374,21 +388,10 @@ impl<'a> MainWindow<'a> {
                                 .overflow_y_scrollbar()
                                 .child(ConnectionPanel::new(self.app).render(window, cx)))
                             // 调整手柄
-                            .child(div()
-                                .w_2()
-                                .h_full()
-                                .bg(theme.border)
-                                .cursor_col_resize()
+                            .child(crate::ui::resize_handle(&theme, self.app.sidebar_resizing)
                                 .on_mouse_down(MouseButton::Left, cx.listener(|app, _event, _, cx| {
                                     // 开始调整大小
                                     app.start_sidebar_resize(cx);
-                                }))
-                                .on_mouse_move(cx.listener(|app, event: &MouseMoveEvent, _window, cx| {
-                                    // 只有在调整大小状态下才处理移动事件
-                                    if app.sidebar_resizing {
-                                        let mouse_x = event.position.x;
-                                        app.resize_sidebar(mouse_x, cx);
-                                    }
                                 })))
                     })
                     .when(self.app.sidebar_collapsed, |this_div| {

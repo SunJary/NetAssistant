@@ -2,13 +2,16 @@ use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::Icon;
 use gpui_kit::component::IconName;
 use gpui_kit::component::StyledExt;
+use gpui_kit::component::ThemeMode;
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 use rust_i18n::t;
 
 use crate::app::{NetAssistantApp, TOOLBOX_TAB_ID};
+use crate::config::connection::ConnectionType;
 use crate::custom_icons::CustomIconName;
+use crate::ui::connection_panel::{protocol_badge, protocol_letter};
 use crate::ui::connection_tab::ConnectionTab;
 use crate::ui::toolbox_panel::ToolboxPanel;
 
@@ -18,6 +21,10 @@ pub struct TabInfo {
     pub id: String,
     pub name: String,
     pub is_active: bool,
+    /// 协议（标签页用徽标表达，不再拼进标题文本）
+    pub protocol: ConnectionType,
+    /// 该连接是否存在未清除的错误（非活跃页签用红点提示）
+    pub has_error: bool,
 }
 
 pub struct TabContainer<'a> {
@@ -54,21 +61,18 @@ impl<'a> TabContainer<'a> {
         let mut tabs = Vec::new();
 
         for (tab_id, tab_state) in &self.app.connection_tabs {
-            let address = match tab_state.connection_config.name() {
-                Some(name) => format!("{} @ {}", name, tab_state.address()),
-                None => tab_state.address(),
+            let address = tab_state.address();
+            let name = match tab_state.connection_config.name() {
+                Some(name) => format!("{} @ {}", name, address),
+                None => address,
             };
-            let protocol = tab_state.protocol();
-            let connection_type = if tab_state.connection_config.is_client() {
-                "C"
-            } else {
-                "S"
-            };
-            let name = format!("{} [{}-{}]", address, connection_type, protocol);
             let tab = TabInfo {
                 id: (*tab_id).to_string(),
                 name,
                 is_active: self.app.active_tab == *tab_id,
+                protocol: tab_state.connection_config.protocol(),
+                has_error: !tab_state.error_queue.is_empty()
+                    || tab_state.error_message.is_some(),
             };
             tabs.push(tab);
         }
@@ -84,6 +88,7 @@ impl<'a> TabContainer<'a> {
     ) -> impl IntoElement {
         let theme = cx.theme().clone();
         let is_tab_multiline = self.app.tab_multiline;
+        let is_dark = matches!(theme.mode, ThemeMode::Dark);
 
         let header_div = div()
             .flex()
@@ -113,6 +118,32 @@ impl<'a> TabContainer<'a> {
             let tab_id = tab.id.clone();
             let is_active = tab.is_active;
             let tab_name = tab.name.clone();
+            let protocol = tab.protocol;
+            let has_error = tab.has_error;
+
+            // 协议徽标：活跃页签用白色半透明（铺在主色底上），其余用协议色
+            let badge = if is_active {
+                div()
+                    .w(px(14.0))
+                    .h(px(14.0))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(px(3.0))
+                    .bg(rgba(0xFFFFFF3D))
+                    .border_1()
+                    .border_color(rgba(0xFFFFFF66))
+                    .child(
+                        div()
+                            .text_size(px(8.0))
+                            .font_family(theme.mono_font_family.clone())
+                            .font_medium()
+                            .text_color(theme.primary_foreground)
+                            .child(protocol_letter(protocol)),
+                    )
+            } else {
+                protocol_badge(protocol, is_dark, px(14.0), theme.mono_font_family.clone())
+            };
 
             tabs_container = tabs_container.child(
                 div()
@@ -143,6 +174,18 @@ impl<'a> TabContainer<'a> {
                             app.active_tab = tab_id_clone.clone();
                             cx.notify();
                         })
+                    })
+                    .child(badge)
+                    // 非活跃页签上的错误提示：活跃页已有整条错误横条，无需重复
+                    .when(has_error && !is_active, |row| {
+                        row.child(
+                            div()
+                                .w(px(5.0))
+                                .h(px(5.0))
+                                .rounded_full()
+                                .flex_shrink_0()
+                                .bg(theme.danger),
+                        )
                     })
                     .child(
                         div()

@@ -25,6 +25,10 @@ pub enum CustomIconName {
     Wrench,
     /// 更新/下载
     Download,
+    /// 服务端客户端列表
+    Users,
+    /// MQTT 订阅 / 主题树
+    ListTree,
 }
 
 impl From<IconName> for CustomIconName {
@@ -53,6 +57,8 @@ impl IconNamed for CustomIconName {
             CustomIconName::Trash2 => "icons/trash-2.svg".into(),
             CustomIconName::Wrench => "icons/wrench.svg".into(),
             CustomIconName::Download => "icons/download.svg".into(),
+            CustomIconName::Users => "icons/users.svg".into(),
+            CustomIconName::ListTree => "icons/list-tree.svg".into(),
         }
     }
 }

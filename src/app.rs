@@ -316,6 +316,30 @@ pub struct NetAssistantApp {
     pub sidebar_resizing: bool,
     pub sidebar_collapsed: bool,
 
+    // 连接信息栏布局状态（宽度可拖拽 / 可折叠）
+    /// 用户拖动后的宽度；None = 默认 225px
+    pub info_panel_width: Option<Pixels>,
+    /// 是否已折叠为竖条
+    pub info_panel_collapsed: bool,
+    /// 是否正在拖拽调整宽度
+    pub info_panel_resizing: bool,
+    /// 拖拽起点（鼠标 x）
+    pub info_resize_anchor: Pixels,
+    /// 拖拽开始时的宽度
+    pub info_resize_start_width: Pixels,
+
+    // 连接列表过滤（方案 A：搜索 + 协议徽标筛选）
+    /// 连接列表面板的搜索框（输入即过滤，本地字符串匹配）
+    pub connection_search_input: Entity<InputState>,
+    /// 搜索词（与输入框同步，避免每帧读 entity）
+    pub connection_query: String,
+    /// 协议筛选（None = 全部）
+    pub connection_protocol_filter: Option<ConnectionType>,
+    /// 当前鼠标悬停的连接行 id（用于行尾"圆点 ↔ ×"的切换）
+    pub hovered_connection: Option<String>,
+    /// 搜索框订阅（drop 即退订，必须持有）
+    pub connection_search_subscription: Option<Subscription>,
+
     // 性能优化：限制UI更新频率
     pub last_update_time: Instant,
 
@@ -665,6 +689,21 @@ impl NetAssistantApp {
             sidebar_width,
             sidebar_resizing: false,
             sidebar_collapsed,
+            // 连接信息栏默认展开、默认宽度由 render 侧兜底
+            info_panel_width: None,
+            info_panel_collapsed: false,
+            info_panel_resizing: false,
+            info_resize_anchor: px(0.0),
+            info_resize_start_width: px(225.0),
+            // 连接列表过滤（默认无搜索词、无协议筛选）
+            connection_search_input: cx.new(|cx| {
+                InputState::new(window, cx)
+                    .placeholder(t!("connection_panel.search_placeholder").to_string())
+            }),
+            connection_query: String::new(),
+            connection_protocol_filter: None,
+            hovered_connection: None,
+            connection_search_subscription: None,
             // 最后更新时间
             last_update_time: Instant::now(),
             // 初始化消息容器宽度
@@ -721,6 +760,19 @@ impl NetAssistantApp {
 
         // 启动时聚焦根元素, 保证未点击任何输入框时快捷键也全局生效
         app.root_focus.focus(window, cx);
+
+        // 连接列表搜索：输入即过滤（纯本地字符串匹配，无异步扫描）
+        let connection_search_input = app.connection_search_input.clone();
+        app.connection_search_subscription =
+            Some(cx.subscribe(&connection_search_input, move |app, input, event, cx| {
+                if matches!(event, InputEvent::Change) {
+                    let value = input.read(cx).value().to_string();
+                    if app.connection_query != value {
+                        app.connection_query = value;
+                        cx.notify();
+                    }
+                }
+            }));
 
         // 工具箱输入变化 → 重绘以即时刷新输出区（输入 → 即时输出骨架）
         let toolbox_inputs = [
@@ -3569,7 +3621,7 @@ impl NetAssistantApp {
             }
             StressEvent::Error { tab_id, msg } => {
                 if let Some(tab) = self.connection_tabs.get_mut(&tab_id) {
-                    tab.error_message = Some(msg);
+                    tab.record_error(msg);
                     cx.notify();
                 }
             }
@@ -5386,6 +5438,72 @@ impl NetAssistantApp {
         cx.notify();
     }
 
+    /// 开始拖拽连接信息栏宽度
+    pub fn start_info_panel_resize(&mut self, mouse_x: Pixels, cx: &mut Context<Self>) {
+        self.info_panel_resizing = true;
+        self.info_resize_anchor = mouse_x;
+        // 折叠态下以竖条实际宽度为起点，向右拖才展开，避免一按下就弹开
+        self.info_resize_start_width = if self.info_panel_collapsed {
+            px(28.0)
+        } else {
+            self.info_panel_width.unwrap_or_else(|| px(225.0))
+        };
+        cx.notify();
+    }
+
+    /// 拖拽中：按鼠标位移换算宽度，夹在 160–360px；
+    /// 拖到 140px 以下吸附折叠，折叠后向右拖回 160px 以上自动展开。
+    pub fn resize_info_panel(&mut self, mouse_x: Pixels, cx: &mut Context<Self>) {
+        if !self.info_panel_resizing {
+            return;
+        }
+        // 折叠阈值 140 < 展开阈值 160，留 20px 滞回，避免在边界上反复抖动
+        let target = self.info_resize_start_width + (mouse_x - self.info_resize_anchor);
+        if target < px(140.0) {
+            if !self.info_panel_collapsed {
+                self.info_panel_collapsed = true;
+                cx.notify();
+            }
+        } else if target >= px(160.0) {
+            let clamped = target.min(px(360.0));
+            if self.info_panel_collapsed || self.info_panel_width != Some(clamped) {
+                self.info_panel_collapsed = false;
+                self.info_panel_width = Some(clamped);
+                cx.notify();
+            }
+        }
+    }
+
+    pub fn end_info_panel_resize(&mut self, cx: &mut Context<Self>) {
+        self.info_panel_resizing = false;
+        cx.notify();
+    }
+
+    /// 展开 / 收起连接错误详情（横条点击切换；不自动收起）
+    pub fn toggle_error_popover(&mut self, cx: &mut Context<Self>) {
+        let tab_id = self.active_tab.clone();
+        if let Some(tab) = self.connection_tabs.get_mut(&tab_id) {
+            tab.error_popover_open = !tab.error_popover_open;
+            cx.notify();
+        }
+    }
+
+    /// 折叠 / 展开连接信息栏
+    ///
+    /// 折叠会让信息栏内的按钮不再渲染，依赖 `on_prepaint` 坐标的浮层会停留在旧位置，
+    /// 因此折叠前必须把这类浮层统一关掉（目前只有 MQTT 发布 topic 历史）。
+    pub fn toggle_info_panel(&mut self, cx: &mut Context<Self>) {
+        let will_collapse = !self.info_panel_collapsed;
+        if will_collapse {
+            for tab in self.connection_tabs.values_mut() {
+                tab.mqtt_history_open = false;
+                tab.mqtt_history_button_bounds = None;
+            }
+        }
+        self.info_panel_collapsed = will_collapse;
+        cx.notify();
+    }
+
     /// 用户点击「给个 Star」按钮：跳转 repo 页面 + 关闭提示并持久化（用户已点 Star，不再骚扰）
     pub fn accept_star_prompt(&mut self, cx: &mut Context<Self>) {
         cx.open_url("https://github.com/SunJary/NetAssistant");
@@ -6129,6 +6247,9 @@ impl NetAssistantApp {
                     // 记录实际生效的本地端点(UDP 自动分配的端口只有这里能拿到)
                     tab_state.local_endpoint = Some(local_addr.to_string());
                     tab_state.error_message = None;
+                    // 连接成功：错误已不再是当前状态，整队清空（含浮层开合）
+                    tab_state.error_queue.clear();
+                    tab_state.error_popover_open = false;
                     // 新连接建立后，上一轮重连的提示已过时
                     tab_state.status_hint = None;
                     cx.notify();
@@ -6198,7 +6319,7 @@ impl NetAssistantApp {
                 if let Some(tab_state) = self.connection_tabs.get_mut(&tab_id) {
                     tab_state.is_connected = false;
                     tab_state.connection_status = ConnectionStatus::Error;
-                    tab_state.error_message = Some(error);
+                    tab_state.record_error(error);
                     tab_state.local_endpoint = None;
                     tab_state.status_hint = None;
                     cx.notify();

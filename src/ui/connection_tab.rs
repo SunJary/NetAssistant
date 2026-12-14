@@ -12,7 +12,7 @@ use crate::ui::dialog::{
 use gpui_kit::base::{SelectableText, TextSelection};
 use gpui_kit::component::ElementExt as _;
 use gpui_kit::component::scroll::ScrollableElement as _;
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable, StyledExt};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable, StyledExt, ThemeMode};
 use gpui_kit::component::{
     Icon, IconName, Size, Theme, WindowExt as _,
     checkbox::Checkbox,
@@ -53,6 +53,7 @@ use crate::network::events::MqttPublishMeta;
 use crate::send_task::{IntervalHandle, PeriodicSource, SendTaskEntry};
 use crate::stress::engine::StressTestEngine;
 use crate::stress::{StressReport, StressStats, StressTestConfig, TabViewMode};
+use crate::ui::connection_panel::protocol_badge;
 use crate::ui::send_task_panel::SendTaskPanel;
 use crate::ui::stress_panel::StressPanel;
 use indexmap::IndexMap;
@@ -422,6 +423,53 @@ impl ScrollbarHandle for MessageListScrollbarHandle {
     }
 }
 
+/// 一条连接错误记录。
+///
+/// 合并键是「文案 + 目标地址」：同一原因的重连失败不会叠成几十条，
+/// 而是把 `count` 累加，用户看到的是"连接被拒 · 第 5 次"而非一墙重复项。
+#[derive(Clone, Debug)]
+pub struct ErrorEntry {
+    pub message: String,
+    pub address: String,
+    pub count: u32,
+    pub last_at: Instant,
+}
+
+/// 错误队列上限：超出后丢弃最旧的一条
+pub const ERROR_QUEUE_LIMIT: usize = 3;
+
+impl ConnectionTabState {
+    /// 记录一条连接错误：合并同类项、累加次数、维持上限
+    pub fn record_error(&mut self, message: String) {
+        let was_empty = self.error_queue.is_empty();
+        let address = self.address();
+        if let Some(entry) = self
+            .error_queue
+            .iter_mut()
+            .find(|e| e.message == message && e.address == address)
+        {
+            entry.count = entry.count.saturating_add(1);
+            entry.last_at = Instant::now();
+        } else {
+            self.error_queue.push(ErrorEntry {
+                message: message.clone(),
+                address,
+                count: 1,
+                last_at: Instant::now(),
+            });
+            if self.error_queue.len() > ERROR_QUEUE_LIMIT {
+                self.error_queue.remove(0);
+            }
+        }
+        self.error_message = Some(message);
+        // 错误从"无"变为"有"时自动展开详情：错过一次就永远不知道错在哪，
+        // 后续同类错误只累加计数，不再重复打断。
+        if was_empty {
+            self.error_popover_open = true;
+        }
+    }
+}
+
 /// 连接标签页状态
 #[derive(Clone)]
 pub struct ConnectionTabState {
@@ -430,6 +478,13 @@ pub struct ConnectionTabState {
     pub message_list: MessageListState,
     pub is_connected: bool,
     pub error_message: Option<String>,
+    /// 连接错误队列（最多 3 条，同文案 + 同地址合并计数）。
+    ///
+    /// 折叠态下信息栏不显示错误正文，靠这个队列在消息区顶部常驻横条提醒，
+    /// 避免"面板收起来了，用户就不知道连不上是为什么"。
+    pub error_queue: Vec<ErrorEntry>,
+    /// 错误详情是否展开（横条点击切换；不自动收起，因为错误是阻塞性问题）
+    pub error_popover_open: bool,
     /// 非错误提示（文案 + 出现时刻）：成功色展示，超过 [`STATUS_HINT_TTL`] 自动清除。
     ///
     /// 与 `error_message` 分离：正常状态变化（如重连后已重新发起订阅）不应按错误
@@ -622,6 +677,8 @@ impl ConnectionTabState {
             message_list: MessageListState::new(),
             is_connected: false,
             error_message: None,
+            error_queue: Vec::new(),
+            error_popover_open: false,
             status_hint: None,
             local_endpoint: None,
             auto_scroll_enabled: true,
@@ -1118,12 +1175,39 @@ impl<'a> ConnectionTab<'a> {
 
         div()
             .flex()
-            .flex_row()
+            .flex_col()
             .flex_1()
-            // min_h_0: 解除 min-content 钉死, 保证压测面板滚动容器拿到受限高度
             .min_h_0()
             .bg(theme.background)
+            // 连接错误横条：横跨信息栏与消息区，折叠信息栏后仍然可见
+            .children(self.render_error_bar(cx))
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .flex_1()
+                    // min_h_0: 解除 min-content 钉死, 保证压测面板滚动容器拿到受限高度
+                    .min_h_0()
+                    .bg(theme.background)
+            // 拖拽信息栏宽度：事件挂在整行上，鼠标移出手柄后仍能继续跟随
+            .on_mouse_move(cx.listener(|app, event: &MouseMoveEvent, _window, cx| {
+                if app.info_panel_resizing {
+                    app.resize_info_panel(event.position.x, cx);
+                }
+            }))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|app, _event, _window, cx| {
+                    if app.info_panel_resizing {
+                        app.end_info_panel_resize(cx);
+                    }
+                }),
+            )
             .child(self.render_connection_info(window, cx))
+            // 折叠态不支持拖宽，手柄一并隐藏，少一条多余的竖线
+            .when(!self.app.info_panel_collapsed, |this| {
+                this.child(self.render_info_resize_handle(cx))
+            })
             .child(self.render_right_panel(window, cx))
             // 变量浮层: deferred 独立合成层, 挂在根节点避免被滚动区裁剪
             .children(variable_picker)
@@ -1131,6 +1215,169 @@ impl<'a> ConnectionTab<'a> {
             .children(send_task_overlay)
             // MQTT 发布 topic 历史下拉: 挂在根节点, 锚定发布行下拉按钮
             .children(mqtt_history_overlay)
+            )
+    }
+
+    /// 连接错误横条 + 可展开的详情区
+    ///
+    /// 错误不是通知，是阻塞性问题：不自动消失，只在「连接成功」或「用户关闭」时清除。
+    /// 首次出现展示摘要，点击展开可查看全部条目与重新连接入口。
+    fn render_error_bar(&self, cx: &mut Context<NetAssistantApp>) -> Option<Div> {
+        let theme = cx.theme().clone();
+        let tab = self.app.connection_tabs.get(&self.app.active_tab)?;
+        if tab.error_queue.is_empty() {
+            return None;
+        }
+        let latest = tab.error_queue.last()?;
+        let total: u32 = tab.error_queue.iter().map(|e| e.count).sum();
+        let open = tab.error_popover_open;
+        let entries: Vec<(String, String, u32)> = tab
+            .error_queue
+            .iter()
+            .rev()
+            .map(|e| (e.address.clone(), e.message.clone(), e.count))
+            .collect();
+
+        Some(
+            div()
+                .w_full()
+                .flex_shrink_0()
+                .flex()
+                .flex_col()
+                .border_b_1()
+                .border_color(theme.border)
+                .child(
+                    div()
+                        .id("connection-error-bar")
+                        .h(px(30.0))
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .px_3()
+                        .bg(theme.danger.alpha(0.08))
+                        .cursor_pointer()
+                        .child(
+                            div()
+                                .w(px(6.0))
+                                .h(px(6.0))
+                                .rounded_full()
+                                .bg(theme.danger)
+                                .flex_shrink_0(),
+                        )
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .text_size(px(11.0))
+                                .text_color(theme.danger)
+                                .overflow_hidden()
+                                .text_ellipsis()
+                                .whitespace_nowrap()
+                                .child(latest.message.clone()),
+                        )
+                        .when(total > 1, |bar| {
+                            bar.child(
+                                div()
+                                    .flex_shrink_0()
+                                    .text_size(px(10.0))
+                                    .text_color(theme.danger)
+                                    .child(format!("×{}", total)),
+                            )
+                        })
+                        .child(
+                            div()
+                                .flex_shrink_0()
+                                .text_size(px(10.0))
+                                .text_color(theme.muted_foreground)
+                                .child(if open { "▲" } else { "▼" }),
+                        )
+                        .on_mouse_down(
+                            MouseButton::Left,
+                            cx.listener(|app, _event, _window, cx| {
+                                app.toggle_error_popover(cx);
+                            }),
+                        ),
+                )
+                .when(open, |bar| {
+                    bar.child(
+                        div()
+                            .px_3()
+                            .py_2()
+                            .flex()
+                            .flex_col()
+                            .gap_2()
+                            .bg(theme.background)
+                            .children(entries.into_iter().map(|(address, message, count)| {
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .gap_1()
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .gap_2()
+                                            .child(
+                                                div()
+                                                    .text_size(px(10.0))
+                                                    .font_family(
+                                                        theme.mono_font_family.clone(),
+                                                    )
+                                                    .text_color(theme.muted_foreground)
+                                                    .child(address),
+                                            )
+                                            .when(count > 1, |row| {
+                                                row.child(
+                                                    div()
+                                                        .text_size(px(10.0))
+                                                        .text_color(theme.danger)
+                                                        .child(format!("×{}", count)),
+                                                )
+                                            }),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_size(px(11.0))
+                                            .text_color(theme.muted_foreground)
+                                            .child(message),
+                                    )
+                            }))
+                            .child(
+                                div()
+                                    .id("error-bar-reconnect")
+                                    .h(px(24.0))
+                                    .px_3()
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .rounded(px(4.0))
+                                    .bg(theme.danger)
+                                    .cursor_pointer()
+                                    .text_size(px(11.0))
+                                    .text_color(theme.danger_foreground)
+                                    .child(t!("connection_tab.reconnect").to_string())
+                                    .on_mouse_down(
+                                        MouseButton::Left,
+                                        cx.listener(|app, _event, _window, cx| {
+                                            let tab_id = app.active_tab.clone();
+                                            app.toggle_connection(tab_id, cx);
+                                        }),
+                                    ),
+                            ),
+                    )
+                }),
+        )
+    }
+
+    /// 信息栏右侧的拖拽手柄：与左侧连接列表共用同一条分隔条样式
+    fn render_info_resize_handle(&self, cx: &mut Context<NetAssistantApp>) -> impl IntoElement {
+        let theme = cx.theme().clone();
+        crate::ui::resize_handle(&theme, self.app.info_panel_resizing).on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|app, event: &MouseDownEvent, _window, cx| {
+                app.start_info_panel_resize(event.position.x, cx);
+            }),
+        )
     }
 
     /// 渲染发送任务面板浮层(展开时才返回 Some)
@@ -1159,6 +1406,11 @@ impl<'a> ConnectionTab<'a> {
         if self.tab_state.view_mode != TabViewMode::Debug
             || self.tab_state.connection_config.protocol() != ConnectionType::Mqtt
         {
+            return None;
+        }
+        // 折叠态下发布行不再渲染，on_prepaint 的锚点坐标必然过期：
+        // 宁可不显示，也不能把浮层画在按钮原来的位置。
+        if self.app.info_panel_collapsed {
             return None;
         }
         if !self.tab_state.mqtt_history_open {
@@ -1505,20 +1757,450 @@ impl<'a> ConnectionTab<'a> {
     ) -> impl IntoElement {
         let theme = cx.theme().clone();
         let tab_id = self.tab_id.clone();
+        let dark = matches!(theme.mode, ThemeMode::Dark);
 
         let is_connected = self.tab_state.is_connected;
         let is_client = self.tab_state.connection_config.is_client();
         let is_mqtt = self.tab_state.connection_config.protocol() == ConnectionType::Mqtt;
 
+        // 自动回复总闸：竖条图标的填充态与它同源，保证两处状态一致
+        let gate_on = self.app.reply_connection_enabled(&self.tab_id);
+        // 折叠态角标数据源：服务端客户端条目数 / MQTT 订阅数
+        let client_count = self.tab_state.client_list_state.item_count();
+        let subs_count = self.tab_state.mqtt_subscriptions.len();
+
+        // 折叠态：28px 竖条，三段分区（顶部徽标 / 中段图标 / 底部操作）。
+        // 目的是"窄而不空"：状态点承担异常提醒，分区让留白看起来是有意的。
+        if self.app.info_panel_collapsed {
+            // 状态点：出错（红）> 已连接（绿）> 其它（灰）。
+            // 重连中的黄色在接入 error_queue 后细化。
+            let has_error = self.tab_state.error_message.is_some();
+            let status_color: Hsla = if has_error {
+                theme.danger
+            } else if is_connected {
+                theme.success
+            } else {
+                gpui_kit::rgb(0x9ca3af).into()
+            };
+            let status_text: String = if has_error {
+                self.tab_state
+                    .error_message
+                    .clone()
+                    .unwrap_or_default()
+            } else {
+                format!("{}", self.tab_state.connection_status)
+            };
+
+            return div()
+                .id("info-panel-rail")
+                .flex()
+                .flex_col()
+                .items_center()
+                .w(px(28.0))
+                .h_full()
+                .flex_shrink_0()
+                // 用浅灰底与右侧白色消息区区分：去掉了边框线，靠底色差分隔
+                .bg(theme.secondary)
+                // 左侧状态色只在异常时出现：正常态不画，避免常驻竖线噪音
+                .when(has_error, |panel| {
+                    panel.child(
+                        div()
+                            .absolute()
+                            .left(px(0.0))
+                            .top(px(0.0))
+                            .bottom(px(0.0))
+                            .w(px(2.0))
+                            .bg(theme.danger),
+                    )
+                })
+                // 顶部区：协议徽标 + 叠角状态点
+                .child(
+                    div()
+                        .id("info-rail-top")
+                        .w_full()
+                        .h(px(40.0))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .bg(theme.secondary_hover)
+                        // 折叠态看不到统计，悬停顶部区给出收发总量
+                        .tooltip({
+                            let stats = format!(
+                                "{} · {} · {}",
+                                t!(
+                                    "connection_tab.sent_stat",
+                                    count = self.tab_state.message_list.total_sent
+                                ),
+                                t!(
+                                    "connection_tab.received_stat",
+                                    count = self.tab_state.message_list.total_received
+                                ),
+                                t!(
+                                    "connection_tab.total_stat",
+                                    count = self.tab_state.message_list.total_messages()
+                                ),
+                            );
+                            move |window, cx| Tooltip::new(stats.clone()).build(window, cx)
+                        })
+                        .child(
+                            div()
+                                .child(protocol_badge(
+                                    self.tab_state.connection_config.protocol(),
+                                    dark,
+                                    px(16.0),
+                                    theme.mono_font_family.clone(),
+                                ))
+                                .child(
+                                    div()
+                                        .id("info-panel-rail-status")
+                                        .absolute()
+                                        .top(px(-2.0))
+                                        .right(px(-2.0))
+                                        .w(px(8.0))
+                                        .h(px(8.0))
+                                        .rounded_full()
+                                        .bg(status_color)
+                                        .border_1()
+                                        .border_color(theme.secondary)
+                                        .cursor_pointer()
+                                        .tooltip(move |window, cx| {
+                                            Tooltip::new(status_text.clone()).build(window, cx)
+                                        })
+                                        .on_mouse_down(
+                                            MouseButton::Left,
+                                            cx.listener(|app, _event, _window, cx| {
+                                                // 点状态点直接回到面板看错误全文
+                                                if app.info_panel_collapsed {
+                                                    app.toggle_info_panel(cx);
+                                                }
+                                            }),
+                                        ),
+                                ),
+                        ),
+                )
+                // 中段：图标锚点（填充=开 / 描边=关；点击立即生效，不弹面板）
+                .child(
+                    div()
+                        .w_full()
+                        .flex_1()
+                        .flex()
+                        .flex_col()
+                        .items_center()
+                        .gap_1()
+                        .pt(px(8.0))
+                        // 自动回复总闸：复用展开态开关的完整入口（改配置 + 同步到网络），
+                        // 不能只调 storage，否则会出现"开着但不回复"
+                        .child(
+                            div()
+                                .id("info-rail-reply")
+                                .w(px(22.0))
+                                .h(px(22.0))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .rounded(px(4.0))
+                                .cursor_pointer()
+                                .when(gate_on, |d| {
+                                    d.bg(theme.background)
+                                        .border_1()
+                                        .border_color(theme.border)
+                                        .text_color(theme.primary)
+                                })
+                                .when(!gate_on, |d| {
+                                    d.text_color(gpui_kit::rgb(0x7C8798))
+                                })
+                                .hover(|s| s.bg(theme.secondary_hover))
+                                .tooltip(|window, cx| {
+                                    Tooltip::new(t!("connection_tab.auto_reply").to_string())
+                                        .build(window, cx)
+                                })
+                                .child(Icon::new(CustomIconName::Repeat).size(px(14.0)))
+                                .on_mouse_down(MouseButton::Left, cx.listener({
+                                    let tab_id_gate = tab_id.clone();
+                                    move |app, _event, _window, cx| {
+                                        app.storage
+                                            .set_reply_connection_enabled(&tab_id_gate, !gate_on);
+                                        app.sync_reply_rules_to_network(cx);
+                                        cx.notify();
+                                    }
+                                })),
+                        )
+                        // 日志记录：使用频率低于自动回复，排在第二；
+                        // 价值主要在于"是否正在落盘"这个状态本身可见
+                        .child(
+                            div()
+                                .id("info-rail-log")
+                                .w(px(22.0))
+                                .h(px(22.0))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .rounded(px(4.0))
+                                .cursor_pointer()
+                                .when(self.tab_state.log_enabled, |d| {
+                                    d.bg(theme.background)
+                                        .border_1()
+                                        .border_color(theme.border)
+                                        .text_color(theme.primary)
+                                })
+                                .when(!self.tab_state.log_enabled, |d| {
+                                    d.text_color(gpui_kit::rgb(0x7C8798))
+                                })
+                                .hover(|s| s.bg(theme.secondary_hover))
+                                .tooltip(|window, cx| {
+                                    Tooltip::new(t!("connection_tab.log_record").to_string())
+                                        .build(window, cx)
+                                })
+                                .child(Icon::new(CustomIconName::File).size(px(14.0)))
+                                .on_mouse_down(MouseButton::Left, cx.listener({
+                                    let tab_id_log = tab_id.clone();
+                                    move |app, _event, _window, cx| {
+                                        app.toggle_log(tab_id_log.clone(), cx);
+                                    }
+                                })),
+                        )
+                        // 服务端：客户端列表入口，角标 = 当前条目数（0 时不显示角标）
+                        .when(!is_client, |panel| {
+                            panel.child(
+                                div()
+                                    .child(
+                                        div()
+                                            .id("info-rail-clients")
+                                            .w(px(22.0))
+                                            .h(px(22.0))
+                                            .flex()
+                                            .items_center()
+                                            .justify_center()
+                                            .rounded(px(4.0))
+                                            .cursor_pointer()
+                                            .text_color(gpui_kit::rgb(0x7C8798))
+                                            .hover(|s| s.bg(theme.secondary_hover))
+                                            .tooltip(|window, cx| {
+                                                Tooltip::new(
+                                                    t!("connection_tab.client_list").to_string(),
+                                                )
+                                                .build(window, cx)
+                                            })
+                                            .child(Icon::new(CustomIconName::Users).size(px(14.0)))
+                                            .on_mouse_down(MouseButton::Left, cx.listener(|app, _event, _window, cx| {
+                                                // 只负责展开面板，不重置列表滚动位置（避免列表跳动）
+                                                if app.info_panel_collapsed {
+                                                    app.toggle_info_panel(cx);
+                                                }
+                                            })),
+                                    )
+                                    .when(client_count > 0, |slot| {
+                                        slot.child(
+                                            div()
+                                                .absolute()
+                                                .top(px(-2.0))
+                                                .right(px(-2.0))
+                                                .min_w(px(11.0))
+                                                .h(px(11.0))
+                                                .px(px(2.0))
+                                                .flex()
+                                                .items_center()
+                                                .justify_center()
+                                                .rounded(px(3.0))
+                                                .bg(theme.primary)
+                                                .text_color(theme.primary_foreground)
+                                                .text_size(px(8.0))
+                                                .font_medium()
+                                                .child(if client_count > 99 {
+                                                    "99+".to_string()
+                                                } else {
+                                                    client_count.to_string()
+                                                }),
+                                        )
+                                    }),
+                            )
+                        })
+                        // MQTT：订阅入口，角标 = 订阅条数
+                        .when(
+                            self.tab_state.connection_config.protocol() == ConnectionType::Mqtt,
+                            |panel| {
+                                panel.child(
+                                    div()
+                                        .child(
+                                            div()
+                                                .id("info-rail-subs")
+                                                .w(px(22.0))
+                                                .h(px(22.0))
+                                                .flex()
+                                                .items_center()
+                                                .justify_center()
+                                                .rounded(px(4.0))
+                                                .cursor_pointer()
+                                                .text_color(gpui_kit::rgb(0x7C8798))
+                                                .hover(|s| s.bg(theme.secondary_hover))
+                                                .tooltip(|window, cx| {
+                                                    Tooltip::new(
+                                                        t!("connection_tab.subscriptions")
+                                                            .to_string(),
+                                                    )
+                                                    .build(window, cx)
+                                                })
+                                                .child(Icon::new(CustomIconName::ListTree).size(px(14.0)))
+                                                .on_mouse_down(
+                                                    MouseButton::Left,
+                                                    cx.listener({
+                                                        let id = tab_id.clone();
+                                                        move |app, _event, _window, cx| {
+                                                            if app.info_panel_collapsed {
+                                                                app.toggle_info_panel(cx);
+                                                            }
+                                                            if let Some(tab) =
+                                                                app.connection_tabs.get_mut(&id)
+                                                            {
+                                                                tab.mqtt_side_view =
+                                                                    MqttSideView::Subscriptions;
+                                                            }
+                                                            cx.notify();
+                                                        }
+                                                    }),
+                                                ),
+                                        )
+                                        .when(subs_count > 0, |slot| {
+                                            slot.child(
+                                                div()
+                                                    .absolute()
+                                                    .top(px(-2.0))
+                                                    .right(px(-2.0))
+                                                    .min_w(px(11.0))
+                                                    .h(px(11.0))
+                                                    .px(px(2.0))
+                                                    .flex()
+                                                    .items_center()
+                                                    .justify_center()
+                                                    .rounded(px(3.0))
+                                                    .bg(theme.primary)
+                                                    .text_color(theme.primary_foreground)
+                                                    .text_size(px(8.0))
+                                                    .font_medium()
+                                                    .child(if subs_count > 99 {
+                                                        "99+".to_string()
+                                                    } else {
+                                                        subs_count.to_string()
+                                                    }),
+                                            )
+                                        }),
+                                )
+                            },
+                        ),
+                )
+                // 底部区：连接/断开 + 展开入口（整条不再可点，避免与中段图标抢事件）
+                .child(
+                    div()
+                        .w_full()
+                        .h(px(84.0))
+                        .flex()
+                        .flex_col()
+                        .items_center()
+                        .justify_center()
+                        .gap_1()
+                        .bg(theme.secondary_hover)
+                        // 编辑连接：低频且会弹出模态窗，放在最下方降低误触成本
+                        .child(
+                            div()
+                                .id("info-rail-edit")
+                                .w(px(22.0))
+                                .h(px(22.0))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .rounded(px(4.0))
+                                .cursor_pointer()
+                                .text_color(gpui_kit::rgb(0x7C8798))
+                                .hover(|s| s.bg(theme.secondary_hover))
+                                .tooltip(|window, cx| {
+                                    Tooltip::new(t!("connection_tab.edit_connection").to_string())
+                                        .build(window, cx)
+                                })
+                                .child(Icon::new(CustomIconName::Pencil).size(px(14.0)))
+                                .on_mouse_down(MouseButton::Left, cx.listener({
+                                    let tab_id_edit = tab_id.clone();
+                                    move |app, _event, window, cx| {
+                                        app.open_edit_connection(tab_id_edit.clone(), window, cx);
+                                    }
+                                })),
+                        )
+                        // 连接/断开：折叠态下唯一的高频主操作
+                        .child(
+                            div()
+                                .id("info-rail-connect")
+                                .w(px(22.0))
+                                .h(px(22.0))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .rounded(px(4.0))
+                                .cursor_pointer()
+                                .when(is_connected, |d| d.text_color(theme.danger))
+                                .when(!is_connected, |d| d.text_color(theme.success))
+                                .hover(|s| s.bg(theme.secondary_hover))
+                                .tooltip({
+                                    let label = if is_connected {
+                                        t!("connection_tab.disconnect").to_string()
+                                    } else {
+                                        t!("connection_tab.connect").to_string()
+                                    };
+                                    move |window, cx| Tooltip::new(label.clone()).build(window, cx)
+                                })
+                                .child(
+                                    Icon::new(if is_connected {
+                                        CustomIconName::CircleStop
+                                    } else {
+                                        CustomIconName::CirclePlay
+                                    })
+                                    .size(px(14.0)),
+                                )
+                                .on_mouse_down(MouseButton::Left, cx.listener({
+                                    let tab_id_conn = tab_id.clone();
+                                    move |app, _event, _window, cx| {
+                                        app.toggle_connection(tab_id_conn.clone(), cx);
+                                    }
+                                })),
+                        )
+                        .child(
+                            div()
+                                .id("info-panel-rail-expand")
+                                .w(px(20.0))
+                                .h(px(20.0))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .rounded(px(4.0))
+                                .border_1()
+                                .border_color(theme.border)
+                                .bg(theme.background)
+                                .cursor_pointer()
+                                .hover(|style| style.bg(theme.secondary_hover))
+                                .child(Icon::new(IconName::ChevronRight).size(px(12.0)))
+                                .tooltip(|window, cx| {
+                                    Tooltip::new(
+                                        t!("connection_tab.expand_info_panel").to_string(),
+                                    )
+                                    .build(window, cx)
+                                })
+                                .on_mouse_down(
+                                    MouseButton::Left,
+                                    cx.listener(|app, _event, _window, cx| {
+                                        app.toggle_info_panel(cx);
+                                    }),
+                                ),
+                        ),
+                );
+        }
+
         div()
+            .id("info-panel-body")
             .flex()
             .flex_col()
             .h_full() // 显式撑满 flex row 高度
-            .min_w_40() // 最小宽度
-            .w_1_4()   // 默认宽度为父容器的1/4
-            .max_w_64() // 最大宽度
+            .w(self.app.info_panel_width.unwrap_or_else(|| px(225.0)))
+            .flex_shrink_0()
             .p_2()     // 减少内边距
-            .gap_2()   // 减少元素间距
+            .gap_2()   // 信息块之间保留呼吸
             .border_r_1()
             .border_color(theme.border)
             .bg(theme.secondary)
@@ -1545,6 +2227,24 @@ impl<'a> ConnectionTab<'a> {
                                     .name()
                                     .map(|name| name.to_string())
                                     .unwrap_or_else(|| self.tab_state.address()),
+                            ),
+                    )
+                    // 折叠信息栏（折叠后仍保留 28px 竖条）
+                    .child(
+                        div()
+                            .id("info-panel-collapse")
+                            .p_1()
+                            .rounded_md()
+                            .cursor_pointer()
+                            .flex_shrink_0()
+                            .text_color(theme.muted_foreground)
+                            .hover(|style| style.bg(theme.border))
+                            .child(Icon::new(IconName::ChevronLeft).size(px(14.0)))
+                            .on_mouse_down(
+                                MouseButton::Left,
+                                cx.listener(|app, _event, _window, cx| {
+                                    app.toggle_info_panel(cx);
+                                }),
                             ),
                     )
                     // 编辑连接（与右键菜单同一入口）
@@ -1610,48 +2310,85 @@ impl<'a> ConnectionTab<'a> {
                 div()
                     .flex()
                     .flex_col()
-                    .gap_2()
+                    .gap_1()
                     .child(
+                        // 协议与状态合并一行: 徽标表达协议, 右侧直接给连接状态
                         div()
                             .flex()
                             .items_center()
-                            .gap_2()
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .child(t!("connection_tab.protocol_label").to_string()),
-                            )
+                            .gap_1()
+                            .child(protocol_badge(
+                                self.tab_state.connection_config.protocol(),
+                                dark,
+                                px(16.0),
+                                theme.mono_font_family.clone(),
+                            ))
                             .child(
                                 div()
                                     .text_xs()
                                     .font_medium()
-                                    .child(self.tab_state.protocol().to_string()),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap_2()
-                            .child(
-                                div()
-                                    .text_xs()
                                     .text_color(theme.muted_foreground)
-                                    .child(t!("connection_tab.address_label").to_string()),
-                            )
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .font_medium()
-                                    .text_color(theme.foreground)
                                     .flex_1()
                                     .min_w_0()
-                                    .overflow_hidden()
-                                    .text_ellipsis()
-                                    .whitespace_nowrap()
-                                    .child(self.tab_state.address()),
+                                    .child(self.tab_state.protocol().to_string()),
+                            )
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .gap_1()
+                                    .flex_shrink_0()
+                                    .child(
+                                        div().w(px(6.0)).h(px(6.0)).rounded_full().bg(
+                                            if self.tab_state.is_connected {
+                                                theme.success
+                                            } else {
+                                                gpui_kit::rgb(0x9ca3af).into()
+                                            },
+                                        ),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_xs()
+                                            .font_medium()
+                                            .when(self.tab_state.is_connected, |d| {
+                                                d.text_color(theme.success)
+                                            })
+                                            .when(!self.tab_state.is_connected, |d| {
+                                                // TODO: 等待主题增加 disabled.foreground 键后迁移
+                                                d.text_color(gpui_kit::rgb(0x9ca3af))
+                                            })
+                                            .child(format!("{}", self.tab_state.connection_status)),
+                                    ),
                             ),
                     )
+                    // 无自定义名称时标题就是地址, 这里不再重复占一行
+                    .when(self.tab_state.connection_config.name().is_some(), |this| {
+                        this.child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap_2()
+                                .child(
+                                    div()
+                                        .text_xs()
+                                        .text_color(theme.muted_foreground)
+                                        .child(t!("connection_tab.address_label").to_string()),
+                                )
+                                .child(
+                                    div()
+                                        .text_xs()
+                                        .font_medium()
+                                        .text_color(theme.foreground)
+                                        .flex_1()
+                                        .min_w_0()
+                                        .overflow_hidden()
+                                        .text_ellipsis()
+                                        .whitespace_nowrap()
+                                        .child(self.tab_state.address()),
+                                ),
+                        )
+                    })
                     // 实际生效的本地端点(仅客户端; 服务端监听地址本身就是本地地址, 不重复显示)。
                     // MQTT 不渲染: Connected 事件上报的是 broker 端点(非本地地址), 且该地址
                     // 已由上方「地址:」行展示, 显示为「本地地址」会误导。
@@ -1719,32 +2456,7 @@ impl<'a> ConnectionTab<'a> {
                                 ),
                         )
                     })
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap_2()
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .text_color(theme.muted_foreground)
-                                    .child(t!("connection_tab.status_label").to_string()),
-                            )
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .font_medium()
-                                    .min_w_0()
-                                    .when(self.tab_state.is_connected, |div| {
-                                        div.text_color(theme.success)
-                                    })
-                                    .when(!self.tab_state.is_connected, |div| {
-                                        // TODO: 等待主题增加 disabled.foreground 键后迁移
-                                        div.text_color(gpui_kit::rgb(0x9ca3af))
-                                    })
-                                    .child(format!("{}", self.tab_state.connection_status)),
-                            ),
-                    )
+                    // 状态已并入上方协议行, 不再单独占一行
                     // 只在TCP协议下显示解码器信息
                     .when(self.tab_state.connection_config.protocol() == ConnectionType::Tcp, |div_builder| {
                         div_builder.child(
@@ -1808,167 +2520,135 @@ impl<'a> ConnectionTab<'a> {
                         )
                     }),
             )
-            // 统计信息区域 - 在极窄窗口下会自动换行并调整样式
+            // 统计: 发送 / 接收 / 总计, 用文字标签而不是箭头符号
             .child(
                 div()
                     .flex()
                     .flex_wrap()
                     .items_center()
-                    .gap_2() // 减少间距
-                    .p_1()   // 增加内边距以提高可读性
+                    .gap_3()
+                    // flex_shrink_0: 数字再长也按内容宽度排, 放不下就整项换行, 不被压扁
                     .child(
                         div()
-                            .flex()
-                            .items_center()
-                            .gap_1() // 减少间距
-                            .child(
-                                div()
-                                    .w_2()
-                                    .h_2()
-                                    .rounded_full()
-                                    .bg(theme.primary),
-                            )
-                            .child(
-                                div()
-                                    .text_xs() // 使用gpui支持的最小字体
-                                    .text_color(theme.muted_foreground)
-                                    .child(t!("connection_tab.sent_stat", count = self.tab_state.message_list.total_sent).to_string()),
-                            ),
+                            .flex_shrink_0()
+                            .text_xs()
+                            .text_color(theme.muted_foreground)
+                            .child(t!("connection_tab.sent_stat", count = self.tab_state.message_list.total_sent).to_string()),
                     )
                     .child(
                         div()
-                            .flex()
-                            .items_center()
-                            .gap_1() // 减少间距
-                            .child(
-                                div()
-                                    .w_2()
-                                    .h_2()
-                                    .rounded_full()
-                                    .bg(theme.green),
-                            )
-                            .child(
-                                div()
-                                    .text_xs() // 使用gpui支持的最小字体
-                                    .text_color(theme.muted_foreground)
-                                    .child(t!("connection_tab.received_stat", count = self.tab_state.message_list.total_received).to_string()),
-                            ),
+                            .flex_shrink_0()
+                            .text_xs()
+                            .text_color(theme.muted_foreground)
+                            .child(t!("connection_tab.received_stat", count = self.tab_state.message_list.total_received).to_string()),
                     )
+                    .child(
+                        div()
+                            .flex_shrink_0()
+                            .text_xs()
+                            .text_color(theme.muted_foreground)
+                            .child(t!("connection_tab.total_stat", count = self.tab_state.message_list.total_messages()).to_string()),
+                    )
+            )
+            // 日志记录: 开关一行, 文件名单独一行并缩进对齐
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap_1()
                     .child(
                         div()
                             .flex()
                             .items_center()
-                            .gap_1() // 减少间距
+                            .gap_1p5()
                             .child(
                                 div()
-                                    .w_2()
-                                    .h_2()
-                                    .rounded_full()
-                                    .bg(gpui_kit::rgb(0x9ca3af)),
+                                    .flex_shrink_0()
+                                    .w(px(14.0))
+                                    .h(px(14.0))
+                                    .border_1()
+                                    .border_color(theme.border)
+                                    .rounded(px(3.))
+                                    .cursor_pointer()
+                                    .when(self.tab_state.log_enabled, |this| {
+                                        this.bg(theme.primary)
+                                            .flex()
+                                            .items_center()
+                                            .justify_center()
+                                            .child(
+                                                div()
+                                                    .text_xs()
+                                                    .text_color(theme.primary_foreground)
+                                                    .font_bold()
+                                                    .child("✓"),
+                                            )
+                                    })
+                                    .on_mouse_down(MouseButton::Left, cx.listener({
+                                        let tab_id_log = tab_id.clone();
+                                        move |app, _event, _window, cx| {
+                                            app.toggle_log(tab_id_log.clone(), cx);
+                                        }
+                                    })),
                             )
                             .child(
                                 div()
+                                    .flex_shrink_0()
                                     .text_xs()
                                     .text_color(theme.muted_foreground)
-                                    .child(t!("connection_tab.total_stat", count = self.tab_state.message_list.total_messages()).to_string()),
-                            ),
-                    )
-                    // 日志记录开关
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap_1()
-                            .mt_2()
+                                    .child(t!("connection_tab.log_record").to_string()),
+                            )
+                            // 修改路径按钮(与开关同一行)
                             .child(
                                 div()
-                                    .flex()
-                                    .items_center()
-                                    .gap_2()
-                                    .child(
-                                        div()
-                                            .w_4()
-                                            .h_4()
-                                            .border_1()
-                                            .border_color(theme.border)
-                                            .rounded(px(4.))
-                                            .cursor_pointer()
-                                            .when(self.tab_state.log_enabled, |this| {
-                                                this.bg(theme.primary)
-                                                    .flex()
-                                                    .items_center()
-                                                    .justify_center()
-                                                    .child(
-                                                        div()
-                                                            .text_xs()
-                                                            .text_color(theme.primary_foreground)
-                                                            .font_bold()
-                                                            .child("✓"),
-                                                    )
-                                            })
-                                            .on_mouse_down(MouseButton::Left, cx.listener({
-                                                let tab_id_log = tab_id.clone();
-                                                move |app, _event, _window, cx| {
-                                                    app.toggle_log(tab_id_log.clone(), cx);
-                                                }
-                                            })),
-                                    )
-                                    .child(
-                                        div()
-                                            .text_xs()
-                                            .text_color(theme.muted_foreground)
-                                            .child(t!("connection_tab.log_record").to_string()),
-                                    )
-                                    // 修改路径按钮
-                                    .child(
-                                        div()
-                                            .cursor_pointer()
-                                            .text_color(gpui_kit::rgb(0x9ca3af))
-                                            .hover(|style| style.text_color(theme.muted_foreground))
-                                            .child(Icon::new(CustomIconName::Pencil).size(px(12.0)))
-                                            .on_mouse_down(MouseButton::Left, cx.listener({
-                                                let tab_id_path = tab_id.clone();
-                                                move |app, _event, _window, cx| {
-                                                    app.change_log_path(tab_id_path.clone(), cx);
-                                                }
-                                            })),
-                                    ),
-                            )
-                            // 日志文件路径：可点击打开目录
-                            .when(self.tab_state.log_file_path.is_some(), |this| {
-                                let display_name = self.tab_state.log_file_path.as_ref().map(|path| {
-                                    std::path::Path::new(path)
-                                        .file_name()
-                                        .and_then(|n| n.to_str())
-                                        .unwrap_or(path)
-                                        .to_string()
-                                }).unwrap_or_default();
-                                this.child(
-                                    div()
-                                        .cursor_pointer()
-                                        .text_xs()
-                                        .text_color(theme.primary)
-                                        .hover(|style| style.text_color(theme.primary_hover))
-                                        .max_w(px(150.0))
-                                        .overflow_x_hidden()
-                                        .whitespace_nowrap()
-                                        .child(display_name)
-                                        .on_mouse_down(MouseButton::Left, cx.listener({
-                                            let tab_id_dir = tab_id.clone();
-                                            move |app, _event, _window, _cx| {
-                                                app.open_log_directory(tab_id_dir.clone());
-                                            }
-                                        })),
-                                )
-                            }),
+                                    .flex_shrink_0()
+                                    .cursor_pointer()
+                                    .text_color(gpui_kit::rgb(0x9ca3af))
+                                    .hover(|style| style.text_color(theme.muted_foreground))
+                                    .child(Icon::new(CustomIconName::Pencil).size(px(12.0)))
+                                    .on_mouse_down(MouseButton::Left, cx.listener({
+                                        let tab_id_path = tab_id.clone();
+                                        move |app, _event, _window, cx| {
+                                            app.change_log_path(tab_id_path.clone(), cx);
+                                        }
+                                    })),
+                            ),
                     )
+                    // 日志文件路径：单独一行, 左侧缩进与开关文案对齐, 可点击打开目录
+                    .when(self.tab_state.log_file_path.is_some(), |this| {
+                        let display_name = self.tab_state.log_file_path.as_ref().map(|path| {
+                            std::path::Path::new(path)
+                                .file_name()
+                                .and_then(|n| n.to_str())
+                                .unwrap_or(path)
+                                .to_string()
+                        }).unwrap_or_default();
+                        this.child(
+                            div()
+                                .pl(px(20.0))
+                                .min_w_0()
+                                .cursor_pointer()
+                                .text_xs()
+                                .text_color(theme.primary)
+                                .hover(|style| style.text_color(theme.primary_hover))
+                                .overflow_hidden()
+                                .text_ellipsis()
+                                .whitespace_nowrap()
+                                .child(display_name)
+                                .on_mouse_down(MouseButton::Left, cx.listener({
+                                    let tab_id_dir = tab_id.clone();
+                                    move |app, _event, _window, _cx| {
+                                        app.open_log_directory(tab_id_dir.clone());
+                                    }
+                                })),
+                        )
+                    }),
+            )
+                    // 消息模式: 一行两段控, 与统计/日志保持同一密度
                     .child(
                         div()
                             .flex()
                             .items_center()
-                            .gap_2()
-                            .mt_2()
-                            .flex()
+                            .gap_1p5()
                             .flex_wrap() // 允许自动换行
                             .child(
                                 div()
@@ -1982,8 +2662,8 @@ impl<'a> ConnectionTab<'a> {
                                     .gap_1()
                                     .child(
                                         div()
-                                            .px_2()
-                                            .py_1()
+                                            .px_1p5()
+                                            .py_0p5()
                                             .when(self.tab_state.message_input_mode == "text", |div| {
                                                 div.bg(theme.primary)
                                                     .text_color(theme.primary_foreground)
@@ -2021,8 +2701,8 @@ impl<'a> ConnectionTab<'a> {
                                     )
                                     .child(
                                         div()
-                                            .px_2()
-                                            .py_1()
+                                            .px_1p5()
+                                            .py_0p5()
                                             .when(self.tab_state.message_input_mode == "hex", |div| {
                                                 div.bg(theme.primary)
                                                     .text_color(theme.primary_foreground)
@@ -2071,24 +2751,12 @@ impl<'a> ConnectionTab<'a> {
                                             })),
                                     ),
                             ),
-                    ),
-            )
-            // 回复规则入口: 客户端与服务端都显示(F-04)。
-            .child(self.render_reply_rules_section(window, cx))
-            // MQTT 订阅/主题块（仅 MQTT 客户端；规划 §8.3.1）: 置于「自动回复」之下
-            .when(is_client && is_mqtt, |this| {
-                this.child(self.render_mqtt_side_panel(&theme, cx))
-            })
-            // 服务端专属: 客户端连接列表
-            .when(!is_client, |this| {
-                this.child(self.render_client_connections(window, cx))
-            })
-            // 连接相关错误信息显示
+                    )
+            // 错误与提示紧贴信息区顶部: 放在面板底部时, 窗口高度不足会被截掉看不见
             .when(self.tab_state.error_message.is_some(), |this| {
                 let error_msg = self.tab_state.error_message.as_deref().unwrap_or("");
                 this.child(
                     div()
-                        .mt_3()
                         .text_xs()
                         .font_medium()
                         .text_color(theme.danger)
@@ -2096,7 +2764,7 @@ impl<'a> ConnectionTab<'a> {
                 )
             })
             // 非错误提示（重连后已重新发起订阅等）: 成功色 + 到期自动消失，
-            // 不能复用上面的红色错误行，否则会常驻面板底部被误认为故障。
+            // 不能复用上面的红色错误行，否则会常驻面板被误认为故障。
             .when(self.tab_state.status_hint.is_some(), |this| {
                 let hint = self
                     .tab_state
@@ -2106,12 +2774,21 @@ impl<'a> ConnectionTab<'a> {
                     .unwrap_or_default();
                 this.child(
                     div()
-                        .mt_3()
                         .text_xs()
                         .font_medium()
                         .text_color(theme.success)
                         .child(hint),
                 )
+            })
+            // 回复规则入口: 客户端与服务端都显示(F-04)。
+            .child(self.render_reply_rules_section(window, cx))
+            // MQTT 订阅/主题块（仅 MQTT 客户端；规划 §8.3.1）: 置于「自动回复」之下
+            .when(is_client && is_mqtt, |this| {
+                this.child(self.render_mqtt_side_panel(&theme, cx))
+            })
+            // 服务端专属: 客户端连接列表
+            .when(!is_client, |this| {
+                this.child(self.render_client_connections(window, cx))
             })
     }
 

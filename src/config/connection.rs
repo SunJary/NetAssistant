@@ -655,12 +655,21 @@ impl ConnectionConfig {
     }
 
     /// 连接展示串：有名称 → `name @ host:port [TYPE]`，无名称 → `host:port [TYPE]`
-    pub fn display_label(&self) -> String {
+    /// 地址部分（host:port，不含名称与协议）
+    ///
+    /// UI 需要把「名称 / 地址 / 协议」分开排版（徽标 + 文本），
+    /// 因此单独暴露，避免上游再去切 [`Self::display_label`] 的字符串。
+    pub fn address(&self) -> String {
         let (host, port) = match self {
             ConnectionConfig::Client(config) => (&config.server_address, config.server_port),
             ConnectionConfig::Server(config) => (&config.listen_address, config.listen_port),
         };
-        let address = format!("{}:{} [{}]", host, port, self.protocol());
+        format!("{}:{}", host, port)
+    }
+
+    /// 完整展示名（名称 @ 地址 [类型]），供 tooltip / 导出等纯文本场景使用
+    pub fn display_label(&self) -> String {
+        let address = format!("{} [{}]", self.address(), self.protocol());
         match self.name() {
             Some(name) => format!("{} @ {}", name, address),
             None => address,

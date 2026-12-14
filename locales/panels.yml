@@ -29,6 +29,38 @@ qos_semantics:
     es: "Exactamente una vez"
 
 connection_panel:
+  title:
+    zh-CN: 连接
+    en: Connections
+    ja: "接続"
+    de: "Verbindungen"
+    ru: "Подключения"
+    pt-BR: "Conexões"
+    es: "Conexiones"
+  search_placeholder:
+    zh-CN: 搜索名称 / 地址 / 端口
+    en: Search name / address / port
+    ja: "名前 / アドレス / ポートを検索"
+    de: "Name / Adresse / Port suchen"
+    ru: "Поиск по имени / адресу / порту"
+    pt-BR: "Pesquisar nome / endereço / porta"
+    es: "Buscar nombre / dirección / puerto"
+  filter_all:
+    zh-CN: 全部
+    en: All
+    ja: "すべて"
+    de: "Alle"
+    ru: "Все"
+    pt-BR: "Tudo"
+    es: "Todo"
+  no_match:
+    zh-CN: 无匹配连接
+    en: No matching connections
+    ja: "一致する接続がありません"
+    de: "Keine passenden Verbindungen"
+    ru: "Нет подходящих подключений"
+    pt-BR: "Nenhuma conexão correspondente"
+    es: "Sin conexiones coincidentes"
   client:
     zh-CN: 客户端连接
     en: Client Connections
@@ -1737,6 +1769,22 @@ connection_tab:
     ru: "Изменить"
     pt-BR: "Editar"
     es: "Editar"
+  expand_info_panel:
+    zh-CN: "展开连接信息"
+    en: "Expand connection info"
+    ja: "接続情報を展開"
+    de: "Verbindungsinfos ausklappen"
+    ru: "Развернуть информацию о соединении"
+    pt-BR: "Expandir informações da conexão"
+    es: "Expandir información de la conexión"
+  edit_connection:
+    zh-CN: "编辑连接"
+    en: "Edit connection"
+    ja: "接続を編集"
+    de: "Verbindung bearbeiten"
+    ru: "Изменить подключение"
+    pt-BR: "Editar conexão"
+    es: "Editar conexión"
   sent_stat:
     zh-CN: "发送: %{count}"
     en: "Sent: %{count}"
@@ -1801,6 +1849,30 @@ connection_tab:
     ru: "Автоответ"
     pt-BR: "Resposta automática"
     es: "Respuesta automática"
+  client_list:
+    zh-CN: "客户端列表"
+    en: "Client list"
+    ja: "クライアント一覧"
+    de: "Client-Liste"
+    ru: "Список клиентов"
+    pt-BR: "Lista de clientes"
+    es: "Lista de clientes"
+  reconnect:
+    zh-CN: "重新连接"
+    en: "Reconnect"
+    ja: "再接続"
+    de: "Neu verbinden"
+    ru: "Переподключиться"
+    pt-BR: "Reconectar"
+    es: "Reconectar"
+  subscriptions:
+    zh-CN: "订阅列表"
+    en: "Subscriptions"
+    ja: "購読一覧"
+    de: "Abonnements"
+    ru: "Подписки"
+    pt-BR: "Assinaturas"
+    es: "Suscripciones"
   client_connections:
     zh-CN: 客户端连接
     en: Client Connections
