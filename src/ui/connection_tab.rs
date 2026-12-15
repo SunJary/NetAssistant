@@ -113,6 +113,30 @@ pub const ROW_ANIM_FLOOD_THRESHOLD: usize = 20;
 /// 不能像 `error_message` 那样常驻红色，否则会一直留在面板底部被误认为故障。
 pub const STATUS_HINT_TTL: Duration = Duration::from_secs(5);
 
+/// 折叠竖条图标点击后气泡的停留时长。
+///
+/// 比 [`STATUS_HINT_TTL`] 短：气泡只确认"刚刚那一下做了什么"，不需要读长文；
+/// 停留过久会挡住消息区。
+pub const RAIL_HINT_TTL: Duration = Duration::from_millis(1600);
+
+/// 折叠竖条图标点击后的即时反馈气泡。
+///
+/// 竖条只有 28px，图标变亮不足以说明"发生了什么"（用户可能只是滑过），
+/// 这里在图标右侧弹一小段文字，说明动作方向与结果。
+#[derive(Clone)]
+pub struct RailHint {
+    /// 被点击图标的窗口坐标（`on_prepaint` 捕获），气泡贴其右侧
+    pub anchor: Bounds<Pixels>,
+    /// 主文案（已开启日志记录）
+    pub text: String,
+    /// 副行说明；空串表示不渲染副行
+    pub detail: String,
+    /// true = 开启动作（成功色勾），false = 关闭动作（中性色）
+    pub positive: bool,
+    /// 出现时刻，用于"连点只保留最新一条"的到期校验
+    pub shown_at: Instant,
+}
+
 /// 一条 MQTT 订阅的运行期状态（乐观维护 + 逐 topic 确认）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct MqttSubscriptionState {
@@ -485,11 +509,23 @@ pub struct ConnectionTabState {
     pub error_queue: Vec<ErrorEntry>,
     /// 错误详情是否展开（横条点击切换；不自动收起，因为错误是阻塞性问题）
     pub error_popover_open: bool,
+    /// 本次连接建立的时刻（界面显示"已连接 Ns"，不需要定时刷新）
+    pub connected_at: Option<Instant>,
+    /// 断线后重新连上的次数（首次成功不计）
+    pub reconnect_count: u32,
+    /// 是否曾经成功连接过（用于区分首连与重连）
+    pub has_connected_once: bool,
     /// 非错误提示（文案 + 出现时刻）：成功色展示，超过 [`STATUS_HINT_TTL`] 自动清除。
     ///
     /// 与 `error_message` 分离：正常状态变化（如重连后已重新发起订阅）不应按错误
     /// 红色常驻渲染，避免面板底部一直挂着一条看似故障的红字。
     pub status_hint: Option<(String, Instant)>,
+    /// 折叠竖条「日志」图标的窗口坐标（on_prepaint 更新，供点击反馈气泡锚定）
+    pub rail_log_bounds: Option<Bounds<Pixels>>,
+    /// 折叠竖条「自动回复」图标的窗口坐标
+    pub rail_reply_bounds: Option<Bounds<Pixels>>,
+    /// 竖条图标点击后的反馈气泡；超过 [`RAIL_HINT_TTL`] 由异步任务清除
+    pub rail_hint: Option<RailHint>,
     /// 实际生效的本地端点(IP:端口, 连接成功后由 Connected 事件上报; UDP 自动分配端口也可见)
     pub local_endpoint: Option<String>,
     pub auto_scroll_enabled: bool,
@@ -679,7 +715,13 @@ impl ConnectionTabState {
             error_message: None,
             error_queue: Vec::new(),
             error_popover_open: false,
+            connected_at: None,
+            reconnect_count: 0,
+            has_connected_once: false,
             status_hint: None,
+            rail_log_bounds: None,
+            rail_reply_bounds: None,
+            rail_hint: None,
             local_endpoint: None,
             auto_scroll_enabled: true,
             recent_message_ids: VecDeque::new(),
@@ -1172,6 +1214,7 @@ impl<'a> ConnectionTab<'a> {
         let variable_picker = self.render_variable_picker_overlay(&theme, cx);
         let send_task_overlay = self.render_send_task_overlay(&theme, cx);
         let mqtt_history_overlay = self.render_mqtt_history_overlay(&theme, cx);
+        let rail_hint_overlay = self.render_rail_hint_overlay(&theme, window, cx);
 
         div()
             .flex()
@@ -1215,6 +1258,8 @@ impl<'a> ConnectionTab<'a> {
             .children(send_task_overlay)
             // MQTT 发布 topic 历史下拉: 挂在根节点, 锚定发布行下拉按钮
             .children(mqtt_history_overlay)
+            // 折叠竖条开关的点击反馈气泡: 挂在根节点, 锚定竖条图标
+            .children(rail_hint_overlay)
             )
     }
 
@@ -1573,6 +1618,86 @@ impl<'a> ConnectionTab<'a> {
         )
     }
 
+    /// 折叠竖条开关（日志 / 自动回复）点击后的反馈气泡。
+    ///
+    /// 不复用 `.tooltip()`：框架 tooltip 在鼠标按下时会主动 hide，且在指针离开
+    /// 触发区前不再显示（见 gpui-component `tooltip.rs`），正好与"点完给反馈"
+    /// 相反；这里只借用 `Tooltip` 的渲染外观，显示时机由自己控制。
+    fn render_rail_hint_overlay(
+        &self,
+        theme: &Theme,
+        window: &mut Window,
+        cx: &mut Context<NetAssistantApp>,
+    ) -> Option<AnyElement> {
+        // 只有折叠态才有竖条图标；展开后图标不存在，锚点坐标已失效
+        if !self.app.info_panel_collapsed {
+            return None;
+        }
+        let hint = self.tab_state.rail_hint.as_ref()?;
+        // 图标右侧起、向上偏 6px，视觉上近似与 22px 图标垂直居中
+        let position = point(
+            hint.anchor.origin.x + hint.anchor.size.width + px(8.0),
+            hint.anchor.origin.y - px(6.0),
+        );
+        let positive = hint.positive;
+        let text = hint.text.clone();
+        let detail = hint.detail.clone();
+        let tone = if positive { theme.success } else { theme.muted_foreground };
+        let muted = theme.muted_foreground;
+        let foreground = theme.foreground;
+
+        let tip = Tooltip::element(move |_window, _cx| {
+            div()
+                .flex()
+                .flex_col()
+                .gap_1()
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_1()
+                        .child(
+                            div()
+                                .w(px(5.0))
+                                .h(px(5.0))
+                                .flex_shrink_0()
+                                .rounded_full()
+                                .bg(tone),
+                        )
+                        .child(
+                            div()
+                                .text_xs()
+                                .font_medium()
+                                .text_color(foreground)
+                                .whitespace_nowrap()
+                                .child(text.clone()),
+                        ),
+                )
+                .when(!detail.is_empty(), |col| {
+                    col.child(
+                        div()
+                            .text_size(px(10.0))
+                            .text_color(muted)
+                            .whitespace_nowrap()
+                            .child(detail.clone()),
+                    )
+                })
+        })
+        .build(window, cx);
+
+        let popup = anchored()
+            .anchor(Anchor::TopLeft)
+            .position(position)
+            .snap_to_window_with_margin(px(8.0))
+            .child(tip);
+
+        Some(
+            deferred(popup)
+                .with_priority(gpui_kit::base::POPUP_PRIORITY)
+                .into_any_element(),
+        )
+    }
+
     /// 渲染「插入变量」浮层(消息区与自动回复区共用一个, 按 target 选择锚点与插入目标)
     ///
     /// 返回 None 表示当前无浮层(target 未开启, 或按钮尚未 on_prepaint 拿到坐标)。
@@ -1890,8 +2015,29 @@ impl<'a> ConnectionTab<'a> {
                         .pt(px(8.0))
                         // 自动回复总闸：复用展开态开关的完整入口（改配置 + 同步到网络），
                         // 不能只调 storage，否则会出现"开着但不回复"
-                        .child(
+                        .child({
+                            // tooltip 带上当前状态与动作方向：hover 时就能知道"点下去会怎样"
+                            let reply_tip = if gate_on {
+                                t!("connection_tab.rail_reply_tooltip_on").to_string()
+                            } else {
+                                t!("connection_tab.rail_reply_tooltip_off").to_string()
+                            };
+                            // on_prepaint 需挂在 Div 上, 必须在 .id()/.tooltip() 之前调用
+                            let prepaint_entity = cx.entity().clone();
+                            let prepaint_tab_id = tab_id.clone();
+                            let prepaint_handler: Box<
+                                dyn Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static,
+                            > = Box::new(move |bounds, _window, cx| {
+                                prepaint_entity.update(cx, |app, _| {
+                                    if let Some(tab) =
+                                        app.connection_tabs.get_mut(&prepaint_tab_id)
+                                    {
+                                        tab.rail_reply_bounds = Some(bounds);
+                                    }
+                                });
+                            });
                             div()
+                                .on_prepaint(prepaint_handler)
                                 .id("info-rail-reply")
                                 .w(px(22.0))
                                 .h(px(22.0))
@@ -1910,9 +2056,8 @@ impl<'a> ConnectionTab<'a> {
                                     d.text_color(gpui_kit::rgb(0x7C8798))
                                 })
                                 .hover(|s| s.bg(theme.secondary_hover))
-                                .tooltip(|window, cx| {
-                                    Tooltip::new(t!("connection_tab.auto_reply").to_string())
-                                        .build(window, cx)
+                                .tooltip(move |window, cx| {
+                                    Tooltip::new(reply_tip.clone()).build(window, cx)
                                 })
                                 .child(Icon::new(CustomIconName::Repeat).size(px(14.0)))
                                 .on_mouse_down(MouseButton::Left, cx.listener({
@@ -1922,13 +2067,62 @@ impl<'a> ConnectionTab<'a> {
                                             .set_reply_connection_enabled(&tab_id_gate, !gate_on);
                                         app.sync_reply_rules_to_network(cx);
                                         cx.notify();
+                                        // 竖条只亮一下说明不了"发生了什么"，补一条位置反馈
+                                        let anchor = app
+                                            .connection_tabs
+                                            .get(&tab_id_gate)
+                                            .and_then(|t| t.rail_reply_bounds);
+                                        if let Some(anchor) = anchor {
+                                            let (text, detail) = if gate_on {
+                                                (
+                                                    t!("connection_tab.reply_off_hint")
+                                                        .to_string(),
+                                                    t!("connection_tab.reply_off_detail")
+                                                        .to_string(),
+                                                )
+                                            } else {
+                                                (
+                                                    t!("connection_tab.reply_on_hint").to_string(),
+                                                    t!("connection_tab.reply_on_detail")
+                                                        .to_string(),
+                                                )
+                                            };
+                                            app.show_rail_hint(
+                                                tab_id_gate.clone(),
+                                                anchor,
+                                                text,
+                                                detail,
+                                                !gate_on,
+                                                cx,
+                                            );
+                                        }
                                     }
-                                })),
-                        )
+                                }))
+                        })
                         // 日志记录：使用频率低于自动回复，排在第二；
                         // 价值主要在于"是否正在落盘"这个状态本身可见
-                        .child(
+                        .child({
+                            let log_on = self.tab_state.log_enabled;
+                            let log_tip = if log_on {
+                                t!("connection_tab.rail_log_tooltip_on").to_string()
+                            } else {
+                                t!("connection_tab.rail_log_tooltip_off").to_string()
+                            };
+                            let prepaint_entity = cx.entity().clone();
+                            let prepaint_tab_id = tab_id.clone();
+                            let prepaint_handler: Box<
+                                dyn Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static,
+                            > = Box::new(move |bounds, _window, cx| {
+                                prepaint_entity.update(cx, |app, _| {
+                                    if let Some(tab) =
+                                        app.connection_tabs.get_mut(&prepaint_tab_id)
+                                    {
+                                        tab.rail_log_bounds = Some(bounds);
+                                    }
+                                });
+                            });
                             div()
+                                .on_prepaint(prepaint_handler)
                                 .id("info-rail-log")
                                 .w(px(22.0))
                                 .h(px(22.0))
@@ -1937,28 +2131,56 @@ impl<'a> ConnectionTab<'a> {
                                 .justify_center()
                                 .rounded(px(4.0))
                                 .cursor_pointer()
-                                .when(self.tab_state.log_enabled, |d| {
+                                .when(log_on, |d| {
                                     d.bg(theme.background)
                                         .border_1()
                                         .border_color(theme.border)
                                         .text_color(theme.primary)
                                 })
-                                .when(!self.tab_state.log_enabled, |d| {
+                                .when(!log_on, |d| {
                                     d.text_color(gpui_kit::rgb(0x7C8798))
                                 })
                                 .hover(|s| s.bg(theme.secondary_hover))
-                                .tooltip(|window, cx| {
-                                    Tooltip::new(t!("connection_tab.log_record").to_string())
-                                        .build(window, cx)
+                                .tooltip(move |window, cx| {
+                                    Tooltip::new(log_tip.clone()).build(window, cx)
                                 })
                                 .child(Icon::new(CustomIconName::File).size(px(14.0)))
                                 .on_mouse_down(MouseButton::Left, cx.listener({
                                     let tab_id_log = tab_id.clone();
                                     move |app, _event, _window, cx| {
                                         app.toggle_log(tab_id_log.clone(), cx);
+                                        // 开启是异步落盘，气泡按"点击前的意图"提示，避免读到
+                                        // 尚未落定的 log_enabled 而显示成相反的结果
+                                        let anchor = app
+                                            .connection_tabs
+                                            .get(&tab_id_log)
+                                            .and_then(|t| t.rail_log_bounds);
+                                        if let Some(anchor) = anchor {
+                                            let (text, detail) = if log_on {
+                                                (
+                                                    t!("connection_tab.log_off_hint").to_string(),
+                                                    t!("connection_tab.log_off_detail")
+                                                        .to_string(),
+                                                )
+                                            } else {
+                                                (
+                                                    t!("connection_tab.log_on_hint").to_string(),
+                                                    t!("connection_tab.log_on_detail")
+                                                        .to_string(),
+                                                )
+                                            };
+                                            app.show_rail_hint(
+                                                tab_id_log.clone(),
+                                                anchor,
+                                                text,
+                                                detail,
+                                                !log_on,
+                                                cx,
+                                            );
+                                        }
                                     }
-                                })),
-                        )
+                                }))
+                        })
                         // 服务端：客户端列表入口，角标 = 当前条目数（0 时不显示角标）
                         .when(!is_client, |panel| {
                             panel.child(
@@ -2207,7 +2429,6 @@ impl<'a> ConnectionTab<'a> {
             .child(
                 div()
                     .flex()
-                    .flex_wrap()
                     .items_center()
                     .gap_2()
                     .child(
@@ -2264,47 +2485,6 @@ impl<'a> ConnectionTab<'a> {
                                 }
                             })),
                     )
-                    .child(
-                        div()
-                            .px_3()
-                            .py_1()
-                            .rounded_md()
-                            .cursor_pointer()
-                            .flex_shrink_0()
-                            .when(is_connected, |div| {
-                                div.bg(theme.danger)
-                                    .hover(|style| style.bg(theme.danger_hover))
-                            })
-                            .when(!is_connected, |div| {
-                                div.bg(theme.success)
-                                    .hover(|style| style.bg(theme.success_hover))
-                            })
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .font_semibold()
-                                    .text_color(if is_connected { theme.danger_foreground } else { theme.success_foreground })
-                                    .child(if is_connected {
-                                        if is_client {
-                                            t!("connection_tab.disconnect").to_string()
-                                        } else {
-                                            t!("connection_tab.stop").to_string()
-                                        }
-                                    } else {
-                                        if is_client {
-                                            t!("connection_tab.connect").to_string()
-                                        } else {
-                                            t!("connection_tab.start").to_string()
-                                        }
-                                    }),
-                            )
-                            .on_mouse_down(MouseButton::Left, cx.listener({
-                                let tab_id_clone = tab_id.clone();
-                                move |app: &mut NetAssistantApp, _event: &MouseDownEvent, _window: &mut Window, cx: &mut Context<NetAssistantApp>| {
-                                    app.toggle_connection(tab_id_clone.clone(), cx);
-                                }
-                            }))
-                    )
             )
             .child(
                 div()
@@ -2312,24 +2492,29 @@ impl<'a> ConnectionTab<'a> {
                     .flex_col()
                     .gap_1()
                     .child(
-                        // 协议与状态合并一行: 徽标表达协议, 右侧直接给连接状态
+                        // 状态工具条: 协议徽标 / 状态点+文字+时长 / 右端主操作
+                        // 用浅底与上方标题行分层, 后续加重连次数也不会挤
                         div()
                             .flex()
                             .items_center()
                             .gap_1()
+                            .px_1()
+                            .py_1()
+                            .rounded(px(5.0))
+                            .bg(theme.background)
                             .child(protocol_badge(
                                 self.tab_state.connection_config.protocol(),
                                 dark,
                                 px(16.0),
                                 theme.mono_font_family.clone(),
                             ))
+                            // 协议名: 徽标只给字母, 这里补全称(U 这类字母不够直观)
                             .child(
                                 div()
-                                    .text_xs()
+                                    .text_size(px(9.0))
                                     .font_medium()
+                                    .flex_shrink_0()
                                     .text_color(theme.muted_foreground)
-                                    .flex_1()
-                                    .min_w_0()
                                     .child(self.tab_state.protocol().to_string()),
                             )
                             .child(
@@ -2337,9 +2522,12 @@ impl<'a> ConnectionTab<'a> {
                                     .flex()
                                     .items_center()
                                     .gap_1()
-                                    .flex_shrink_0()
+                                    .flex_1()
+                                    .min_w_0()
+                                    // 面板可拖到 160px: 放不下时在这里裁掉, 不允许压到右侧按钮
+                                    .overflow_hidden()
                                     .child(
-                                        div().w(px(6.0)).h(px(6.0)).rounded_full().bg(
+                                        div().w(px(6.0)).h(px(6.0)).flex_shrink_0().rounded_full().bg(
                                             if self.tab_state.is_connected {
                                                 theme.success
                                             } else {
@@ -2351,6 +2539,7 @@ impl<'a> ConnectionTab<'a> {
                                         div()
                                             .text_xs()
                                             .font_medium()
+                                            .whitespace_nowrap()
                                             .when(self.tab_state.is_connected, |d| {
                                                 d.text_color(theme.success)
                                             })
@@ -2359,7 +2548,83 @@ impl<'a> ConnectionTab<'a> {
                                                 d.text_color(gpui_kit::rgb(0x9ca3af))
                                             })
                                             .child(format!("{}", self.tab_state.connection_status)),
-                                    ),
+                                    )
+                                    .when(self.tab_state.is_connected, |row| {
+                                        row.child(
+                                            div()
+                                                .text_size(px(10.0))
+                                                .text_color(theme.muted_foreground)
+                                                .whitespace_nowrap()
+                                                .child(match self.tab_state.connected_at {
+                                                    Some(at) => {
+                                                        let secs = at.elapsed().as_secs();
+                                                        if secs < 60 {
+                                                            format!("{}s", secs)
+                                                        } else if secs < 3600 {
+                                                            format!("{}m{:02}s", secs / 60, secs % 60)
+                                                        } else {
+                                                            format!("{}h{:02}m", secs / 3600, (secs % 3600) / 60)
+                                                        }
+                                                    }
+                                                    None => "—".to_string(),
+                                                }),
+                                        )
+                                    }),
+                            )
+                            // 分隔线: 把「状态」与「操作」切成两段(设计图 B 的三段式)
+                            .child(
+                                div()
+                                    .w(px(1.0))
+                                    .h(px(12.0))
+                                    .flex_shrink_0()
+                                    .bg(theme.border),
+                            )
+                            .child(
+                                div()
+                                    .id("info-main-action")
+                                    .px_2()
+                                    .py_1()
+                                    .rounded(px(4.0))
+                                    .cursor_pointer()
+                                    .flex_shrink_0()
+                                    .when(is_connected, |d| {
+                                        d.bg(theme.danger)
+                                            .hover(|style| style.bg(theme.danger_hover))
+                                    })
+                                    .when(!is_connected, |d| {
+                                        d.bg(theme.success)
+                                            .hover(|style| style.bg(theme.success_hover))
+                                    })
+                                    .child(
+                                        div()
+                                            .text_size(px(10.0))
+                                            .font_semibold()
+                                            .whitespace_nowrap()
+                                            .text_color(if is_connected {
+                                                theme.danger_foreground
+                                            } else {
+                                                theme.success_foreground
+                                            })
+                                            .child(if is_connected {
+                                                if is_client {
+                                                    t!("connection_tab.disconnect").to_string()
+                                                } else {
+                                                    t!("connection_tab.stop").to_string()
+                                                }
+                                            } else {
+                                                if is_client {
+                                                    t!("connection_tab.connect").to_string()
+                                                } else {
+                                                    t!("connection_tab.start").to_string()
+                                                }
+                                            }),
+                                    )
+                                    .on_mouse_down(MouseButton::Left, cx.listener({
+                                        let tab_id_clone = tab_id.clone();
+                                        move |app: &mut NetAssistantApp, _event: &MouseDownEvent, _window: &mut Window, cx: &mut Context<NetAssistantApp>| {
+                                            app.toggle_connection(tab_id_clone.clone(), cx);
+                                        }
+                                    }))
                             ),
                     )
                     // 无自定义名称时标题就是地址, 这里不再重复占一行
@@ -2467,6 +2732,7 @@ impl<'a> ConnectionTab<'a> {
                                 .child(
                                     div()
                                         .text_xs()
+                                        .text_color(theme.muted_foreground)
                                         .child(t!("connection_tab.decoder_label").to_string()),
                                 )
                                 .child(
@@ -2480,14 +2746,12 @@ impl<'a> ConnectionTab<'a> {
                                 // 编辑解码器配置(运行中也可修改, 即时下发到在线连接)
                                 .child(
                                     div()
-                                        .text_xs()
-                                        .px_1()
-                                        .py_0()
-                                        .bg(theme.primary)
-                                        .text_color(theme.primary_foreground)
+                                        .p_1()
                                         .rounded_md()
                                         .cursor_pointer()
-                                        .child(div().text_xs().font_medium().child(t!("connection_tab.edit").to_string()))
+                                        .text_color(theme.muted_foreground)
+                                        .hover(|style| style.bg(theme.border))
+                                        .child(Icon::new(CustomIconName::Pencil).size(px(12.0)))
                                         .on_mouse_down(MouseButton::Left, cx.listener({
                                             let tab_id_clone = tab_id.clone();
                                             move |app: &mut NetAssistantApp, _event: &MouseDownEvent, window: &mut Window, cx: &mut Context<NetAssistantApp>| {
@@ -2530,26 +2794,119 @@ impl<'a> ConnectionTab<'a> {
                     // flex_shrink_0: 数字再长也按内容宽度排, 放不下就整项换行, 不被压扁
                     .child(
                         div()
+                            .flex_1()
                             .flex_shrink_0()
-                            .text_xs()
-                            .text_color(theme.muted_foreground)
-                            .child(t!("connection_tab.sent_stat", count = self.tab_state.message_list.total_sent).to_string()),
+                            .flex()
+                            .flex_col()
+                            .items_center()
+                            .child(
+                                div()
+                                    .text_size(px(15.0))
+                                    .font_family(theme.mono_font_family.clone())
+                                    .font_semibold()
+                                    .text_color(theme.foreground)
+                                    .child(self.tab_state.message_list.total_sent.to_string()),
+                            )
+                            .child(
+                                div()
+                                    .text_size(px(10.0))
+                                    .text_color(theme.muted_foreground)
+                                    .child(t!("connection_tab.sent_label").to_string()),
+                            ),
                     )
                     .child(
                         div()
+                            .flex_1()
                             .flex_shrink_0()
-                            .text_xs()
-                            .text_color(theme.muted_foreground)
-                            .child(t!("connection_tab.received_stat", count = self.tab_state.message_list.total_received).to_string()),
+                            .flex()
+                            .flex_col()
+                            .items_center()
+                            .child(
+                                div()
+                                    .text_size(px(15.0))
+                                    .font_family(theme.mono_font_family.clone())
+                                    .font_semibold()
+                                    .text_color(theme.foreground)
+                                    .child(self.tab_state.message_list.total_received.to_string()),
+                            )
+                            .child(
+                                div()
+                                    .text_size(px(10.0))
+                                    .text_color(theme.muted_foreground)
+                                    .child(t!("connection_tab.received_label").to_string()),
+                            ),
                     )
                     .child(
                         div()
+                            .flex_1()
                             .flex_shrink_0()
-                            .text_xs()
-                            .text_color(theme.muted_foreground)
-                            .child(t!("connection_tab.total_stat", count = self.tab_state.message_list.total_messages()).to_string()),
+                            .flex()
+                            .flex_col()
+                            .items_center()
+                            .child(
+                                div()
+                                    .text_size(px(15.0))
+                                    .font_family(theme.mono_font_family.clone())
+                                    .font_semibold()
+                                    .text_color(theme.foreground)
+                                    .child(self.tab_state.message_list.total_messages().to_string()),
+                            )
+                            .child(
+                                div()
+                                    .text_size(px(10.0))
+                                    .text_color(theme.muted_foreground)
+                                    .child(t!("connection_tab.total_label").to_string()),
+                            ),
                     )
             )
+            // 连接时长与重连次数：判断"连上多久断的""是否在反复重连"
+            .when(self.tab_state.is_connected, |this| {
+                this.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            div()
+                                .text_size(px(10.0))
+                                .text_color(theme.muted_foreground)
+                                .child(t!("connection_tab.connected_for").to_string()),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(10.0))
+                                .font_medium()
+                                .text_color(theme.success)
+                                .child(match self.tab_state.connected_at {
+                                    Some(at) => {
+                                        let secs = at.elapsed().as_secs();
+                                        if secs < 60 {
+                                            format!("{}s", secs)
+                                        } else if secs < 3600 {
+                                            format!("{}m{:02}s", secs / 60, secs % 60)
+                                        } else {
+                                            format!("{}h{:02}m", secs / 3600, (secs % 3600) / 60)
+                                        }
+                                    }
+                                    None => "—".to_string(),
+                                }),
+                        )
+                        .when(self.tab_state.reconnect_count > 0, |row| {
+                            row.child(
+                                div()
+                                    .text_size(px(10.0))
+                                    .text_color(theme.muted_foreground)
+                                    .child(
+                                        t!(
+                                            "connection_tab.reconnect_times",
+                                            count = self.tab_state.reconnect_count
+                                        )
+                                        .to_string(),
+                                    ),
+                            )
+                        }),
+                )
+            })
             // 日志记录: 开关一行, 文件名单独一行并缩进对齐
             .child(
                 div()
@@ -2753,16 +3110,6 @@ impl<'a> ConnectionTab<'a> {
                             ),
                     )
             // 错误与提示紧贴信息区顶部: 放在面板底部时, 窗口高度不足会被截掉看不见
-            .when(self.tab_state.error_message.is_some(), |this| {
-                let error_msg = self.tab_state.error_message.as_deref().unwrap_or("");
-                this.child(
-                    div()
-                        .text_xs()
-                        .font_medium()
-                        .text_color(theme.danger)
-                        .child(error_msg.to_string()),
-                )
-            })
             // 非错误提示（重连后已重新发起订阅等）: 成功色 + 到期自动消失，
             // 不能复用上面的红色错误行，否则会常驻面板被误认为故障。
             .when(self.tab_state.status_hint.is_some(), |this| {

@@ -42,8 +42,8 @@ use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::notification::Notification;
 
 use crate::ui::connection_tab::{
-    ConnectionTabState, MqttSubscriptionState, ROW_RECENT_CAP, ROW_RECENT_WINDOW,
-    SEARCH_RECALC_MIN_INTERVAL, STATUS_HINT_TTL, TopicFilter,
+    ConnectionTabState, MqttSubscriptionState, RAIL_HINT_TTL, ROW_RECENT_CAP, ROW_RECENT_WINDOW,
+    RailHint, SEARCH_RECALC_MIN_INTERVAL, STATUS_HINT_TTL, TopicFilter,
 };
 use crate::ui::dialog::{
     DecoderSelectionDialogState, ImportFileDialogState, MqttSubscriptionDialogState,
@@ -5240,6 +5240,48 @@ impl NetAssistantApp {
         }
     }
 
+    /// 折叠竖条开关（日志 / 自动回复）的点击反馈：写入气泡并安排到期清除。
+    ///
+    /// `positive` 只决定气泡前小圆点的颜色（开启=成功色 / 关闭=中性色）：关闭日志
+    /// 并不算故障，用红色会和真正的连接错误混淆。连点时旧任务因 `shown_at` 不匹配
+    /// 而失效，只有最新一条会清除。
+    pub fn show_rail_hint(
+        &mut self,
+        tab_id: String,
+        anchor: Bounds<Pixels>,
+        text: String,
+        detail: String,
+        positive: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let shown_at = Instant::now();
+        let Some(tab_state) = self.connection_tabs.get_mut(&tab_id) else {
+            return;
+        };
+        tab_state.rail_hint = Some(RailHint {
+            anchor,
+            text,
+            detail,
+            positive,
+            shown_at,
+        });
+        cx.notify();
+
+        cx.spawn(async move |this: WeakEntity<Self>, async_cx: &mut AsyncApp| {
+            async_cx.background_executor().timer(RAIL_HINT_TTL).await;
+            let _ = this.update(async_cx, |app, cx| {
+                let Some(tab) = app.connection_tabs.get_mut(&tab_id) else {
+                    return;
+                };
+                if tab.rail_hint.as_ref().is_some_and(|h| h.shown_at == shown_at) {
+                    tab.rail_hint = None;
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
     /// 切换日志记录开关
     pub fn toggle_log(&mut self, tab_id: String, cx: &mut Context<Self>) {
         if let Some(tab_state) = self.connection_tabs.get_mut(&tab_id) {
@@ -6244,6 +6286,12 @@ impl NetAssistantApp {
                 if let Some(tab_state) = self.connection_tabs.get_mut(&tab_id) {
                     tab_state.is_connected = true;
                     tab_state.connection_status = ConnectionStatus::Connected;
+                    // 连接时刻与重连计数：首次成功不计入重连
+                    if tab_state.has_connected_once {
+                        tab_state.reconnect_count = tab_state.reconnect_count.saturating_add(1);
+                    }
+                    tab_state.has_connected_once = true;
+                    tab_state.connected_at = Some(std::time::Instant::now());
                     // 记录实际生效的本地端点(UDP 自动分配的端口只有这里能拿到)
                     tab_state.local_endpoint = Some(local_addr.to_string());
                     tab_state.error_message = None;
@@ -6263,6 +6311,8 @@ impl NetAssistantApp {
             ConnectionEvent::Disconnected(tab_id) => {
                 if let Some(tab_state) = self.connection_tabs.get_mut(&tab_id) {
                     tab_state.is_connected = false;
+                    // 断开后不再显示连接时刻（重连次数保留，用于判断是否反复掉线）
+                    tab_state.connected_at = None;
                     // 终态错误(MQTT 首连失败 / broker 主动断开)已由 Error 给出更准确的状态与原因,
                     // 且不会自动重连; 若被紧随其后的 Disconnected 覆盖成普通"已断开", 二者将无法区分
                     if tab_state.connection_status != ConnectionStatus::Error {
@@ -6319,6 +6369,7 @@ impl NetAssistantApp {
                 if let Some(tab_state) = self.connection_tabs.get_mut(&tab_id) {
                     tab_state.is_connected = false;
                     tab_state.connection_status = ConnectionStatus::Error;
+                    tab_state.connected_at = None;
                     tab_state.record_error(error);
                     tab_state.local_endpoint = None;
                     tab_state.status_hint = None;

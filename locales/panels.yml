@@ -2089,6 +2089,128 @@ connection_tab:
     ru: "Получено"
     pt-BR: "Recebido"
     es: "Recibido"
+  total_label:
+    zh-CN: 总计
+    en: Total
+    ja: "合計"
+    de: "Gesamt"
+    ru: "Всего"
+    pt-BR: "Total"
+    es: "Total"
+  connected_for:
+    zh-CN: 已连接
+    en: Connected
+    ja: "接続中"
+    de: "Verbunden"
+    ru: "Подключено"
+    pt-BR: "Conectado"
+    es: "Conectado"
+  reconnect_times:
+    zh-CN: "重连 %{count} 次"
+    en: "Reconnected %{count}x"
+    ja: "%{count} 回再接続"
+    de: "%{count}x neu verbunden"
+    ru: "Переподключений: %{count}"
+    pt-BR: "Reconectado %{count}x"
+    es: "Reconectado %{count}x"
+  # 折叠竖条开关的 hover 提示（带状态与动作方向）
+  rail_log_tooltip_on:
+    zh-CN: "日志记录 · 已开启，点击关闭"
+    en: "Logging · on, click to turn off"
+    ja: "ログ記録 · 有効、クリックで無効"
+    de: "Protokollierung · aktiv, klicken zum Deaktivieren"
+    ru: "Журналирование · включено, нажмите чтобы выключить"
+    pt-BR: "Registro de log · ativado, clique para desativar"
+    es: "Registro · activado, clic para desactivar"
+  rail_log_tooltip_off:
+    zh-CN: "日志记录 · 未开启，点击开启"
+    en: "Logging · off, click to turn on"
+    ja: "ログ記録 · 無効、クリックで有効"
+    de: "Protokollierung · inaktiv, klicken zum Aktivieren"
+    ru: "Журналирование · выключено, нажмите чтобы включить"
+    pt-BR: "Registro de log · desativado, clique para ativar"
+    es: "Registro · desactivado, clic para activar"
+  rail_reply_tooltip_on:
+    zh-CN: "自动回复 · 已开启，点击关闭"
+    en: "Auto reply · on, click to turn off"
+    ja: "自動応答 · 有効、クリックで無効"
+    de: "Automatische Antwort · aktiv, klicken zum Deaktivieren"
+    ru: "Автоответ · включён, нажмите чтобы выключить"
+    pt-BR: "Resposta automática · ativada, clique para desativar"
+    es: "Respuesta automática · activada, clic para desactivar"
+  rail_reply_tooltip_off:
+    zh-CN: "自动回复 · 未开启，点击开启"
+    en: "Auto reply · off, click to turn on"
+    ja: "自動応答 · 無効、クリックで有効"
+    de: "Automatische Antwort · inaktiv, klicken zum Aktivieren"
+    ru: "Автоответ · выключен, нажмите чтобы включить"
+    pt-BR: "Resposta automática · desativada, clique para ativar"
+    es: "Respuesta automática · desactivada, clic para activar"
+  # 折叠竖条开关点击后的气泡（主文案 + 副行说明）
+  log_on_hint:
+    zh-CN: "已开启日志记录"
+    en: "Logging enabled"
+    ja: "ログ記録を有効にしました"
+    de: "Protokollierung aktiviert"
+    ru: "Журналирование включено"
+    pt-BR: "Registro de log ativado"
+    es: "Registro activado"
+  log_on_detail:
+    zh-CN: "后续消息写入日志文件"
+    en: "New messages will be written to the log file"
+    ja: "以後のメッセージをログファイルに書き込みます"
+    de: "Neue Nachrichten werden in die Logdatei geschrieben"
+    ru: "Новые сообщения записываются в файл журнала"
+    pt-BR: "Novas mensagens serão gravadas no arquivo de log"
+    es: "Los mensajes nuevos se escribirán en el archivo de log"
+  log_off_hint:
+    zh-CN: "已关闭日志记录"
+    en: "Logging disabled"
+    ja: "ログ記録を無効にしました"
+    de: "Protokollierung deaktiviert"
+    ru: "Журналирование выключено"
+    pt-BR: "Registro de log desativado"
+    es: "Registro desactivado"
+  log_off_detail:
+    zh-CN: "已停止写入日志文件"
+    en: "Writing to the log file has stopped"
+    ja: "ログファイルへの書き込みを停止しました"
+    de: "Schreiben in die Logdatei beendet"
+    ru: "Запись в файл журнала остановлена"
+    pt-BR: "Gravação no arquivo de log interrompida"
+    es: "Se detuvo la escritura en el archivo de log"
+  reply_on_hint:
+    zh-CN: "已开启自动回复"
+    en: "Auto reply enabled"
+    ja: "自動応答を有効にしました"
+    de: "Automatische Antwort aktiviert"
+    ru: "Автоответ включён"
+    pt-BR: "Resposta automática ativada"
+    es: "Respuesta automática activada"
+  reply_on_detail:
+    zh-CN: "按规则自动回复收到的消息"
+    en: "Incoming messages are answered by your rules"
+    ja: "受信メッセージにルールで自動応答します"
+    de: "Eingehende Nachrichten werden nach Regeln beantwortet"
+    ru: "Входящие сообщения обрабатываются правилами"
+    pt-BR: "Mensagens recebidas são respondidas pelas regras"
+    es: "Los mensajes recibidos se responden según las reglas"
+  reply_off_hint:
+    zh-CN: "已关闭自动回复"
+    en: "Auto reply disabled"
+    ja: "自動応答を無効にしました"
+    de: "Automatische Antwort deaktiviert"
+    ru: "Автоответ выключен"
+    pt-BR: "Resposta automática desativada"
+    es: "Respuesta automática desactivada"
+  reply_off_detail:
+    zh-CN: "规则保留，不再自动回复"
+    en: "Rules are kept, no auto reply will be sent"
+    ja: "ルールは保持され、自動応答は行いません"
+    de: "Regeln bleiben erhalten, es wird nicht mehr automatisch geantwortet"
+    ru: "Правила сохранены, автоответ не выполняется"
+    pt-BR: "As regras são mantidas, sem resposta automática"
+    es: "Las reglas se conservan, ya no se responde automáticamente"
   unexpected_reply_tooltip:
     zh-CN: 非预期地址的回复
     en: Reply from an unexpected address
