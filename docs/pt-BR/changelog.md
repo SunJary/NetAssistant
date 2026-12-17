@@ -7,6 +7,20 @@ description: "Changelog do NetAssistant: decodificadores TCP, descoberta de disp
 
 Todas as notas de versão oficiais são publicadas na página [GitHub Releases](https://github.com/sunjary/netassistant/releases).
 
+## v1.6.0 <Badge type="tip" text="2026-12-17" />
+
+- **Pipeline de exibição de mensagens**: cada conexão de recebimento pode executar um pequeno pipeline que transforma o quadro bruto em texto legível
+  - Etapas por linha com valor principal implícito, variáveis `let`, argumentos nomeados e pipes `|>`; o pipeline afeta apenas a exibição — os bytes na rede e a visão Hex não mudam
+  - 114 funções integradas: codecs Base64 / Hex / URL / GBK / UTF-8; SM4 / AES / DES3 / ChaCha20 / RC4 em ECB / CBC / CTR / CFB / OFB / GCM com PKCS#7, zeros e sem preenchimento; SM3 / SHA-1 / SHA-256 / SHA-512 / MD5 / HMAC / CRC16 / CRC32; compressão e descompressão zlib; leitura, escrita e mesclagem de caminhos JSON; análise e formatação de horário; captura por regex; condições e verificação de tipos
+  - A validação antes de salvar indica funções desconhecidas, nomes ou números de argumentos errados, variáveis não definidas e chaves não cadastradas com a etapa e a coluna; o editor mostra o valor e o tipo de cada etapa antes de salvar
+- **Editor de pipeline**: editor de dois painéis com lista de funções pesquisável (filtros por tag, inserção com duplo clique, documentação embutida), aba de chaves, prévia passo a passo para a mensagem selecionada e janela de ajuda da linguagem
+- **Gerenciamento de chaves**: chaves nomeadas referenciadas como `secret.nome`
+  - As chaves são salvas como texto puro e nunca entram no pipeline; usa-se o Gerenciador de Credenciais do Windows e o Keychain do macOS quando disponíveis, senão um arquivo local com aviso de que não está criptografado
+  - As prévias mostram `***` e um pipeline não pode devolver uma chave como resultado
+- **Modos de exibição e status**: a lista alterna entre o quadro bruto e o resultado do pipeline; cada mensagem traz um selo de sucesso ou falha, e a falha indica a etapa e o motivo
+- **Gráficos**: configure x e y com expressões do pipeline e desenhe a série escolhida como linha do tempo na janela de gráficos
+- **Documentação**: [referência da linguagem](/pt-BR/pipeline-language) e um [livro de receitas](/pt-BR/pipeline-cookbook) com 9 exemplos executáveis protegidos por testes
+
 ## v1.5.2 <Badge type="tip" text="2026-12-05" />
 
 - **MQTT sobre WebSocket e seletor de esquema**: as conexões MQTT agora podem usar WebSocket, escolhido em um novo seletor de esquema no diálogo de conexão
@@ -280,4 +294,5 @@ Destaques desta versão:
 - [ ] Depuração SSE
 - [ ] Mais codecs de formato de dados
 - [x] MQTT sobre WebSocket (v1.5.2)
+- [x] Pipeline de exibição de mensagens e gráficos (v1.6.0)
 - [ ] Cliente independente do protocolo WebSocket

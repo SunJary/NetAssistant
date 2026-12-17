@@ -71,8 +71,7 @@ impl<'a> TabContainer<'a> {
                 name,
                 is_active: self.app.active_tab == *tab_id,
                 protocol: tab_state.connection_config.protocol(),
-                has_error: !tab_state.error_queue.is_empty()
-                    || tab_state.error_message.is_some(),
+                has_error: !tab_state.error_queue.is_empty() || tab_state.error_message.is_some(),
             };
             tabs.push(tab);
         }

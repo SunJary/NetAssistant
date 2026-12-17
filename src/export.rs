@@ -50,9 +50,9 @@ pub fn format_as_txt(messages: &[Message]) -> String {
         output.push_str(&format!(
             "[{}] {}{} {}\n",
             direction,
-            msg.timestamp,
+            msg.timestamp_text(),
             source_part,
-            msg.get_content_by_type()
+            msg.raw_text_transient()
         ));
     }
 
@@ -87,7 +87,7 @@ pub fn format_as_json(messages: &[Message]) -> Result<String, serde_json::Error>
     let export_messages: Vec<ExportMessage> = messages
         .iter()
         .map(|msg| ExportMessage {
-            timestamp: msg.timestamp.clone(),
+            timestamp: msg.timestamp_text(),
             direction: match msg.direction {
                 MessageDirection::Sent => "sent".to_string(),
                 MessageDirection::Received => "received".to_string(),
@@ -97,7 +97,7 @@ pub fn format_as_json(messages: &[Message]) -> Result<String, serde_json::Error>
                 crate::message::MessageType::Hex => "hex".to_string(),
             },
             source: msg.source.clone(),
-            content: msg.get_content_by_type().to_string(),
+            content: msg.raw_text_transient().into_owned(),
         })
         .collect();
 
@@ -129,15 +129,15 @@ pub fn format_as_csv(messages: &[Message]) -> String {
         };
 
         let source = msg.source.as_deref().unwrap_or("");
-        let content = msg.get_content_by_type();
+        let content = msg.raw_text_transient();
 
         output.push_str(&format!(
             "{},{},{},{},{}\n",
-            csv_escape(&msg.timestamp),
+            csv_escape(&msg.timestamp_text()),
             csv_escape(direction),
             csv_escape(msg_type),
             csv_escape(source),
-            csv_escape(content),
+            csv_escape(&content),
         ));
     }
 

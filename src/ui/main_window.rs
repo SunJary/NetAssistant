@@ -49,9 +49,7 @@ impl<'a> MainWindow<'a> {
                 } else {
                     0
                 };
-                Some(
-                    t!("update.downloading", version = version, percent = percent).to_string(),
-                )
+                Some(t!("update.downloading", version = version, percent = percent).to_string())
             }
             UpdatePhase::Ready { version, .. } => {
                 Some(t!("update.ready_tooltip", version = version).to_string())
@@ -186,11 +184,14 @@ impl<'a> MainWindow<'a> {
                     app.resize_sidebar(mouse_x, cx);
                 }
             }))
-            .on_mouse_up(MouseButton::Left, cx.listener(|app, _event, _window, cx| {
-                if app.sidebar_resizing {
-                    app.end_sidebar_resize(cx);
-                }
-            }))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|app, _event, _window, cx| {
+                    if app.sidebar_resizing {
+                        app.end_sidebar_resize(cx);
+                    }
+                }),
+            )
             .child(
                 TitleBar::new()
                     .on_close_window(|_, window: &mut Window, _cx| {
@@ -258,9 +259,8 @@ impl<'a> MainWindow<'a> {
                                         )
                                         .id("update-button")
                                         .tooltip(move |window, cx| {
-                                            let text = update_tip_for_icon
-                                                .clone()
-                                                .unwrap_or_else(|| {
+                                            let text =
+                                                update_tip_for_icon.clone().unwrap_or_else(|| {
                                                     t!("title_bar.star_tooltip_hint").to_string()
                                                 });
                                             Tooltip::new(text).build(window, cx)
@@ -282,22 +282,17 @@ impl<'a> MainWindow<'a> {
                                     .on_mouse_down(
                                         MouseButton::Left,
                                         cx.listener(|_app, _event, _window, cx| {
-                                            cx.open_url(
-                                                "https://github.com/SunJary/NetAssistant",
-                                            );
+                                            cx.open_url("https://github.com/SunJary/NetAssistant");
                                         }),
                                     )
                                     .id("github-link")
                                     .tooltip(move |window, cx| {
                                         let star_text = match star_count {
-                                            Some(n) => t!(
-                                                "title_bar.star_tooltip_count",
-                                                count = n
-                                            )
-                                            .to_string(),
-                                            None => {
-                                                t!("title_bar.star_tooltip_hint").to_string()
+                                            Some(n) => {
+                                                t!("title_bar.star_tooltip_count", count = n)
+                                                    .to_string()
                                             }
+                                            None => t!("title_bar.star_tooltip_hint").to_string(),
                                         };
                                         Tooltip::new(star_text).build(window, cx)
                                     }),
@@ -340,18 +335,17 @@ impl<'a> MainWindow<'a> {
                                     .cursor_pointer()
                                     .rounded_md()
                                     .hover(|style| style.bg(theme.border))
-                                    .child(
-                                        if cx.global::<ThemeEventHandler>().is_dark_mode() {
-                                            IconName::Sun
-                                        } else {
-                                            IconName::Moon
-                                        }
-                                    )
+                                    .child(if cx.global::<ThemeEventHandler>().is_dark_mode() {
+                                        IconName::Sun
+                                    } else {
+                                        IconName::Moon
+                                    })
                                     .on_mouse_down(
                                         MouseButton::Left,
                                         cx.listener(move |_app, _event, _window, cx| {
                                             cx.global_mut::<ThemeEventHandler>().toggle_theme();
-                                            let is_dark = cx.global::<ThemeEventHandler>().is_dark_mode();
+                                            let is_dark =
+                                                cx.global::<ThemeEventHandler>().is_dark_mode();
                                             apply_theme(is_dark, cx);
                                             cx.notify();
                                         }),
@@ -381,47 +375,63 @@ impl<'a> MainWindow<'a> {
                     .when(!self.app.sidebar_collapsed, |this_div| {
                         this_div
                             // 左侧连接面板
-                            .child(div()
-                                // 使用动态宽度，如果没有设置则使用默认的200px
-                                .w(self.app.sidebar_width.unwrap_or_else(|| px(200.0)))
-                                .h_full()
-                                .overflow_y_scrollbar()
-                                .child(ConnectionPanel::new(self.app).render(window, cx)))
+                            .child(
+                                div()
+                                    // 使用动态宽度，如果没有设置则使用默认的200px
+                                    .w(self.app.sidebar_width.unwrap_or_else(|| px(200.0)))
+                                    .h_full()
+                                    .overflow_y_scrollbar()
+                                    .child(ConnectionPanel::new(self.app).render(window, cx)),
+                            )
                             // 调整手柄
-                            .child(crate::ui::resize_handle(&theme, self.app.sidebar_resizing)
-                                .on_mouse_down(MouseButton::Left, cx.listener(|app, _event, _, cx| {
-                                    // 开始调整大小
-                                    app.start_sidebar_resize(cx);
-                                })))
+                            .child(
+                                crate::ui::resize_handle(&theme, self.app.sidebar_resizing)
+                                    .on_mouse_down(
+                                        MouseButton::Left,
+                                        cx.listener(|app, _event, _, cx| {
+                                            // 开始调整大小
+                                            app.start_sidebar_resize(cx);
+                                        }),
+                                    ),
+                            )
                     })
                     .when(self.app.sidebar_collapsed, |this_div| {
                         this_div
                             // 折叠状态下只显示展开按钮
-                            .child(div()
-                                .w_10()
-                                .h_full()
-                                .bg(theme.border)
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .cursor_pointer()
-                                .on_mouse_down(MouseButton::Left, cx.listener(|app, _, _, cx| {
-                                    // 展开侧边栏
-                                    app.toggle_sidebar(cx);
-                                }))
-                                .child(IconName::ChevronRight))
+                            .child(
+                                div()
+                                    .w_10()
+                                    .h_full()
+                                    .bg(theme.border)
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .cursor_pointer()
+                                    .on_mouse_down(
+                                        MouseButton::Left,
+                                        cx.listener(|app, _, _, cx| {
+                                            // 展开侧边栏
+                                            app.toggle_sidebar(cx);
+                                        }),
+                                    )
+                                    .child(IconName::ChevronRight),
+                            )
                     })
                     // 右侧内容区域
-                    .child(div()
-                        .flex()
-                        .flex_col()
-                        .flex_1()
-                        .overflow_x_hidden()
-                        .child(TabContainer::new(self.app).render(window, cx))),
-
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .flex_1()
+                            .overflow_x_hidden()
+                            .child(TabContainer::new(self.app).render(window, cx)),
+                    ),
             )
             .when(self.app.show_favorite_list, |this_div| {
-                this_div.child(FavoriteListPanel::new(self.app, self.app.favorite_list_search_input.clone()).render(window, cx))
+                this_div.child(
+                    FavoriteListPanel::new(self.app, self.app.favorite_list_search_input.clone())
+                        .render(window, cx),
+                )
             })
             .when(self.app.show_star_prompt, |this_div| {
                 this_div.child(
@@ -520,17 +530,17 @@ impl<'a> MainWindow<'a> {
                         .text_sm()
                         .text_color(theme.foreground)
                         // hover 即隐藏：鼠标移入说明想操作下方区域
-                        .on_mouse_move(
-                            cx.listener(|app: &mut NetAssistantApp,
-                                         _event: &MouseMoveEvent,
-                                         _window: &mut Window,
-                                         cx: &mut Context<NetAssistantApp>| {
+                        .on_mouse_move(cx.listener(
+                            |app: &mut NetAssistantApp,
+                             _event: &MouseMoveEvent,
+                             _window: &mut Window,
+                             cx: &mut Context<NetAssistantApp>| {
                                 if app.update.show_tooltip {
                                     app.update.show_tooltip = false;
                                     cx.notify();
                                 }
-                            }),
-                        )
+                            },
+                        ))
                         .child(version_text),
                 )
             })
@@ -679,12 +689,7 @@ fn render_update_dialog(
                 .border_1()
                 .border_color(theme.border)
                 .text_color(theme.foreground)
-                .child(
-                    div()
-                        .text_base()
-                        .font_semibold()
-                        .child(title),
-                )
+                .child(div().text_base().font_semibold().child(title))
                 .child(div().text_sm().child(body))
                 .when_some(percent, |this_div, percent| {
                     this_div.child(
@@ -744,16 +749,13 @@ fn render_update_dialog(
 
                             let this_div = if manual_ready {
                                 this_div.child(
-                                    update_dialog_button(
-                                        t!("update.open_folder").to_string(),
-                                        cx,
-                                    )
-                                    .on_mouse_down(
-                                        MouseButton::Left,
-                                        cx.listener(|app, _event, _window, _cx| {
-                                            app.open_downloaded_package_dir();
-                                        }),
-                                    ),
+                                    update_dialog_button(t!("update.open_folder").to_string(), cx)
+                                        .on_mouse_down(
+                                            MouseButton::Left,
+                                            cx.listener(|app, _event, _window, _cx| {
+                                                app.open_downloaded_package_dir();
+                                            }),
+                                        ),
                                 )
                             } else if update.manual_only && !manual_downloading {
                                 this_div.child(
@@ -772,16 +774,13 @@ fn render_update_dialog(
                                 this_div
                             } else {
                                 this_div.child(
-                                    update_dialog_button(
-                                        t!("update.open_page").to_string(),
-                                        cx,
-                                    )
-                                    .on_mouse_down(
-                                        MouseButton::Left,
-                                        cx.listener(|_app, _event, _window, cx| {
-                                            cx.open_url(crate::update::RELEASES_PAGE);
-                                        }),
-                                    ),
+                                    update_dialog_button(t!("update.open_page").to_string(), cx)
+                                        .on_mouse_down(
+                                            MouseButton::Left,
+                                            cx.listener(|_app, _event, _window, cx| {
+                                                cx.open_url(crate::update::RELEASES_PAGE);
+                                            }),
+                                        ),
                                 )
                             };
 

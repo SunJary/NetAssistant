@@ -1,6 +1,6 @@
 ---
 title: 功能特性 - TCP/UDP 调试与压测、MQTT 调试、工具箱
-description: NetAssistant 功能一览：TCP/UDP 客户端与服务端、MQTT 3.1.1 / 5.0、IPv4/IPv6、四种解码器解决粘包、内置工具箱、自动回复与 TCP/UDP 高并发压测，支持 Windows、Linux 与 macOS。
+description: NetAssistant 功能一览：TCP/UDP 客户端与服务端、MQTT 3.1.1 / 5.0、可解密的报文展示管道与图表、IPv4/IPv6、四种解码器解决粘包、内置工具箱、自动回复与 TCP/UDP 高并发压测，支持 Windows、Linux 与 macOS。
 ---
 
 # 功能特性
@@ -48,6 +48,17 @@ NetAssistant 是一个基于 Rust 构建的高性能、现代化的**跨平台**
 ![收藏消息截图](../../assets/screenshots/zh/screenshot_favorite_message.png)
 
 ![消息搜索截图](../../assets/screenshots/zh/screenshot_search.png)
+
+## 消息展示管线与图表
+
+- **按连接配置管道**：每个接收连接都可以用一条管道把原始报文转成可读文本——Base64 解码、SM4/AES 解密、JSON 解析、字段提取、校验和验证；链路上的字节与 Hex 视图不变，只改变消息的显示内容
+- **管道语言**：按行写步骤，支持隐式主值、`let` 中间变量、命名参数与 `|>` 管道；内置 114 个函数，覆盖编解码（Base64 / Hex / URL / GBK）、对称加密（SM4 / AES / DES3 / ChaCha20 / RC4，含 ECB / CBC / CTR / CFB / OFB / GCM）、摘要校验（SM3 / SHA / MD5 / HMAC / CRC16 / CRC32）、zlib、JSON、时间与正则
+- **编辑器与实时预览**：双栏编辑，函数面板支持搜索、标签筛选、双击插入与内嵌文档，另有密钥页签与针对当前报文的逐步预览；保存前校验未知函数、参数错误与未录入密钥，并定位到步骤与列
+- **密钥管理**：密钥以 `secret.名字` 引用，存放于系统钥匙串（Windows 凭据管理器 / macOS Keychain），不可用时降级到本地文件并提示未加密；密钥不会出现在管道文本里，预览中显示 `***`
+- **显示模式与失败徽标**：消息列表可在原始报文与管道结果之间切换；每条消息带成功/失败徽标，失败时标明出错的步骤与原因
+- **图表**：横纵轴都用管道表达式配置，图表窗口把选中的序列画成时序折线
+
+先看[上手与配方](/zh/pipeline-cookbook)，需要完整函数表查[语言参考](/zh/pipeline-language)，编辑器操作见[管道编辑指南](/zh/guide/pipeline)。
 
 ## 自动化测试功能
 

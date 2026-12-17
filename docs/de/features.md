@@ -47,6 +47,17 @@ Ursachen, vier Framing-Lösungen und Debugging-Schritte finden Sie unter [TCP-St
 
 ![Screenshot der Nachrichtensuche](../../assets/screenshots/en/screenshot_search.png)
 
+## Nachrichtenanzeige-Pipeline und Diagramme
+
+- **Pipeline pro Verbindung**: Jede Empfangsverbindung kann den Rohframe über eine kleine Pipeline in lesbaren Text umwandeln – Base64 dekodieren, SM4/AES entschlüsseln, JSON parsen, Felder extrahieren oder Prüfsummen verifizieren; die Bytes auf der Leitung und die Hex-Ansicht bleiben unverändert, nur die angezeigte Nachricht ändert sich
+- **Pipeline-Sprache**: zeilenbasierte Schritte mit implizitem Hauptwert, `let`-Bindungen, benannten Argumenten und `|>`-Pipes; 114 eingebaute Funktionen für Codecs (Base64 / Hex / URL / GBK), Chiffren (SM4 / AES / DES3 / ChaCha20 / RC4 in ECB / CBC / CTR / CFB / OFB / GCM), Hashes (SM3 / SHA / MD5 / HMAC / CRC16 / CRC32), zlib, JSON, Zeit und Regex
+- **Editor mit Live-Vorschau**: zwei Spalten, durchsuchbare Funktionsliste mit Tag-Filtern und Inline-Dokumentation, ein Schlüssel-Tab und eine Vorschau von Wert und Typ jedes Schritts für die ausgewählte Nachricht; vor dem Speichern meldet die Prüfung unbekannte Funktionen, falsche Parameter und fehlende Schlüssel mit Schritt und Spalte
+- **Schlüsselverwaltung**: benannte Schlüssel als `secret.name` liegen im Systemschlüsselbund (Windows-Anmeldeinformationsverwaltung / macOS-Schlüsselbund), mit lokalem Rückfall und Warnung; sie erscheinen nie im Pipeline-Text, Vorschauen sind maskiert
+- **Anzeigemodi und Fehler-Badges**: Umschalten zwischen Rohframe und Pipeline-Ergebnis; jede Nachricht zeigt ein Erfolgs- oder Fehler-Badge, das den Schritt und den Grund nennt
+- **Diagramme**: x und y aus Pipeline-Ausdrücken wählen und die abgeleiteten Werte im Diagrammfenster als Zeitreihe darstellen
+
+Einstieg: [Kochbuch](/de/pipeline-cookbook), [Sprachreferenz](/de/pipeline-language) oder [Editor-Anleitung](/de/guide/pipeline).
+
 ## Automatisierte Tests
 
 - **Antwortregeln**: eine Regel-Engine pro Verbindung, die eingehende Frames anhand von Byte-Bedingungen abgleicht (enthält Bytes, fest exakt/maskiert, Präfix + Längenbereich, Byte/Ganzzahl an Offset, Suffix, Regex, Quelladresse mit CIDR, JSON-Felder, Prüfsummenvalidierung und mehr, beliebig verschachtelt mit alle/jedes/nicht) und automatisch antwortet; JSON-Feldbedingungen akzeptieren Pfade wie `data.items[0].temp` mit `== / != / > / >= / < / <= / contains / exists`; Antworten unterstützen Variablen des empfangenen Frames und dynamische Variablen und können ihre eigene Kodierung festlegen; Regeln sind pro Verbindung getrennt, mit Aktivieren/Deaktivieren, Ziehen zum Umsortieren, Auslösezählern und einem Inline-Testlauf; Regeln lassen sich als Regelbündel-Datei importieren/exportieren (Zusammenführen oder Überschreiben) und mit einem Klick in andere Verbindungen kopieren

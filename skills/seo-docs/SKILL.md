@@ -21,6 +21,16 @@ description: "为 NetAssistant 官网（docs/ + VitePress）撰写与优化 SEO 
 - GitHub Release 页说明 → 由 [release.yml](file:///d:/code/NetAssistant/.github/workflows/release.yml) 生成（「更新内容」来自提交记录），不要在这里改 Release Notes
 - README、内部规划文档、纯代码改动、产品 UI 文案
 
+## 管道语言文档（`docs/pipeline-language.md`）
+
+- 新增或修改管道函数、`rx.*` 访问器时，**必须**同步更新该页，并在条目末尾标注起始版本
+  `（vX.Y.Z 起）`；尚未发布的能力统一写下一次发布版本号（当前为 `1.6.0`）。
+- 文档头部「适用版本」随发布更新；应用内「语法帮助」用 `include_str!` 展示同一文件，
+  所以这里的改动会随下一个安装包自动生效。
+- 遗漏会被两个测试拦住：`doc_covers_all_functions`（函数 / 访问器 / P2 预留必须出现在文档）、
+  `doc_entries_declare_since_version`（每个函数条目必须带版本标注）。
+- 该页目前只有中文版；补其它语言镜像时保持条目结构与版本标注一致。
+
 ## 写前先核对
 
 1. **确认分支与站点范围**：完整站点（MQTT 集群、`/compare/*`）在 `dev` 分支，`main` 只合入了一部分。先 `git ls docs` 看当前分支的实际文件，**不要按本文假设页面已存在**。

@@ -7,6 +7,20 @@ description: NetAssistant 版本更新记录与路线图：TCP 解码器、UDP �
 
 所有正式版本的更新记录发布在 [GitHub Releases](https://github.com/sunjary/netassistant/releases) 页面。
 
+## v1.6.0 <Badge type="tip" text="2026-12-17" />
+
+- **消息展示管线**：每个接收连接都可以配置一条管道，把原始报文转换成可读文本
+  - 按行书写步骤，支持隐式主值、`let` 中间变量、命名参数与 `|>` 管道；管道只影响展示，链路上的字节与 Hex 视图不会被改动
+  - 内置 114 个函数：Base64 / Hex / URL / GBK / UTF-8 编解码；SM4 / AES / DES3 / ChaCha20 / RC4，覆盖 ECB / CBC / CTR / CFB / OFB / GCM 与 PKCS#7、全零、无填充；SM3 / SHA-1 / SHA-256 / SHA-512 / MD5 / HMAC / CRC16 / CRC32；zlib 压缩与解压；JSON 路径读取、写入与合并；时间解析与格式化；正则捕获；条件与类型判断
+  - 保存前做编译期校验：未知函数、参数名或个数错误、未定义变量、未录入密钥都会定位到具体步骤与列；编辑器可逐步预览每一步的值与类型
+- **管道编辑器**：双栏编辑，函数面板支持搜索、标签筛选、双击插入与内嵌文档，另有密钥页签、针对当前报文的逐步预览和内置语言帮助窗口
+- **密钥管理**：密钥以 `secret.名字` 引用
+  - 钥匙串只保存原文，不会写进管道文本；可用时存 Windows 凭据管理器与 macOS Keychain，否则降级到本地文件并提示未加密
+  - 预览中显示 `***`，管道也不能把密钥本身作为输出
+- **显示模式与管道状态**：消息列表可在原始报文与管道结果之间切换；每条消息带成功/失败徽标，失败时标明出错的步骤与原因
+- **图表**：横纵轴都用管道表达式配置，图表窗口把选中的序列画成时序折线
+- **文档**：新增[管道语言参考](/zh/pipeline-language)与[上手与配方](/zh/pipeline-cookbook)，后者 9 个示例均有回归测试保护
+
 ## v1.5.2 <Badge type="tip" text="2026-12-05" />
 
 - **MQTT over WebSocket 与连接方式选择**：MQTT 连接现在可以走 WebSocket，通过新建/编辑连接中新增的「连接方式」选择
@@ -280,4 +294,5 @@ description: NetAssistant 版本更新记录与路线图：TCP 解码器、UDP �
 - [ ] 支持 SSE 调试
 - [ ] 支持更多数据格式的编解码
 - [x] MQTT over WebSocket（v1.5.2）
+- [x] 消息展示管道与图表（v1.6.0）
 - [ ] 独立 WebSocket 协议客户端

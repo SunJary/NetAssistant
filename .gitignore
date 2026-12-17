@@ -3,6 +3,7 @@
 .idea/
 .trae/
 plans/
+mockups/
 node_modules/
 docs/.vitepress/cache/
 docs/.vitepress/dist/

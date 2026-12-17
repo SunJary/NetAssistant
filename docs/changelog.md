@@ -7,6 +7,20 @@ description: "NetAssistant changelog: TCP decoders, UDP broadcast device discove
 
 All official release notes are published on the [GitHub Releases](https://github.com/sunjary/netassistant/releases) page.
 
+## v1.6.0 <Badge type="tip" text="2026-12-17" />
+
+- **Message display pipeline**: every receive connection can run a small pipeline that turns the raw frame into readable text
+  - Line-based steps with an implicit main value, `let` bindings, named arguments and `|>` piping; the pipeline is display-only — the bytes on the wire and the Hex view are never modified
+  - 114 built-in functions: Base64 / Hex / URL / GBK / UTF-8 codecs; SM4 / AES / DES3 / ChaCha20 / RC4 in ECB / CBC / CTR / CFB / OFB / GCM with PKCS#7, zero and no padding; SM3 / SHA-1 / SHA-256 / SHA-512 / MD5 / HMAC / CRC16 / CRC32; zlib compress and decompress; JSON path get / set / merge; time parsing and formatting; regex capture; conditionals and type checks
+  - Compile-time validation reports unknown functions, wrong argument names or counts, undefined variables and unset keys with the failing step and column; the editor previews each step's value and type before saving
+- **Pipeline editor**: two-pane editor with a searchable function panel (tag filters, double-click insert, inline documentation), a keys tab, a per-step preview trace against the selected message and a built-in language help window
+- **Key management**: named keys referenced as `secret.name`
+  - Keys are stored as raw text and never written into the pipeline; Windows Credential Manager and macOS Keychain are used when available, otherwise a local file with an unprotected warning
+  - Previews show `***` and a pipeline cannot output a bare key
+- **Display modes and pipeline status**: switch the message list between the raw frame and the pipeline result; every message carries a success or failure badge, and a failure names the step and the reason
+- **Charts**: configure x and y from pipeline expressions, then plot the selected series as a time line in the chart dialog
+- **Docs**: [pipeline language reference](/pipeline-language) and a [cookbook](/pipeline-cookbook) with 9 runnable recipes guarded by tests
+
 ## v1.5.2 <Badge type="tip" text="2026-12-05" />
 
 - **MQTT over WebSocket and a connection scheme selector**: MQTT connections can now run over WebSocket, chosen from a new scheme selector in the connection dialog
@@ -280,4 +294,5 @@ Highlights within this release:
 - [ ] SSE debugging
 - [ ] More data format codecs
 - [x] MQTT over WebSocket (v1.5.2)
+- [x] Message display pipeline and charts (v1.6.0)
 - [ ] Standalone WebSocket protocol client

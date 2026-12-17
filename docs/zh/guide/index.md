@@ -64,3 +64,4 @@ ARM64 设备（树莓派 5、ARM 服务器等）请将上述文件名中的 `x86
 
 - 调试 TCP 协议时遇到粘包问题？→ 阅读 [TCP/UDP 调试](/zh/guide/tcp-udp)，或看更系统的 [TCP 粘包与拆包](/zh/tcp-sticky-packet)
 - 需要模拟对端响应、周期发送或压测？→ 阅读 [压力测试](/zh/guide/stress)
+- 报文是二进制、加密数据或 JSON，想直接看可读内容？→ 阅读 [管道编辑指南](/zh/guide/pipeline) 与 [上手与配方](/zh/pipeline-cookbook)

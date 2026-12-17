@@ -163,7 +163,11 @@ pub fn install_pending() {
     // 开发构建：普通退出不安装。否则 debug 版（版本号低于清单）每次关闭都会装一次，
     // 重启后又拉起旧版本，形成"关一次装一次"的循环。只能用「立即重启并更新」触发。
     if cfg!(debug_assertions) && !explicit {
-        if pending_slot().lock().map(|slot| slot.is_some()).unwrap_or(false) {
+        if pending_slot()
+            .lock()
+            .map(|slot| slot.is_some())
+            .unwrap_or(false)
+        {
             log::info!("[update] 开发构建跳过退出时安装（点击「立即重启并更新」可强制执行）");
         }
         return;

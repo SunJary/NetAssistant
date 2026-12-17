@@ -64,3 +64,4 @@ Next steps:
 
 - Running into sticky packet issues while debugging TCP? → Read [TCP/UDP Debugging](/guide/tcp-udp), or the deeper [TCP sticky packets](/tcp-sticky-packet) guide
 - Need to simulate peer responses, send periodically, or run stress tests? → Read [Stress Testing](/guide/stress)
+- Frames are binary, encrypted or JSON blobs in the message list? → Read the [Pipeline Editor](/guide/pipeline) guide and the [cookbook](/pipeline-cookbook)

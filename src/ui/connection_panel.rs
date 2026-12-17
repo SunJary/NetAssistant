@@ -4,7 +4,7 @@ use gpui_kit::component::input::Input;
 use gpui_kit::component::menu::{ContextMenuExt as _, PopupMenuItem};
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{
-    ActiveTheme as _, Icon, IconName, Size, Sizable as _, StyledExt, Theme, ThemeMode,
+    ActiveTheme as _, Icon, IconName, Sizable as _, Size, StyledExt, Theme, ThemeMode,
 };
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
@@ -165,11 +165,9 @@ impl<'a> ConnectionPanel<'a> {
                             .size(px(12.0))
                             .text_color(theme.muted_foreground),
                     )
-                    .child(
-                        div().flex_1().min_w_0().child(
-                            Input::new(&self.app.connection_search_input).with_size(Size::Small),
-                        ),
-                    ),
+                    .child(div().flex_1().min_w_0().child(
+                        Input::new(&self.app.connection_search_input).with_size(Size::Small),
+                    )),
             )
             .child(self.render_filters(&present, total, &theme, dark, cx))
             .when(filtering && total == 0, |panel| {
@@ -271,7 +269,13 @@ impl<'a> ConnectionPanel<'a> {
         let active = self.app.connection_protocol_filter;
         let all_selected = active.is_none();
 
-        let mut row = div().flex().flex_wrap().items_center().gap_1().px_1().pb_1();
+        let mut row = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap_1()
+            .px_1()
+            .pb_1();
 
         row = row.child(
             div()
@@ -290,11 +294,7 @@ impl<'a> ConnectionPanel<'a> {
                         .text_color(theme.muted_foreground)
                         .hover(|style| style.bg(theme.secondary_hover))
                 })
-                .child(format!(
-                    "{} {}",
-                    t!("connection_panel.filter_all"),
-                    total
-                ))
+                .child(format!("{} {}", t!("connection_panel.filter_all"), total))
                 .tooltip(|window, cx| {
                     Tooltip::new(t!("connection_panel.filter_all").to_string()).build(window, cx)
                 })
@@ -327,7 +327,9 @@ impl<'a> ConnectionPanel<'a> {
                     .font_medium()
                     .text_size(px(10.0))
                     .when(selected, |chip| {
-                        chip.bg(fg).text_color(theme.primary_foreground).border_color(fg)
+                        chip.bg(fg)
+                            .text_color(theme.primary_foreground)
+                            .border_color(fg)
                     })
                     .when(!selected, |chip| {
                         chip.bg(fg.alpha(alpha))
@@ -343,13 +345,12 @@ impl<'a> ConnectionPanel<'a> {
                         MouseButton::Left,
                         cx.listener(move |app, _event, _window, cx| {
                             // 再次点击同一 chip = 取消筛选
-                            app.connection_protocol_filter = if app.connection_protocol_filter
-                                == Some(protocol)
-                            {
-                                None
-                            } else {
-                                Some(protocol)
-                            };
+                            app.connection_protocol_filter =
+                                if app.connection_protocol_filter == Some(protocol) {
+                                    None
+                                } else {
+                                    Some(protocol)
+                                };
                             cx.notify();
                         }),
                     ),
@@ -489,16 +490,11 @@ impl<'a> ConnectionPanel<'a> {
         let is_client = row.is_client;
         let title = row.title().to_string();
         // 已打开 + 该行正被悬停 → 圆点让位给"关闭"×
-        let show_close =
-            is_open && self.app.hovered_connection.as_deref() == Some(row.id.as_str());
+        let show_close = is_open && self.app.hovered_connection.as_deref() == Some(row.id.as_str());
         // 错误状态：关闭的标签页也要能从列表直接看出哪条连接出过问题
-        let has_error = self
-            .app
-            .connection_tabs
-            .get(&row.id)
-            .map_or(false, |tab| {
-                !tab.error_queue.is_empty() || tab.error_message.is_some()
-            });
+        let has_error = self.app.connection_tabs.get(&row.id).map_or(false, |tab| {
+            !tab.error_queue.is_empty() || tab.error_message.is_some()
+        });
 
         div()
             .id(format!("conn-row-{}", row.id))
@@ -684,26 +680,28 @@ impl<'a> ConnectionPanel<'a> {
                     }),
                 )
                 .separator()
-                .item(PopupMenuItem::new(t!("context_menu.delete").to_string()).on_click({
-                    let app = menu_delete_app.clone();
-                    let conn_id = menu_delete_id.clone();
-                    let is_client = menu_is_client;
-                    move |_, _window, cx| {
-                        let Some(app) = app.upgrade() else {
-                            return;
-                        };
-                        app.update(cx, |app, cx| {
-                            // 直接使用连接配置的原始ID作为标签页ID
-                            app.close_tab(conn_id.clone(), cx);
-                            if is_client {
-                                app.storage.remove_client_connection(&conn_id);
-                            } else {
-                                app.storage.remove_server_connection(&conn_id);
-                            }
-                            cx.notify();
-                        });
-                    }
-                }))
+                .item(
+                    PopupMenuItem::new(t!("context_menu.delete").to_string()).on_click({
+                        let app = menu_delete_app.clone();
+                        let conn_id = menu_delete_id.clone();
+                        let is_client = menu_is_client;
+                        move |_, _window, cx| {
+                            let Some(app) = app.upgrade() else {
+                                return;
+                            };
+                            app.update(cx, |app, cx| {
+                                // 直接使用连接配置的原始ID作为标签页ID
+                                app.close_tab(conn_id.clone(), cx);
+                                if is_client {
+                                    app.storage.remove_client_connection(&conn_id);
+                                } else {
+                                    app.storage.remove_server_connection(&conn_id);
+                                }
+                                cx.notify();
+                            });
+                        }
+                    }),
+                )
             })
     }
 }

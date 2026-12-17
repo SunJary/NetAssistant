@@ -36,7 +36,10 @@ pub async fn fetch_manifest() -> Result<manifest::UpdateManifest, String> {
 
     let resp = client
         .get(MANIFEST_URL)
-        .header("User-Agent", format!("NetAssistant/{}", env!("APP_VERSION")))
+        .header(
+            "User-Agent",
+            format!("NetAssistant/{}", env!("APP_VERSION")),
+        )
         .send()
         .await
         .map_err(|e| format!("请求更新清单失败: {e}"))?;

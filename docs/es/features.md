@@ -47,6 +47,17 @@ Para conocer las causas, las cuatro soluciones de delimitación de tramas y los 
 
 ![Captura de pantalla de búsqueda de mensajes](../../assets/screenshots/en/screenshot_search.png)
 
+## Pipeline de visualización de mensajes y gráficos
+
+- **Pipeline por conexión**: cada conexión de recepción puede transformar la trama bruta en texto legible — decodificar Base64, descifrar SM4/AES, analizar JSON, extraer campos o verificar sumas de comprobación; los bytes en la red y la vista Hex no cambian, solo el mensaje mostrado
+- **Lenguaje de pipeline**: pasos por líneas con valor principal implícito, variables `let`, argumentos con nombre y `|>`; 114 funciones integradas para códecs (Base64 / Hex / URL / GBK), cifrados (SM4 / AES / DES3 / ChaCha20 / RC4 en ECB / CBC / CTR / CFB / OFB / GCM), resúmenes (SM3 / SHA / MD5 / HMAC / CRC16 / CRC32), zlib, JSON, fechas y regex
+- **Editor con vista previa**: dos paneles, lista de funciones con búsqueda, filtros por etiqueta y documentación integrada, pestaña de claves y vista previa del valor y el tipo de cada paso sobre el mensaje seleccionado; antes de guardar, la validación señala funciones desconocidas, parámetros incorrectos y claves sin registrar con el paso y la columna
+- **Gestión de claves**: las claves con nombre `secret.name` se guardan en el llavero del sistema (Administrador de credenciales de Windows / Llavero de macOS) con aviso al usar un archivo local; nunca aparecen en el texto del pipeline y las vistas previas se enmascaran
+- **Modos de visualización e insignias de error**: alterna entre la trama bruta y el resultado del pipeline; cada mensaje muestra una insignia de éxito o error que indica el paso y el motivo
+- **Gráficos**: elige x e y con expresiones del pipeline y representa los valores derivados como serie temporal en la ventana de gráficos
+
+Empieza por el [recetario](/es/pipeline-cookbook), la [referencia del lenguaje](/es/pipeline-language) o la [guía del editor](/es/guide/pipeline).
+
 ## Pruebas automatizadas
 
 - **Reglas de respuesta**: un motor de reglas por conexión que hace coincidir las tramas entrantes mediante condiciones a nivel de byte (contiene bytes, exacto fijo/enmascarado, prefijo + rango de longitud, byte/entero en desplazamiento, sufijo, regex, dirección de origen con CIDR, campos JSON, validación de checksum y más, anidables de forma arbitraria con all/any/not) y responde automáticamente; las condiciones de campos JSON aceptan rutas como `data.items[0].temp` con `== / != / > / >= / < / <= / contains / exists`; las respuestas admiten variables de trama recibida y dinámicas y pueden definir su propia codificación; las reglas se aplican por conexión con activación/desactivación, reordenación por arrastre, recuentos de activación y una ejecución de prueba en línea; las reglas se pueden importar/exportar como archivo de paquete de reglas (combinar o sobrescribir) y copiar a otras conexiones con un clic

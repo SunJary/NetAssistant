@@ -64,6 +64,7 @@ const pageNames: Record<string, Partial<Record<LocaleCode, string>>> = {
   changelog: { zh: '更新日志', en: 'Changelog' },
   'guide/index': { zh: '使用指南', en: 'Guide' },
   'guide/tcp-udp': { zh: 'TCP/UDP 调试', en: 'TCP/UDP Debugging' },
+  'guide/pipeline': { zh: '管道编辑指南', en: 'Pipeline Editor' },
   'guide/mqtt': {
     zh: 'MQTT 调试',
     en: 'MQTT Debugging',
@@ -154,7 +155,9 @@ const pageNames: Record<string, Partial<Record<LocaleCode, string>>> = {
   'udp-broadcast-device-discovery': { zh: 'UDP 广播设备发现', en: 'UDP Broadcast Discovery' },
   'windows-network-debug-tool': { zh: 'Windows 网络调试助手', en: 'Windows Network Debugging Tool' },
   'mac-network-debug-tool': { zh: 'macOS 网络调试助手', en: 'macOS Network Debugging Tool' },
-  'linux-network-debug-tool': { zh: 'Linux 网络调试助手', en: 'Linux Network Debugging Tool' }
+  'linux-network-debug-tool': { zh: 'Linux 网络调试助手', en: 'Linux Network Debugging Tool' },
+  'pipeline-language': { zh: '消息展示管线语言参考', en: 'Pipeline Language Reference' },
+  'pipeline-cookbook': { zh: '管道上手与配方', en: 'Pipeline Cookbook' }
 }
 
 // 面包屑父级：值为父页面的 pathKey（去掉 .md），未列出的页面直接挂在首页下
@@ -450,6 +453,7 @@ const tcpSidebarZh = [
     text: '学习与总览',
     items: [
       { text: '调试教程', link: '/zh/guide/tcp-udp' },
+      { text: '管道编辑指南', link: '/zh/guide/pipeline' },
       { text: '全部功能', link: '/zh/features' }
     ]
   }
@@ -473,6 +477,34 @@ const tcpSidebarEn = [
     text: 'Learn',
     items: [
       { text: 'Tutorial', link: '/guide/tcp-udp' },
+      { text: 'Pipeline editor', link: '/guide/pipeline' },
+      { text: 'All features', link: '/features' }
+    ]
+  }
+]
+
+// TCP/UDP 调试页与管道语言参考共用侧栏尾部（「学习与总览」）
+const pipelineSidebarZh = [
+  {
+    text: '管道语言',
+    items: [
+      { text: '上手与配方', link: '/zh/pipeline-cookbook' },
+      { text: '语言参考', link: '/zh/pipeline-language' },
+      { text: '调试教程', link: '/zh/guide/tcp-udp' },
+      { text: '管道编辑指南', link: '/zh/guide/pipeline' },
+      { text: '全部功能', link: '/zh/features' }
+    ]
+  }
+]
+
+const pipelineSidebarEn = [
+  {
+    text: 'Pipeline language',
+    items: [
+      { text: 'Cookbook', link: '/pipeline-cookbook' },
+      { text: 'Language reference', link: '/pipeline-language' },
+      { text: 'Tutorial', link: '/guide/tcp-udp' },
+      { text: 'Pipeline editor', link: '/guide/pipeline' },
       { text: 'All features', link: '/features' }
     ]
   }
@@ -487,6 +519,9 @@ const localePageLabels: Record<string, Record<string, string>> = {
     'compare/netassist': 'vs. NetAssist',
     'guide/index': 'Anleitung',
     'guide/tcp-udp': 'TCP/UDP-Debugging',
+    'guide/pipeline': 'Pipeline-Editor',
+    'pipeline-language': 'Pipeline-Sprachreferenz',
+    'pipeline-cookbook': 'Pipeline-Kochbuch',
     'guide/stress': 'Lasttests',
     'tcp-debug-tool': 'TCP-Debug-Tool',
     'udp-debug-tool': 'UDP-Debug-Tool',
@@ -510,6 +545,9 @@ const localePageLabels: Record<string, Record<string, string>> = {
     'compare/netassist': 'vs. NetAssist',
     'guide/index': 'Guía',
     'guide/tcp-udp': 'Depuración TCP/UDP',
+    'guide/pipeline': 'Guía del pipeline',
+    'pipeline-language': 'Referencia del lenguaje de pipeline',
+    'pipeline-cookbook': 'Recetario de pipelines',
     'guide/stress': 'Pruebas de carga',
     'tcp-debug-tool': 'Herramienta de depuración TCP',
     'udp-debug-tool': 'Herramienta de depuración UDP',
@@ -533,6 +571,9 @@ const localePageLabels: Record<string, Record<string, string>> = {
     'compare/netassist': 'vs. NetAssist',
     'guide/index': 'Guia',
     'guide/tcp-udp': 'Depuração TCP/UDP',
+    'guide/pipeline': 'Editor de pipeline',
+    'pipeline-language': 'Referência da linguagem de pipeline',
+    'pipeline-cookbook': 'Receitas de pipeline',
     'guide/stress': 'Testes de carga',
     'tcp-debug-tool': 'Ferramenta de depuração TCP',
     'udp-debug-tool': 'Ferramenta de depuração UDP',
@@ -556,6 +597,9 @@ const localePageLabels: Record<string, Record<string, string>> = {
     'compare/netassist': 'vs. NetAssist',
     'guide/index': 'Руководство',
     'guide/tcp-udp': 'Отладка TCP/UDP',
+    'guide/pipeline': 'Редактор пайплайна',
+    'pipeline-language': 'Справочник по языку пайплайна',
+    'pipeline-cookbook': 'Рецепты пайплайна',
     'guide/stress': 'Нагрузочное тестирование',
     'tcp-debug-tool': 'TCP-отладчик',
     'udp-debug-tool': 'UDP-отладчик',
@@ -579,6 +623,9 @@ const localePageLabels: Record<string, Record<string, string>> = {
     'compare/netassist': 'vs NetAssist',
     'guide/index': 'ガイド',
     'guide/tcp-udp': 'TCP/UDP デバッグ',
+    'guide/pipeline': 'パイプラインエディタ',
+    'pipeline-language': 'パイプライン言語リファレンス',
+    'pipeline-cookbook': 'パイプラインのレシピ',
     'guide/stress': '負荷テスト',
     'tcp-debug-tool': 'TCP デバッグツール',
     'udp-debug-tool': 'UDP デバッグツール',
@@ -719,7 +766,7 @@ const buildLocaleSidebars = (prefix: string, code: LocaleCode) => {
         'udp-broadcast-device-discovery'
       ])
     },
-    { text: localeChrome[code].learn, items: items(['guide/tcp-udp', 'features']) }
+    { text: localeChrome[code].learn, items: items(['guide/tcp-udp', 'guide/pipeline', 'pipeline-cookbook', 'pipeline-language', 'features']) }
   ]
   const platform = [
     {
@@ -1081,6 +1128,7 @@ export default defineConfig({
           },
           { text: 'FAQ', link: '/faq' },
           { text: 'Guide', link: '/guide/' },
+          { text: 'Pipeline language', link: '/pipeline-language' },
           { text: 'Download', link: '/download' },
           { text: 'Changelog', link: '/changelog' }
         ],
@@ -1101,6 +1149,7 @@ export default defineConfig({
           '/modbus-tcp': tcpSidebarEn,
           '/hex-send': tcpSidebarEn,
           '/udp-broadcast-device-discovery': tcpSidebarEn,
+          '/pipeline-language': pipelineSidebarEn,
           '/guide/': [
             {
               text: 'Guide',
@@ -1190,6 +1239,7 @@ export default defineConfig({
           },
           { text: '常见问题', link: '/zh/faq' },
           { text: '使用指南', link: '/zh/guide/' },
+          { text: '管道语言', link: '/zh/pipeline-language' },
           { text: '下载', link: '/zh/download' },
           { text: '更新日志', link: '/zh/changelog' }
         ],
@@ -1210,6 +1260,7 @@ export default defineConfig({
           '/zh/modbus-tcp': tcpSidebarZh,
           '/zh/hex-send': tcpSidebarZh,
           '/zh/udp-broadcast-device-discovery': tcpSidebarZh,
+          '/zh/pipeline-language': pipelineSidebarZh,
           '/zh/guide/': [
             {
               text: '使用指南',

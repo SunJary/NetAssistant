@@ -21,9 +21,18 @@ use crate::core::toolbox_extra::{
 };
 use crate::export::{self, ExportFormat};
 use crate::log_writer::LogWriter;
-use crate::message::{MAX_KEEP_LAST, Message, MessageDirection, MessageType};
+use crate::message::{
+    Derived, MAX_KEEP_LAST, Message, MessageDirection, MessageDisplayMode, MessageType, PipeStatus,
+};
 use crate::network::events::{
     ConnectionEvent, MqttCommand, MqttPublishMeta, NetCounters, WireMessage,
+};
+use crate::pipeline::eval::{self, EvalInput};
+use crate::pipeline::registry::Tag;
+use crate::pipeline::secret::SecretStore;
+use crate::pipeline::{
+    self, ChartView, CompiledChart, CompiledPipeline, DisplayPipeline, DisplayPipelines,
+    SeriesStore, ViewSelection,
 };
 use crate::reply::ReplyRulesStore;
 use crate::reply::model::{ReplyRule, ReplyRulesConfig};
@@ -48,9 +57,9 @@ use crate::ui::connection_tab::{
 use crate::ui::dialog::{
     DecoderSelectionDialogState, ImportFileDialogState, MqttSubscriptionDialogState,
     ReplyRuleEditDialogState, ReplyRulesCopyDialogState, ReplyRulesDialogState,
-    StressConfigDialogState, TimedTaskDialogState, TransferStatusKind, open_import_file_dialog,
-    open_new_connection_dialog, open_rename_connection_dialog, open_stress_config_dialog,
-    open_timed_task_dialog,
+    StressConfigDialogState, TimedTaskDialogState, TransferStatusKind, open_chart_dialog,
+    open_import_file_dialog, open_new_connection_dialog, open_pipeline_editor_dialog,
+    open_rename_connection_dialog, open_stress_config_dialog, open_timed_task_dialog,
 };
 use crate::ui::main_window::MainWindow;
 
@@ -158,6 +167,255 @@ pub struct FileHashJob {
     pub computing: Vec<&'static str>,
     /// 读取失败原因（OS 错误文案），Some 时行区显示 error 行
     pub error: Option<String>,
+}
+
+/// 单次批量入队允许计算管道消息的上限。
+///
+/// 洪泛/压测场景下，一批可能是数万条；逐条解密会让 UI 线程卡住数秒。
+/// 超过上限时整批标记为「未处理」（Skipped），既不阻塞也不假装成功。
+const PIPELINE_BATCH_LIMIT: usize = 1000;
+
+/// 管道输出文本驻留上限（规划 D13）：超过则只留状态，显示时按需重算。
+const PIPELINE_TEXT_LIMIT: usize = 64 * 1024;
+
+/// 图表停靠条的会话级状态（按标签页；高度与可见性另存全局配置）
+pub struct ChartDockState {
+    /// 是否显示停靠条
+    pub visible: bool,
+    /// 折叠为 36px 摘要条
+    pub collapsed: bool,
+    /// 展开高度（px，180–480）
+    pub height: f32,
+    /// 是否正在拖拽调整高度
+    pub resizing: bool,
+    /// 拖拽起点（鼠标 y）
+    pub anchor_y: Pixels,
+    /// 拖拽开始时的展开高度
+    pub start_height: f32,
+}
+
+impl ChartDockState {
+    fn new(visible: bool, height: f32) -> Self {
+        Self {
+            visible,
+            collapsed: false,
+            height,
+            resizing: false,
+            anchor_y: px(0.0),
+            start_height: height,
+        }
+    }
+}
+
+/// 单连接的展示视图运行时状态。
+///
+/// 只持有**编译结果**：运行期不访问钥匙串、不重复解析步骤。
+pub struct TabViewState {
+    /// 当前选中的管道 + 输出格式（持久化到配置）
+    pub selection: ViewSelection,
+    /// 编译后的管道；`None` = 原始视图或编译失败
+    pub compiled: Option<Arc<CompiledPipeline>>,
+    /// 编译/加载错误（UI 在视图菜单里展示）
+    pub error: Option<String>,
+    /// 编译后的图表表达式
+    pub chart: Option<CompiledChart>,
+    pub chart_error: Option<String>,
+    /// 是否显式配置过图表（决定停靠条默认是否出现：没配就不占位）
+    pub chart_configured: bool,
+    /// 图表点集（独立于消息保留窗口）
+    pub series: SeriesStore,
+    /// 消息区底部图表停靠条状态
+    pub chart_dock: ChartDockState,
+}
+
+impl TabViewState {
+    /// 图表序列的指纹：管道指纹与表达式指纹的组合
+    fn chart_fp(&self) -> u64 {
+        self.compiled
+            .as_ref()
+            .map(|pipeline| pipeline.fp)
+            .unwrap_or(0)
+            ^ self.chart.as_ref().map(|chart| chart.fp).unwrap_or(0)
+    }
+}
+
+/// 把一条接收消息送进管道，结果写入消息的派生槽。
+///
+/// 返回管道主值（供图表取值）；失败/跳过返回 None。
+fn apply_pipeline_to_message(
+    compiled: &CompiledPipeline,
+    message: &Message,
+) -> Option<crate::pipeline::value::Value> {
+    if message.direction != MessageDirection::Received {
+        return None;
+    }
+    let input = EvalInput {
+        rx: &message.raw_data,
+        at: message.at(),
+        main: None,
+        keys: &compiled.keys,
+    };
+    match eval::run(&compiled.program, &input) {
+        Ok(out) => {
+            let text = out.value.to_text();
+            let stored = if text.len() <= PIPELINE_TEXT_LIMIT {
+                Some(Arc::from(text))
+            } else {
+                None
+            };
+            message.set_derived(Derived {
+                view_fp: compiled.fp,
+                text: stored,
+                status: PipeStatus::Ok,
+            });
+            Some(out.value)
+        }
+        Err(failure) => {
+            debug!(
+                "[管道] 标签连接 {} 消息 {} 失败: {}",
+                compiled.name,
+                message.id,
+                failure.describe()
+            );
+            message.set_derived(Derived {
+                view_fp: compiled.fp,
+                text: None,
+                status: PipeStatus::Failed {
+                    step: failure.step.min(u8::MAX as usize) as u8,
+                },
+            });
+            None
+        }
+    }
+}
+
+/// 按配置编译管道与图表（不触发重算）；`state.selection` 为唯一依据。
+///
+/// 密钥是全局的：`secrets` 由 `NetAssistantApp` 统一持有，所有标签页共用一份。
+fn load_view_compiled(
+    storage: &ConfigStorage,
+    secrets: &SecretStore,
+    tab_id: &str,
+    state: &mut TabViewState,
+) {
+    state.compiled = None;
+    state.error = None;
+    if let Some(id) = state.selection.pipeline_id.clone() {
+        match storage.display_pipelines().find(&id) {
+            Some(config) => match pipeline::store::compile(config, secrets) {
+                Ok(compiled) => {
+                    // 引用但未录入的密钥不会阻止保存，但要在视图菜单里说清楚
+                    if !compiled.missing_keys.is_empty() {
+                        state.error = Some(format!(
+                            "密钥未设置：{}（执行到该步会失败）",
+                            compiled.missing_keys.join(", ")
+                        ));
+                    }
+                    state.compiled = Some(Arc::new(compiled));
+                }
+                Err(error) => state.error = Some(error.describe()),
+            },
+            None => {
+                // 规划 E3：悬空引用回落原始视图，并给出可读提示
+                state.error = Some(format!("管道 {} 已不存在，已回落原始视图", id));
+                state.selection.pipeline_id = None;
+            }
+        }
+    }
+    // 图表始终编译（未配置时使用默认表达式），序列独立累积
+    state.chart = None;
+    state.chart_error = None;
+    state.chart_configured = storage.has_chart_view(tab_id);
+    match pipeline::store::compile_chart(&storage.chart_view(tab_id)) {
+        Ok(chart) => state.chart = Some(chart),
+        Err(error) => state.chart_error = Some(error.describe()),
+    }
+}
+
+/// 空密钥表（原始视图下的图表求值用）
+fn empty_keys() -> &'static HashMap<String, Arc<str>> {
+    static EMPTY: std::sync::OnceLock<HashMap<String, Arc<str>>> = std::sync::OnceLock::new();
+    EMPTY.get_or_init(HashMap::new)
+}
+
+/// 图表横轴/纵轴取值：只接受数值。
+fn chart_number(value: &crate::pipeline::value::Value) -> Option<f64> {
+    value.to_number().ok().filter(|n| n.is_finite())
+}
+
+/// 把编译错误的「第 N 步第 M 列」换算成编辑器里的（行、起列、止列）
+///
+/// 行列都是 0 基字符下标。解析器对**去掉首尾空白后的行**计数，所以列要再补回缩进。
+/// 行内没有内容时不给标记（空行画不出波浪线）。
+fn editor_error_mark(text: &str, error: &pipeline::store::CompileError) -> Option<(u32, u32, u32)> {
+    let line_index = error.step?.checked_sub(1)?;
+    let line = text.lines().nth(line_index)?;
+    let body = line.trim();
+    let body_chars = body.chars().count();
+    if body_chars == 0 {
+        return None;
+    }
+    let lead_bytes = line.len() - line.trim_start().len();
+    let lead_chars = line[..lead_bytes].chars().count();
+    let column = error.column.unwrap_or(1).saturating_sub(1);
+    let start = (lead_chars + column).min(body_chars - 1);
+    Some((line_index as u32, start as u32, (start + 1) as u32))
+}
+
+/// 编辑器右栏的页签：函数列表 / 语法文档 / 密钥
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EditorRightTab {
+    Functions,
+    Doc,
+    Keys,
+}
+
+/// 管道编辑器对话框状态
+pub struct PipelineEditorState {
+    pub tab_id: String,
+    /// 正在编辑的管道 id；None = 新建
+    pub selected_id: Option<String>,
+    pub name_input: Entity<InputState>,
+    pub steps_input: Entity<EditorState>,
+    pub key_name_input: Entity<InputState>,
+    /// 密钥内容输入框（掩码显示，保存时取 `unmask_value()`）
+    pub key_value_input: Entity<InputState>,
+    /// 函数面板搜索框
+    pub function_query: Entity<InputState>,
+    /// 搜索词快照（渲染时不必再读 Entity）
+    pub function_query_text: String,
+    /// 函数面板标签筛选（多选取并集；与搜索词取交集）
+    pub function_tags: Vec<Tag>,
+    /// 标签筛选区是否展开（默认折叠，只显示已选标签）
+    pub tags_expanded: bool,
+    /// 右栏当前页签（函数 / 文档 / 密钥）
+    pub right_tab: EditorRightTab,
+    /// 待确认删除的密钥名（点一次变成「确认删除」，再点一次才真正删除）
+    pub pending_key_delete: Option<String>,
+    /// 当前步骤引用但还没有值的密钥名（密钥页签里置顶提示 + 一键录入）
+    pub missing_keys: Vec<String>,
+    /// (是否成功, 文案)
+    pub status: Option<(bool, String)>,
+    /// 预览文本（第一条接收消息跑管道的输出或错误）
+    pub preview: Option<String>,
+    /// 最近一次编译错误（用于编辑器波浪线诊断）
+    pub error: Option<pipeline::store::CompileError>,
+    /// 预览防抖代数：只有最新一次改动会刷新
+    pub preview_seq: u64,
+    /// 步骤输入变化 → 触发防抖预览
+    pub steps_subscription: Option<Subscription>,
+    /// 函数搜索框变化 → 重绘列表
+    pub function_subscription: Option<Subscription>,
+}
+
+/// 图表对话框状态
+pub struct ChartDialogState {
+    pub tab_id: String,
+    pub x_input: Entity<InputState>,
+    pub y_input: Entity<InputState>,
+    /// 显示最近多少个点（100 / 500 / 2000 三档）
+    pub display: usize,
+    pub status: Option<String>,
 }
 
 pub struct NetAssistantApp {
@@ -304,6 +562,17 @@ pub struct NetAssistantApp {
     // 客户端在构造时注入，服务端通过 `ReplyRulesStoreReady` 事件运行时下发。
     pub reply_rules_store: Arc<ReplyRulesStore>,
     pub server_reply_rules_stores: HashMap<String, Arc<ReplyRulesStore>>,
+
+    // 全局密钥存储（系统钥匙串优先）：密钥不绑定连接，所有管道共用同一份
+    pub secrets: Arc<SecretStore>,
+
+    // 展示管线运行时状态（按 tab_id 索引）：编译结果与图表序列。
+    // 只在 tab 打开时创建；配置里的视图选择是持久化真源。
+    pub pipeline_views: HashMap<String, TabViewState>,
+    /// 管道编辑器对话框
+    pub pipeline_editor: Option<PipelineEditorState>,
+    /// 图表对话框
+    pub chart_dialog: Option<ChartDialogState>,
 
     // 语言切换下拉菜单状态
     pub show_language_menu: bool,
@@ -681,6 +950,10 @@ impl NetAssistantApp {
             // 使客户端连接与 UI 共享同一个规则集（UDP/TCP 客户端构造时注入）
             reply_rules_store,
             server_reply_rules_stores: HashMap::new(),
+            secrets: Arc::new(SecretStore::new()),
+            pipeline_views: HashMap::new(),
+            pipeline_editor: None,
+            chart_dialog: None,
             // 语言切换下拉菜单
             show_language_menu: false,
             // 添加客户端对话框状态（UDP服务端专用）
@@ -763,8 +1036,9 @@ impl NetAssistantApp {
 
         // 连接列表搜索：输入即过滤（纯本地字符串匹配，无异步扫描）
         let connection_search_input = app.connection_search_input.clone();
-        app.connection_search_subscription =
-            Some(cx.subscribe(&connection_search_input, move |app, input, event, cx| {
+        app.connection_search_subscription = Some(cx.subscribe(
+            &connection_search_input,
+            move |app, input, event, cx| {
                 if matches!(event, InputEvent::Change) {
                     let value = input.read(cx).value().to_string();
                     if app.connection_query != value {
@@ -772,7 +1046,8 @@ impl NetAssistantApp {
                         cx.notify();
                     }
                 }
-            }));
+            },
+        ));
 
         // 工具箱输入变化 → 重绘以即时刷新输出区（输入 → 即时输出骨架）
         let toolbox_inputs = [
@@ -909,9 +1184,11 @@ impl NetAssistantApp {
                 None => return,
             };
             let bg_executor_conn = async_app.background_executor().clone();
+            // 快节拍 16ms 对齐帧率(约 60fps): 同一帧内到达的网络事件合并成一次渲染。
+            // 没有已建立的连接时放慢到 250ms, 避免空闲空转(最迟 250ms 发现新事件)。
+            let mut delay = Duration::from_millis(16);
             loop {
-                // 16ms 节拍对齐帧率(约 60fps): 让同一帧内到达的网络事件合并成一次渲染
-                bg_executor_conn.timer(Duration::from_millis(16)).await;
+                bg_executor_conn.timer(delay).await;
                 // 排空优先: 一次 try_recv 循环把可用事件全部取出, 去掉旧的 500 条上限,
                 // 通道积压在整批渲染时一次性消化, 不产生"结束后仍在回放积压"的问题
                 let mut batch: Vec<ConnectionEvent> = Vec::with_capacity(128);
@@ -925,7 +1202,7 @@ impl NetAssistantApp {
                 let Some(app) = weak_app.upgrade() else {
                     return;
                 };
-                let _ = app.update(async_app, |app, cx| {
+                let fast = app.update(async_app, |app, cx| {
                     // 每拍同步网络层精确计数到显示(洪泛下 UI 侧批次累加可能漏计,且手动发送不产生连接事件,
                     // 故必须周期同步才能反映真实的发送/接收总数)。仅计数变化时才触发重绘。
                     let counters_changed = app.sync_net_counters_to_ui();
@@ -949,7 +1226,14 @@ impl NetAssistantApp {
                     {
                         cx.notify();
                     }
+                    // 有连接时保持 16ms 快节拍；否则放慢，减少空闲唤醒
+                    app.has_live_connection()
                 });
+                delay = if fast {
+                    Duration::from_millis(16)
+                } else {
+                    Duration::from_millis(250)
+                };
             }
         })
         .detach();
@@ -966,8 +1250,10 @@ impl NetAssistantApp {
                 None => return,
             };
             let bg_executor_stress = async_app.background_executor().clone();
+            // 压测运行中 250ms（对齐统计快照 4Hz）；未运行时放慢到 1s
+            let mut delay = Duration::from_millis(250);
             loop {
-                bg_executor_stress.timer(Duration::from_millis(250)).await;
+                bg_executor_stress.timer(delay).await;
                 let mut batch: Vec<StressEvent> = Vec::with_capacity(8);
                 while let Ok(event) = receiver.try_recv() {
                     batch.push(event);
@@ -976,11 +1262,18 @@ impl NetAssistantApp {
                     }
                 }
                 if batch.is_empty() {
-                    if weak_app_stress.upgrade().is_none() {
+                    let Some(app) = weak_app_stress.upgrade() else {
                         return;
-                    }
+                    };
+                    let running = app.update(async_app, |app, _| app.has_running_stress());
+                    delay = if running {
+                        Duration::from_millis(250)
+                    } else {
+                        Duration::from_millis(1000)
+                    };
                     continue;
                 }
+                delay = Duration::from_millis(250);
                 if let Some(app) = weak_app_stress.upgrade() {
                     let _ = app.update(async_app, |app, cx| {
                         for event in batch {
@@ -1006,8 +1299,7 @@ impl NetAssistantApp {
         // 上次更新回执：安装前写入，新版本启动后在这里确认结果。
         // 通知延迟到首帧渲染时弹出（此时 gpui-component 的 Root 已就绪）。
         if let Some(applied) = crate::update::take_applied() {
-            let current =
-                crate::update::verify::normalize_version(env!("APP_VERSION")).to_string();
+            let current = crate::update::verify::normalize_version(env!("APP_VERSION")).to_string();
             let to = crate::update::verify::normalize_version(&applied.to).to_string();
             if current == to {
                 app.update.applied_notice = Some((true, to));
@@ -1224,11 +1516,10 @@ impl NetAssistantApp {
                             if let Some(app) = weak_app_update.upgrade() {
                                 let version_for_ui = version.clone();
                                 let _ = app.update(async_app, |app, cx| {
-                                    app.update.phase =
-                                        crate::update::state::UpdatePhase::Ready {
-                                            version: version_for_ui,
-                                            package,
-                                        };
+                                    app.update.phase = crate::update::state::UpdatePhase::Ready {
+                                        version: version_for_ui,
+                                        package,
+                                    };
                                     app.update.show_tooltip = true;
                                     cx.notify();
                                 });
@@ -1368,10 +1659,8 @@ impl NetAssistantApp {
             let _ = app.update(async_app, |app, cx| match result {
                 Ok(path) => {
                     app.update.downloaded_package = Some(path);
-                    app.update.phase = crate::update::state::UpdatePhase::Available {
-                        version,
-                        size,
-                    };
+                    app.update.phase =
+                        crate::update::state::UpdatePhase::Available { version, size };
                     cx.notify();
                 }
                 Err(message) => {
@@ -2100,6 +2389,7 @@ impl NetAssistantApp {
             }
             self.connection_tabs.insert(tab_id.clone(), tab_state);
         }
+        self.ensure_pipeline_view(&tab_id);
         self.ensure_message_input_enter_subscription(&tab_id, cx);
         self.ensure_keep_last_subscription(&tab_id, cx);
         self.ensure_search_input_subscription(&tab_id, cx);
@@ -2586,7 +2876,7 @@ impl NetAssistantApp {
 
     /// 重算某个标签页的命中集合（按 `Message.id` 缓存，永不缓存下标）。
     ///
-    /// 匹配目标为消息原始内容 `get_content_by_type()`（与显示格式解耦），
+    /// 匹配目标为消息原始内容 `raw_text_transient()`（与显示格式解耦），
     /// 范围限定为当前可见集合（已应用客户端过滤），保证计数与用户所见一致。
     fn recalc_search_matches(&mut self, tab_id: &str) {
         let Some(tab_state) = self.connection_tabs.get_mut(tab_id) else {
@@ -2610,7 +2900,7 @@ impl NetAssistantApp {
                 continue;
             }
             if message
-                .get_content_by_type()
+                .raw_text_transient()
                 .to_lowercase()
                 .contains(&needle)
             {
@@ -3484,6 +3774,10 @@ impl NetAssistantApp {
 
         // 清理网络层计数器(避免残留条目被后续同步读取到已关闭的 tab)
         self.net_counters.remove(&tab_id);
+
+        // 清理展示管线运行时（含密钥快照与图表序列）：序列可能保留上万个点，
+        // 关闭标签页后必须释放，不能只靠进程退出
+        self.pipeline_views.remove(&tab_id);
 
         // 清理解码器控制通道(此前仅由 Disconnected 事件分支清理, 关闭标签页不走该分支)
         self.decoder_control_senders.remove(&tab_id);
@@ -5227,17 +5521,954 @@ impl NetAssistantApp {
         });
     }
 
-    /// 切换消息显示模式（原始/美化/压缩）
-    ///
-    /// 惰性计算: 仅切换标记并触发重绘,格式化由渲染可见项时按需填充
-    /// display_cache 完成,1 万条消息下切换为 O(1) 而非 O(全部消息)。
-    pub fn toggle_message_display_mode(&mut self, tab_id: String, cx: &mut Context<Self>) {
-        if let Some(tab_state) = self.connection_tabs.get_mut(&tab_id) {
-            let new_mode = tab_state.message_display_mode.next();
-            tab_state.message_display_mode = new_mode;
-            debug!("[消息显示模式] 标签页 {} 切换为: {:?}", tab_id, new_mode);
+    /// 按配置编译一条管道与图表（不触发重算）
+    fn reload_view_compiled(&self, tab_id: &str, state: &mut TabViewState) {
+        load_view_compiled(&self.storage, &self.secrets, tab_id, state)
+    }
+
+    /// 首次打开标签页时建立视图运行时（读取持久化的选择并编译）
+    fn ensure_pipeline_view(&mut self, tab_id: &str) {
+        if self.pipeline_views.contains_key(tab_id) {
+            return;
+        }
+        let selection = self.storage.view_selection(tab_id);
+        let chart_dock = ChartDockState::new(
+            self.storage.chart_dock_visible(),
+            self.storage.chart_dock_height(),
+        );
+        let mut state = TabViewState {
+            selection,
+            compiled: None,
+            error: None,
+            chart: None,
+            chart_error: None,
+            chart_configured: false,
+            series: SeriesStore::new(),
+            chart_dock,
+        };
+        self.reload_view_compiled(tab_id, &mut state);
+        let format = state.selection.format;
+        self.pipeline_views.insert(tab_id.to_string(), state);
+        // 渲染层仍读 `message_display_mode`：保持与持久化选择一致
+        if let Some(tab) = self.connection_tabs.get_mut(tab_id) {
+            tab.message_display_mode = format;
+        }
+    }
+
+    /// 切换数据视图（`None` = 原始视图）；会重算保留窗口并清空图表序列
+    pub fn select_display_pipeline(
+        &mut self,
+        tab_id: String,
+        pipeline_id: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(state) = self.pipeline_views.get_mut(&tab_id) else {
+            return;
+        };
+        if state.selection.pipeline_id == pipeline_id {
+            return;
+        }
+        state.selection.pipeline_id = pipeline_id;
+        state.error = None;
+        load_view_compiled(&self.storage, &self.secrets, &tab_id, state);
+        let selection = self.pipeline_views[&tab_id].selection.clone();
+        self.storage.set_view_selection(&tab_id, selection.clone());
+        if let Some(tab) = self.connection_tabs.get_mut(&tab_id) {
+            tab.message_display_mode = selection.format;
+            tab.view_menu_open = false;
+            // 「只看失败」是图表徽标的临时筛选，切视图后必须退出，否则原始视图会把消息全藏起来
+            tab.only_failed = false;
+        }
+        self.recompute_view(&tab_id);
+        debug!(
+            "[展示管线] 标签页 {} 切换视图: {:?}",
+            tab_id, selection.pipeline_id
+        );
+        cx.notify();
+    }
+
+    /// 切换输出格式（原始 / JSON 美化 / JSON 压缩）
+    pub fn set_display_format(
+        &mut self,
+        tab_id: String,
+        format: MessageDisplayMode,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(state) = self.pipeline_views.get_mut(&tab_id) else {
+            return;
+        };
+        if state.selection.format == format {
+            return;
+        }
+        state.selection.format = format;
+        let selection = state.selection.clone();
+        self.storage.set_view_selection(&tab_id, selection);
+        if let Some(tab) = self.connection_tabs.get_mut(&tab_id) {
+            tab.message_display_mode = format;
+        }
+        cx.notify();
+    }
+
+    /// 管道/密钥/图表配置变化后重新编译并重算保留窗口
+    pub fn reload_pipeline_view(&mut self, tab_id: &str, cx: &mut Context<Self>) {
+        if let Some(state) = self.pipeline_views.get_mut(tab_id) {
+            load_view_compiled(&self.storage, &self.secrets, tab_id, state);
+        }
+        self.recompute_view(tab_id);
+        if let Some(state) = self.pipeline_views.get(tab_id) {
+            let format = state.selection.format;
+            let has_pipeline = state.compiled.is_some();
+            if let Some(tab) = self.connection_tabs.get_mut(tab_id) {
+                tab.message_display_mode = format;
+                // 管道没了（删除 / 编译失败）就退出「只看失败」，避免列表被永久过滤
+                if !has_pipeline {
+                    tab.only_failed = false;
+                }
+            }
+        }
+        cx.notify();
+    }
+
+    /// 保存管道集合后刷新所有打开标签页（只重编受影响的视图）
+    pub fn save_display_pipelines(&mut self, pipelines: DisplayPipelines, cx: &mut Context<Self>) {
+        self.storage.save_display_pipelines(pipelines);
+        let tab_ids: Vec<String> = self.pipeline_views.keys().cloned().collect();
+        for tab_id in tab_ids {
+            self.reload_pipeline_view(&tab_id, cx);
+        }
+    }
+
+    /// 对当前保留窗口逐条重算管道结果（切视图 / 换密钥 / 编辑管道后调用）
+    fn recompute_view(&mut self, tab_id: &str) {
+        let Some(pipeline) = self
+            .pipeline_views
+            .get(tab_id)
+            .and_then(|state| state.compiled.clone())
+        else {
+            // 原始视图：丢弃全部派生结果
+            if let Some(tab) = self.connection_tabs.get(tab_id) {
+                let messages = tab.message_list.messages.clone();
+                for message in messages.iter() {
+                    message.clear_derived();
+                }
+            }
+            if let Some(tab) = self.connection_tabs.get_mut(tab_id) {
+                tab.message_list.recount_views();
+            }
+            if let Some(state) = self.pipeline_views.get_mut(tab_id) {
+                state.series.clear();
+            }
+            return;
+        };
+        if let Some(tab) = self.connection_tabs.get(tab_id) {
+            let messages = tab.message_list.messages.clone();
+            for message in messages.iter() {
+                if message.direction == MessageDirection::Received {
+                    apply_pipeline_to_message(&pipeline, message);
+                }
+            }
+        }
+        if let Some(tab) = self.connection_tabs.get_mut(tab_id) {
+            tab.message_list.recount_views();
+        }
+        if let Some(state) = self.pipeline_views.get_mut(tab_id) {
+            state.series.clear();
+        }
+    }
+
+    /// 保存图表配置并重编译（不影响消息视图）
+    pub fn save_chart_view(&mut self, tab_id: String, view: ChartView, cx: &mut Context<Self>) {
+        self.storage.set_chart_view(&tab_id, view);
+        if let Some(state) = self.pipeline_views.get_mut(&tab_id) {
+            let previous_fp = state.chart.as_ref().map(|chart| chart.fp);
+            match pipeline::store::compile_chart(&self.storage.chart_view(&tab_id)) {
+                Ok(chart) => {
+                    // 指纹不含 display：只改「显示最近 N 点」时保留历史点
+                    let same_expression = previous_fp == Some(chart.fp);
+                    state.chart = Some(chart);
+                    state.chart_error = None;
+                    if !same_expression {
+                        state.series.clear();
+                    }
+                }
+                Err(error) => {
+                    state.chart = None;
+                    state.chart_error = Some(error.describe());
+                    state.series.clear();
+                }
+            }
+            // 主动配置了图表：标记已配置，并把停靠条打开让用户直接看到曲线（或表达式错误）
+            state.chart_configured = true;
+            state.chart_dock.visible = true;
+        }
+        self.storage.set_chart_dock_visible(true);
+        cx.notify();
+    }
+
+    // ========================================================================
+    // 图表停靠条
+    // ========================================================================
+
+    /// 显示 / 隐藏停靠条（写全局配置，所有标签页下次打开沿用）
+    pub fn toggle_chart_dock(&mut self, tab_id: &str, cx: &mut Context<Self>) {
+        let Some(state) = self.pipeline_views.get_mut(tab_id) else {
+            return;
+        };
+        state.chart_dock.visible = !state.chart_dock.visible;
+        let visible = state.chart_dock.visible;
+        self.storage.set_chart_dock_visible(visible);
+        cx.notify();
+    }
+
+    /// 展开 / 折叠为摘要条（会话级，不落盘）
+    pub fn set_chart_dock_collapsed(
+        &mut self,
+        tab_id: &str,
+        collapsed: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(state) = self.pipeline_views.get_mut(tab_id) else {
+            return;
+        };
+        if state.chart_dock.collapsed == collapsed {
+            return;
+        }
+        state.chart_dock.collapsed = collapsed;
+        cx.notify();
+    }
+
+    /// 开始拖拽停靠条上沿（grip 或双击复位前调用）
+    pub fn start_chart_dock_resize(
+        &mut self,
+        tab_id: &str,
+        mouse_y: Pixels,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(state) = self.pipeline_views.get_mut(tab_id) else {
+            return;
+        };
+        state.chart_dock.resizing = true;
+        state.chart_dock.anchor_y = mouse_y;
+        state.chart_dock.start_height = state.chart_dock.height;
+        cx.notify();
+    }
+
+    /// 拖拽中：向上拖变高（鼠标 y 减小 → 高度增加），夹在 180–480
+    pub fn resize_chart_dock(&mut self, tab_id: &str, mouse_y: Pixels, cx: &mut Context<Self>) {
+        let Some(state) = self.pipeline_views.get_mut(tab_id) else {
+            return;
+        };
+        if !state.chart_dock.resizing {
+            return;
+        }
+        let delta = f32::from(state.chart_dock.anchor_y - mouse_y);
+        let target = (state.chart_dock.start_height + delta).clamp(
+            crate::config::storage::CHART_DOCK_MIN_HEIGHT,
+            crate::config::storage::CHART_DOCK_MAX_HEIGHT,
+        );
+        if (state.chart_dock.height - target).abs() > 0.5 {
+            state.chart_dock.height = target;
             cx.notify();
         }
+    }
+
+    /// 结束拖拽：高度落盘
+    pub fn end_chart_dock_resize(&mut self, tab_id: &str, cx: &mut Context<Self>) {
+        let Some(state) = self.pipeline_views.get_mut(tab_id) else {
+            return;
+        };
+        if !state.chart_dock.resizing {
+            return;
+        }
+        state.chart_dock.resizing = false;
+        let height = state.chart_dock.height;
+        self.storage.set_chart_dock_height(height);
+        cx.notify();
+    }
+
+    /// 双击 grip：高度复位为默认 240 并落盘
+    pub fn reset_chart_dock_height(&mut self, tab_id: &str, cx: &mut Context<Self>) {
+        let Some(state) = self.pipeline_views.get_mut(tab_id) else {
+            return;
+        };
+        state.chart_dock.height = crate::config::storage::CHART_DOCK_DEFAULT_HEIGHT;
+        state.chart_dock.collapsed = false;
+        state.chart_dock.resizing = false;
+        self.storage
+            .set_chart_dock_height(crate::config::storage::CHART_DOCK_DEFAULT_HEIGHT);
+        cx.notify();
+    }
+
+    /// 切换「最近 N 点」显示窗口：只过滤绘制，不重跑管道、不丢历史
+    pub fn set_chart_display(&mut self, tab_id: &str, display: usize, cx: &mut Context<Self>) {
+        let mut view = self.storage.chart_view(tab_id);
+        if view.display == display {
+            return;
+        }
+        view.display = display;
+        self.storage.set_chart_view(tab_id, view.clone());
+        if let Some(state) = self.pipeline_views.get_mut(tab_id) {
+            if let Some(chart) = state.chart.as_mut() {
+                chart.display = view.display_points();
+            }
+        }
+        cx.notify();
+    }
+
+    /// 失败徽标：切换「仅看失败」筛选（图表停靠条头部与消息列表共用口径）
+    pub fn toggle_only_failed(&mut self, tab_id: &str, cx: &mut Context<Self>) {
+        let Some(tab) = self.connection_tabs.get_mut(tab_id) else {
+            return;
+        };
+        tab.only_failed = !tab.only_failed;
+        // 可见集合变了，搜索命中需要重算
+        tab.search_dirty = tab.search_open;
+        cx.notify();
+    }
+
+    // ========================================================================
+    // 管道编辑器 / 图表对话框
+    // ========================================================================
+
+    /// 打开管道编辑器（默认定位到第一条管道；没有管道时为新建）
+    pub fn open_pipeline_editor(
+        &mut self,
+        tab_id: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use gpui_kit::component::ActiveTheme as _;
+
+        let name_input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(t!("pipeline_editor.name_placeholder"))
+        });
+        let steps_input = cx.new(|cx| {
+            EditorState::new(window, cx)
+                .line_number(true)
+                .folding(false)
+                .language(pipeline::highlight::LANGUAGE)
+                .placeholder(t!("pipeline_editor.steps_placeholder"))
+        });
+        // 语法着色 + 错误波浪线依赖编辑器样式（默认样式没有配色解析器）
+        steps_input.update(cx, |state, cx| {
+            let theme = cx.theme();
+            let mut style = gpui_kit::base::input::InputEditorStyle::default();
+            style.highlight_styles = theme.highlight_theme.clone();
+            style.diagnostics = gpui_kit::base::input::DiagnosticColors {
+                error: theme.danger,
+                ..Default::default()
+            };
+            state.set_editor_style(style);
+            state.set_highlighter_factory(pipeline::highlight::factory(), cx);
+        });
+        let key_name_input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(t!("pipeline_editor.key_name_placeholder"))
+        });
+        let key_value_input = cx.new(|cx| {
+            InputState::new(window, cx)
+                // 密钥内容掩码显示：界面上只看得到圆点，保存时取 unmask_value()
+                .masked(true)
+                .placeholder(t!("pipeline_editor.key_value_placeholder"))
+        });
+        let function_query = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(t!("pipeline_editor.function_search_placeholder"))
+        });
+        self.pipeline_editor = Some(PipelineEditorState {
+            tab_id: tab_id.clone(),
+            selected_id: None,
+            name_input,
+            steps_input: steps_input.clone(),
+            key_name_input,
+            key_value_input,
+            function_query: function_query.clone(),
+            function_query_text: String::new(),
+            function_tags: Vec::new(),
+            tags_expanded: false,
+            right_tab: EditorRightTab::Functions,
+            pending_key_delete: None,
+            missing_keys: Vec::new(),
+            status: None,
+            preview: None,
+            error: None,
+            preview_seq: 0,
+            steps_subscription: None,
+            function_subscription: None,
+        });
+        // 步骤改动 → 防抖刷新 trace 预览与错误定位
+        let steps_subscription = cx.subscribe(&steps_input, |app, _input, event, cx| {
+            if matches!(event, InputEvent::Change) {
+                app.schedule_editor_preview(cx);
+            }
+        });
+        // 函数搜索 → 过滤列表
+        let function_subscription = cx.subscribe(&function_query, |app, input, event, cx| {
+            if matches!(event, InputEvent::Change) {
+                let query = input.read(cx).value().to_string();
+                if let Some(editor) = app.pipeline_editor.as_mut()
+                    && editor.function_query_text != query
+                {
+                    editor.function_query_text = query;
+                    cx.notify();
+                }
+            }
+        });
+        if let Some(editor) = self.pipeline_editor.as_mut() {
+            editor.steps_subscription = Some(steps_subscription);
+            editor.function_subscription = Some(function_subscription);
+        }
+        let first = self
+            .storage
+            .display_pipelines()
+            .items
+            .first()
+            .map(|pipeline| pipeline.id.clone());
+        if let Some(id) = first {
+            self.editor_select_pipeline(Some(id), window, cx);
+        }
+        open_pipeline_editor_dialog(cx.entity().downgrade(), window, cx);
+        cx.notify();
+    }
+
+    /// 步骤改动后延迟刷新预览（300ms），连续输入只算最后一次
+    fn schedule_editor_preview(&mut self, cx: &mut Context<Self>) {
+        let Some(editor) = self.pipeline_editor.as_mut() else {
+            return;
+        };
+        editor.preview_seq = editor.preview_seq.wrapping_add(1);
+        let seq = editor.preview_seq;
+        cx.spawn(
+            async move |this: WeakEntity<Self>, async_cx: &mut AsyncApp| {
+                async_cx
+                    .background_executor()
+                    .timer(Duration::from_millis(300))
+                    .await;
+                let _ = this.update(async_cx, |app, cx| {
+                    let is_latest = app
+                        .pipeline_editor
+                        .as_ref()
+                        .is_some_and(|editor| editor.preview_seq == seq);
+                    if is_latest {
+                        app.refresh_editor_preview(cx);
+                    }
+                });
+            },
+        )
+        .detach();
+    }
+
+    /// 函数面板双击：在光标处插入调用模板
+    ///
+    /// 加解密函数预填 `key: hex_decode(secret.)` 并把光标放在名字前，
+    /// 用户只需要打密钥名，或者从右栏密钥页签点一下名字——这是管道里最容易漏的一步。
+    pub fn editor_insert_function(
+        &mut self,
+        name: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(editor) = self.pipeline_editor.as_ref() else {
+            return;
+        };
+        let crypto = pipeline::registry::is_crypto(name);
+        let steps_input = editor.steps_input.clone();
+        steps_input.update(cx, |state, cx| {
+            if crypto {
+                state.insert(format!("{}(key: hex_decode(secret.))", name), window, cx);
+            } else {
+                state.insert(format!("{}()", name), window, cx);
+            }
+            // 光标落到括号内，直接可以输参数
+            let position = state.cursor_position();
+            if position.character > 0 {
+                // 往回挪两个字符：落在 `secret.` 之后、两个 `)` 之前
+                state.set_cursor_position(
+                    gpui_kit::base::input::Position::new(
+                        position.line,
+                        position.character.saturating_sub(2),
+                    ),
+                    window,
+                    cx,
+                );
+            }
+            state.focus(window, cx);
+        });
+        cx.notify();
+    }
+
+    /// 切换编辑器右栏页签（函数 / 文档 / 密钥）
+    pub fn editor_set_right_tab(&mut self, tab: EditorRightTab, cx: &mut Context<Self>) {
+        if let Some(editor) = self.pipeline_editor.as_mut() {
+            editor.right_tab = tab;
+            // 离开密钥页签时清掉「确认删除」，避免下次进来直接误删
+            editor.pending_key_delete = None;
+        }
+        cx.notify();
+    }
+
+    /// 函数面板标签多选（同一标签再点一次取消；多选之间取并集）
+    pub fn editor_toggle_function_tag(&mut self, tag: Tag, cx: &mut Context<Self>) {
+        if let Some(editor) = self.pipeline_editor.as_mut() {
+            if let Some(index) = editor.function_tags.iter().position(|t| *t == tag) {
+                editor.function_tags.remove(index);
+            } else {
+                editor.function_tags.push(tag);
+            }
+        }
+        cx.notify();
+    }
+
+    /// 展开 / 折叠函数面板的标签筛选区
+    pub fn editor_toggle_tag_panel(&mut self, cx: &mut Context<Self>) {
+        if let Some(editor) = self.pipeline_editor.as_mut() {
+            editor.tags_expanded = !editor.tags_expanded;
+        }
+        cx.notify();
+    }
+
+    /// 清空函数面板的全部筛选（标签 + 搜索词）
+    pub fn editor_clear_function_filters(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(editor) = self.pipeline_editor.as_ref() else {
+            return;
+        };
+        let function_query = editor.function_query.clone();
+        function_query.update(cx, |input, cx| input.set_value(String::new(), window, cx));
+        if let Some(editor) = self.pipeline_editor.as_mut() {
+            editor.function_query_text.clear();
+            editor.function_tags.clear();
+        }
+        cx.notify();
+    }
+
+    /// 在右栏打开语法文档（与编辑器并排，函数面板随时切回）
+    pub fn editor_show_doc(&mut self, cx: &mut Context<Self>) {
+        self.editor_set_right_tab(EditorRightTab::Doc, cx);
+    }
+
+    /// 编辑器载入指定管道（`None` = 新建空白）
+    pub fn editor_select_pipeline(
+        &mut self,
+        id: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(editor) = self.pipeline_editor.as_ref() else {
+            return;
+        };
+        let (name, steps) = match id
+            .as_ref()
+            .and_then(|id| self.storage.display_pipelines().find(id).cloned())
+        {
+            Some(pipeline) => (pipeline.name, pipeline.steps.join("\n")),
+            None => (String::new(), String::new()),
+        };
+        let name_input = editor.name_input.clone();
+        let steps_input = editor.steps_input.clone();
+        name_input.update(cx, |input, cx| input.set_value(name, window, cx));
+        steps_input.update(cx, |input, cx| input.set_value(steps, window, cx));
+        if let Some(editor) = self.pipeline_editor.as_mut() {
+            editor.selected_id = id;
+            editor.status = None;
+            editor.preview = None;
+            editor.error = None;
+            editor.missing_keys.clear();
+            editor.pending_key_delete = None;
+        }
+        self.refresh_editor_preview(cx);
+        cx.notify();
+    }
+
+    /// 保存编辑器内容（校验通过才落盘）
+    pub fn editor_save_pipeline(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let Some(editor) = self.pipeline_editor.as_ref() else {
+            return true;
+        };
+        let name = editor.name_input.read(cx).value().trim().to_string();
+        let steps_text = editor.steps_input.read(cx).value().to_string();
+        let selected_id = editor.selected_id.clone();
+        if name.is_empty() {
+            if let Some(editor) = self.pipeline_editor.as_mut() {
+                editor.status = Some((false, t!("pipeline_editor.name_required").to_string()));
+            }
+            cx.notify();
+            return false;
+        }
+        let steps: Vec<String> = steps_text.lines().map(|line| line.to_string()).collect();
+        let id = selected_id
+            .filter(|id| self.storage.display_pipelines().find(id).is_some())
+            .unwrap_or_else(|| format!("p_{}", uuid::Uuid::new_v4().simple()));
+        let pipeline = DisplayPipeline {
+            id: id.clone(),
+            name,
+            steps,
+        };
+        // 保存期校验：语法 / 未知函数 / 参数个数 / 算法能力表
+        if let Err(error) = pipeline::store::compile(&pipeline, &self.secrets) {
+            // 编译错误统一走编辑器错误条 + 波浪线，避免和状态行重复显示
+            if let Some(editor) = self.pipeline_editor.as_mut() {
+                editor.status = None;
+                editor.error = Some(error);
+            }
+            self.sync_editor_diagnostics(cx);
+            cx.notify();
+            return false;
+        }
+        let mut pipelines = self.storage.display_pipelines().clone();
+        pipelines.upsert(pipeline);
+        self.save_display_pipelines(pipelines, cx);
+        if let Some(editor) = self.pipeline_editor.as_mut() {
+            editor.selected_id = Some(id);
+            editor.status = Some((true, t!("pipeline_editor.saved").to_string()));
+        }
+        self.refresh_editor_preview(cx);
+        let _ = window;
+        cx.notify();
+        true
+    }
+
+    /// 删除编辑器里选中的管道
+    pub fn editor_delete_pipeline(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(editor) = self.pipeline_editor.as_ref() else {
+            return;
+        };
+        let Some(id) = editor.selected_id.clone() else {
+            return;
+        };
+        let mut pipelines = self.storage.display_pipelines().clone();
+        if !pipelines.remove(&id) {
+            return;
+        }
+        // 引用该管道的标签页回落原始视图（E3）
+        let affected: Vec<String> = self
+            .pipeline_views
+            .iter()
+            .filter(|(_, state)| state.selection.pipeline_id.as_deref() == Some(id.as_str()))
+            .map(|(tab_id, _)| tab_id.clone())
+            .collect();
+        self.save_display_pipelines(pipelines, cx);
+        for tab_id in affected {
+            self.select_display_pipeline(tab_id, None, cx);
+        }
+        self.editor_select_pipeline(None, window, cx);
+        if let Some(editor) = self.pipeline_editor.as_mut() {
+            editor.status = Some((true, t!("pipeline_editor.deleted").to_string()));
+        }
+        cx.notify();
+    }
+
+    /// 保存密钥到系统钥匙串（配置只记录名称）
+    ///
+    /// 密钥是全局的：保存后所有管道的密钥快照都失效，需要整体重算。
+    pub fn editor_save_secret(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(editor) = self.pipeline_editor.as_ref() else {
+            return;
+        };
+        let name = editor.key_name_input.read(cx).value().trim().to_string();
+        // 输入框是掩码的，取值必须走 unmask_value，否则会把圆点当成密钥内容存进去
+        let value = editor.key_value_input.read(cx).unmask_value().to_string();
+        if name.is_empty() || value.is_empty() {
+            if let Some(editor) = self.pipeline_editor.as_mut() {
+                editor.status = Some((false, t!("pipeline_editor.key_required").to_string()));
+            }
+            cx.notify();
+            return;
+        }
+        match self.secrets.set(&name, &value) {
+            Ok(()) => {
+                self.storage.add_key_name(&name);
+                if let Some(editor) = self.pipeline_editor.as_mut() {
+                    editor.status = Some((true, t!("pipeline_editor.key_saved").to_string()));
+                    editor.pending_key_delete = None;
+                    let key_value_input = editor.key_value_input.clone();
+                    key_value_input.update(cx, |input, cx| {
+                        input.set_value(String::new(), window, cx);
+                    });
+                }
+                self.reload_all_pipeline_views(cx);
+                // 密钥变化会改变解密结果，预览重新跑一遍
+                self.refresh_editor_preview(cx);
+            }
+            Err(error) => {
+                if let Some(editor) = self.pipeline_editor.as_mut() {
+                    editor.status = Some((false, error));
+                }
+            }
+        }
+        cx.notify();
+    }
+
+    /// 删除一个密钥（材料 + 配置里的名称），并重算所有管道
+    pub fn editor_delete_secret(&mut self, name: &str, cx: &mut Context<Self>) {
+        match self.secrets.remove(name) {
+            Ok(()) => {
+                self.storage.remove_key_name(name);
+                if let Some(editor) = self.pipeline_editor.as_mut() {
+                    editor.pending_key_delete = None;
+                    editor.status = Some((
+                        true,
+                        t!("pipeline_editor.key_deleted", name = name).to_string(),
+                    ));
+                }
+                self.reload_all_pipeline_views(cx);
+                self.refresh_editor_preview(cx);
+            }
+            Err(error) => {
+                if let Some(editor) = self.pipeline_editor.as_mut() {
+                    editor.status = Some((false, error));
+                }
+            }
+        }
+        cx.notify();
+    }
+
+    /// 把某个密钥名填进表单（覆盖已有密钥 / 补齐缺失密钥），光标落在内容框
+    pub fn editor_use_key(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(editor) = self.pipeline_editor.as_ref() else {
+            return;
+        };
+        let key_name_input = editor.key_name_input.clone();
+        let key_value_input = editor.key_value_input.clone();
+        key_name_input.update(cx, |input, cx| {
+            input.set_value(name.to_string(), window, cx)
+        });
+        key_value_input.update(cx, |input, cx| {
+            input.set_value(String::new(), window, cx);
+            input.focus(window, cx);
+        });
+        if let Some(editor) = self.pipeline_editor.as_mut() {
+            editor.pending_key_delete = None;
+        }
+        cx.notify();
+    }
+
+    /// 所有标签页重新编译（密钥是全局的，换一把钥匙即全量失效）
+    fn reload_all_pipeline_views(&mut self, cx: &mut Context<Self>) {
+        let tab_ids: Vec<String> = self.pipeline_views.keys().cloned().collect();
+        for tab_id in tab_ids {
+            self.reload_pipeline_view(&tab_id, cx);
+        }
+    }
+
+    /// 点密钥名：把名称插到光标处。
+    ///
+    /// 只插名称、不插 `secret.`：双击加解密函数时已经预填了 `key: secret.`
+    /// 并把光标放在点号后面，再插一整段就会变成 `secret.secret.x`。
+    pub fn editor_insert_key_name(
+        &mut self,
+        name: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(editor) = self.pipeline_editor.as_ref() else {
+            return;
+        };
+        let steps_input = editor.steps_input.clone();
+        steps_input.update(cx, |state, cx| {
+            state.insert(name.to_string(), window, cx);
+            state.focus(window, cx);
+        });
+        cx.notify();
+    }
+
+    /// 删除密钥的两步确认：第一次点只标记，第二次点才真删
+    pub fn editor_confirm_key_delete(&mut self, name: &str, cx: &mut Context<Self>) {
+        if let Some(editor) = self.pipeline_editor.as_mut() {
+            if editor.pending_key_delete.as_deref() == Some(name) {
+                self.editor_delete_secret(name, cx);
+                return;
+            }
+            editor.pending_key_delete = Some(name.to_string());
+        }
+        cx.notify();
+    }
+
+    /// 用编辑器当前内容跑第一条接收消息，得到实时预览
+    pub fn refresh_editor_preview(&mut self, cx: &mut Context<Self>) {
+        let Some(editor) = self.pipeline_editor.as_ref() else {
+            return;
+        };
+        let tab_id = editor.tab_id.clone();
+        let steps_input = editor.steps_input.clone();
+        let text = steps_input.read(cx).value().to_string();
+        let steps: Vec<String> = text.lines().map(|line| line.to_string()).collect();
+        let id = editor
+            .selected_id
+            .clone()
+            .unwrap_or_else(|| "preview".to_string());
+        // 全是空行/注释：还算“还没写”，不报「管道没有任何步骤」
+        let blank = steps.iter().all(|line| {
+            let trimmed = line.trim();
+            trimmed.is_empty() || trimmed.starts_with('#') || trimmed.starts_with("//")
+        });
+        if blank {
+            if let Some(editor) = self.pipeline_editor.as_mut() {
+                editor.preview = None;
+                editor.error = None;
+                editor.missing_keys.clear();
+            }
+            self.sync_editor_diagnostics(cx);
+            cx.notify();
+            return;
+        }
+        let pipeline = DisplayPipeline {
+            id,
+            name: "preview".to_string(),
+            steps,
+        };
+        let compiled = pipeline::store::compile(&pipeline, &self.secrets);
+        let error = compiled.as_ref().err().cloned();
+        // 引用但未录入的密钥：密钥页签置顶提示，避免用户猜「为什么这一步失败」
+        let missing_keys = compiled
+            .as_ref()
+            .map(|compiled| compiled.missing_keys.clone())
+            .unwrap_or_default();
+        let preview = match compiled {
+            Err(error) => format!("✗ {}", error.describe()),
+            Ok(compiled) => {
+                let sample = self.connection_tabs.get(&tab_id).and_then(|tab| {
+                    tab.message_list
+                        .messages
+                        .iter()
+                        .rev()
+                        .find(|message| message.direction == MessageDirection::Received)
+                        .cloned()
+                });
+                match sample {
+                    None => t!("pipeline_editor.preview_no_message").to_string(),
+                    Some(message) => {
+                        let input = EvalInput {
+                            rx: &message.raw_data,
+                            at: message.at(),
+                            main: None,
+                            keys: &compiled.keys,
+                        };
+                        match eval::run(&compiled.program, &input) {
+                            Ok(out) => {
+                                let mut text = String::new();
+                                for step in &out.trace {
+                                    text.push_str(&format!(
+                                        "{} {} → [{}] {}\n",
+                                        step.step, step.label, step.type_name, step.text
+                                    ));
+                                }
+                                text.push_str("── 结果 ──\n");
+                                text.push_str(&out.value.to_text());
+                                text
+                            }
+                            Err(failure) => format!("✗ {}", failure.describe()),
+                        }
+                    }
+                }
+            }
+        };
+        if let Some(editor) = self.pipeline_editor.as_mut() {
+            editor.preview = Some(preview);
+            editor.error = error;
+            editor.missing_keys = missing_keys;
+        }
+        self.sync_editor_diagnostics(cx);
+        cx.notify();
+    }
+
+    /// 把 `editor.error` 画成编辑器里的波浪线（无错误则清空）
+    fn sync_editor_diagnostics(&mut self, cx: &mut Context<Self>) {
+        let Some(editor) = self.pipeline_editor.as_ref() else {
+            return;
+        };
+        let steps_input = editor.steps_input.clone();
+        let error = editor.error.clone();
+        let text = steps_input.read(cx).value().to_string();
+        let mark = error
+            .as_ref()
+            .and_then(|error| editor_error_mark(&text, error));
+        let message = error.as_ref().map(|error| error.message.clone());
+        steps_input.update(cx, |state, cx| {
+            let Some(diagnostics) = state.diagnostics_mut() else {
+                return;
+            };
+            diagnostics.clear();
+            if let (Some((line, start, end)), Some(message)) = (mark, message) {
+                diagnostics.push(
+                    gpui_kit::base::input::Diagnostic::new(
+                        gpui_kit::base::input::Position::new(line, start)
+                            ..gpui_kit::base::input::Position::new(line, end),
+                        message,
+                    )
+                    .with_severity(gpui_kit::base::input::DiagnosticSeverity::Error),
+                );
+            }
+            cx.notify();
+        });
+    }
+
+    pub fn close_pipeline_editor(&mut self, cx: &mut Context<Self>) {
+        self.pipeline_editor = None;
+        cx.notify();
+    }
+
+    /// 打开图表对话框
+    pub fn open_chart_dialog(
+        &mut self,
+        tab_id: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let view = self.storage.chart_view(&tab_id);
+        let display = view.display_points();
+        let x_input =
+            cx.new(|cx| InputState::new(window, cx).placeholder(t!("chart_view.x_placeholder")));
+        let y_input =
+            cx.new(|cx| InputState::new(window, cx).placeholder(t!("chart_view.y_placeholder")));
+        x_input.update(cx, |input, cx| input.set_value(view.x, window, cx));
+        y_input.update(cx, |input, cx| input.set_value(view.y, window, cx));
+        self.chart_dialog = Some(ChartDialogState {
+            tab_id,
+            x_input,
+            y_input,
+            display,
+            status: None,
+        });
+        open_chart_dialog(cx.entity().downgrade(), window, cx);
+        cx.notify();
+    }
+
+    /// 保存图表表达式
+    pub fn save_chart_dialog(&mut self, cx: &mut Context<Self>) -> bool {
+        let Some(dialog) = self.chart_dialog.as_ref() else {
+            return true;
+        };
+        let tab_id = dialog.tab_id.clone();
+        let base = self.storage.chart_view(&tab_id);
+        let view = ChartView {
+            kind: "line".to_string(),
+            x: dialog.x_input.read(cx).value().trim().to_string(),
+            y: dialog.y_input.read(cx).value().trim().to_string(),
+            window: base.window,
+            display: dialog.display,
+        };
+        // 保存期校验：表达式必须可解析
+        if let Err(error) = pipeline::store::compile_chart(&view) {
+            if let Some(dialog) = self.chart_dialog.as_mut() {
+                dialog.status = Some(error.describe());
+            }
+            cx.notify();
+            return false;
+        }
+        self.save_chart_view(tab_id, view, cx);
+        true
+    }
+
+    pub fn close_chart_dialog(&mut self, cx: &mut Context<Self>) {
+        self.chart_dialog = None;
+        cx.notify();
+    }
+
+    /// 对话框里切换「显示最近 N 点」（保存时一起落盘）
+    pub fn set_chart_dialog_display(&mut self, display: usize, cx: &mut Context<Self>) {
+        if let Some(dialog) = self.chart_dialog.as_mut() {
+            dialog.display = display;
+        }
+        cx.notify();
     }
 
     /// 折叠竖条开关（日志 / 自动回复）的点击反馈：写入气泡并安排到期清除。
@@ -5267,18 +6498,24 @@ impl NetAssistantApp {
         });
         cx.notify();
 
-        cx.spawn(async move |this: WeakEntity<Self>, async_cx: &mut AsyncApp| {
-            async_cx.background_executor().timer(RAIL_HINT_TTL).await;
-            let _ = this.update(async_cx, |app, cx| {
-                let Some(tab) = app.connection_tabs.get_mut(&tab_id) else {
-                    return;
-                };
-                if tab.rail_hint.as_ref().is_some_and(|h| h.shown_at == shown_at) {
-                    tab.rail_hint = None;
-                    cx.notify();
-                }
-            });
-        })
+        cx.spawn(
+            async move |this: WeakEntity<Self>, async_cx: &mut AsyncApp| {
+                async_cx.background_executor().timer(RAIL_HINT_TTL).await;
+                let _ = this.update(async_cx, |app, cx| {
+                    let Some(tab) = app.connection_tabs.get_mut(&tab_id) else {
+                        return;
+                    };
+                    if tab
+                        .rail_hint
+                        .as_ref()
+                        .is_some_and(|h| h.shown_at == shown_at)
+                    {
+                        tab.rail_hint = None;
+                        cx.notify();
+                    }
+                });
+            },
+        )
         .detach();
     }
 
@@ -5580,8 +6817,14 @@ impl NetAssistantApp {
         }
 
         // 连接对话框
-        set_ph!(self.connection_name_input, "new_connection.name_placeholder");
-        set_ph!(self.rename_connection_input, "rename_connection.placeholder");
+        set_ph!(
+            self.connection_name_input,
+            "new_connection.name_placeholder"
+        );
+        set_ph!(
+            self.rename_connection_input,
+            "rename_connection.placeholder"
+        );
         set_ph!(
             self.local_address_input,
             "new_connection.local_address_placeholder"
@@ -5624,11 +6867,20 @@ impl NetAssistantApp {
         );
 
         // 工具箱各组输入
-        set_ph!(self.toolbox_convert_text_input, "toolbox.convert_text_placeholder");
-        set_ph!(self.toolbox_convert_hex_input, "toolbox.convert_hex_placeholder");
+        set_ph!(
+            self.toolbox_convert_text_input,
+            "toolbox.convert_text_placeholder"
+        );
+        set_ph!(
+            self.toolbox_convert_hex_input,
+            "toolbox.convert_hex_placeholder"
+        );
         set_ph!(self.toolbox_checksum_input, "toolbox.checksum_placeholder");
         set_ph!(self.toolbox_hash_input, "toolbox.hash_placeholder");
-        set_ph!(self.toolbox_hash_compare_input, "toolbox.hash_compare_placeholder");
+        set_ph!(
+            self.toolbox_hash_compare_input,
+            "toolbox.hash_compare_placeholder"
+        );
         set_ph!(self.toolbox_ts_input, "toolbox.time_ts_placeholder");
         set_ph!(self.toolbox_date_input, "toolbox.time_date_placeholder");
         set_ph!(self.toolbox_json_input, "toolbox.json_placeholder");
@@ -5764,6 +7016,23 @@ impl NetAssistantApp {
         if need_notify {
             cx.notify();
         }
+    }
+
+    /// 是否存在已建立的连接（决定事件泵的快慢节拍）
+    fn has_live_connection(&self) -> bool {
+        self.connection_tabs
+            .values()
+            .any(|tab| tab.connected_at.is_some())
+    }
+
+    /// 是否有运行中的压测引擎（决定压测事件泵的快慢节拍）
+    fn has_running_stress(&self) -> bool {
+        self.connection_tabs.values().any(|tab| {
+            tab.stress_engine
+                .as_ref()
+                .and_then(|engine| engine.lock().ok().map(|guard| guard.is_some()))
+                .unwrap_or(false)
+        })
     }
 
     /// 每拍将网络层精确计数器快照同步到各 tab 的显示计数。
@@ -5922,21 +7191,77 @@ impl NetAssistantApp {
     fn flush_message_batch(
         &mut self,
         tab_id: Option<String>,
-        messages: Vec<Message>,
+        mut messages: Vec<Message>,
         need_notify: &mut bool,
     ) {
         if messages.is_empty() {
             return;
         }
-        if let Some(tab_id) = tab_id {
-            if let Some(tab_state) = self.connection_tabs.get_mut(&tab_id) {
-                tab_state.add_messages_batch(messages);
-                // 仅活动 tab 触发重绘：非活动 tab 的消息列表未挂载，notify 无意义；
-                // 列表状态已通过 splice 同步，切回时自然渲染最新数据。
-                // 压测场景下被压测 tab 常处于后台，此举可显著减少无效重绘。
-                if tab_id == self.active_tab {
-                    *need_notify = true;
+        let Some(tab_id) = tab_id else {
+            return;
+        };
+        // 规划 D1/D3：计算放在批量入队处（不在网络线程、不在渲染闭包）
+        let skip_all = messages.len() > PIPELINE_BATCH_LIMIT;
+        if let Some(view) = self.pipeline_views.get_mut(&tab_id) {
+            let fp = view.chart_fp();
+            let TabViewState {
+                compiled,
+                chart,
+                series,
+                ..
+            } = view;
+            let cap = chart.as_ref().map(|chart| chart.window).unwrap_or(500);
+            series.ensure(fp, cap);
+            let compiled_fp = compiled.as_ref().map(|pipeline| pipeline.fp).unwrap_or(0);
+            for message in messages.iter_mut() {
+                if message.direction != MessageDirection::Received {
+                    continue;
                 }
+                if skip_all {
+                    // 洪泛：整批跳过，既不阻塞 UI 也不假装成功
+                    message.set_derived(Derived {
+                        view_fp: compiled_fp,
+                        text: None,
+                        status: PipeStatus::Skipped,
+                    });
+                    continue;
+                }
+                let main_value = compiled
+                    .as_ref()
+                    .and_then(|compiled| apply_pipeline_to_message(compiled, message));
+                let Some(chart) = chart.as_ref() else {
+                    continue;
+                };
+                if compiled.is_some() && main_value.is_none() {
+                    // 管道失败：图表不拿原始密文当数据源（失败条数由视图计数承担）
+                    continue;
+                }
+                let keys = match compiled.as_ref() {
+                    Some(pipeline) => &pipeline.keys,
+                    None => empty_keys(),
+                };
+                let input = EvalInput {
+                    rx: &message.raw_data,
+                    at: message.at(),
+                    main: main_value,
+                    keys,
+                };
+                let x = eval::eval_standalone(&chart.x, &input);
+                let y = eval::eval_standalone(&chart.y, &input);
+                if let (Ok(x), Ok(y)) = (x, y)
+                    && let (Some(x), Some(y)) = (chart_number(&x), chart_number(&y))
+                {
+                    series.push(x, y);
+                }
+            }
+        }
+        if let Some(tab_state) = self.connection_tabs.get_mut(&tab_id) {
+            tab_state.add_messages_batch(messages);
+            // 仅活动 tab 触发重绘：非活动 tab 的消息列表未挂载，notify 无意义；
+            // 列表状态已通过 splice 同步，切回时自然渲染最新数据。
+            // 压测场景下被压测 tab 常处于后台，此举可显著减少无效重绘。
+            if tab_id == self.active_tab {
+                *need_notify = true;
             }
         }
     }
@@ -6291,7 +7616,12 @@ impl NetAssistantApp {
                         tab_state.reconnect_count = tab_state.reconnect_count.saturating_add(1);
                     }
                     tab_state.has_connected_once = true;
-                    tab_state.connected_at = Some(std::time::Instant::now());
+                    let connected_at = std::time::Instant::now();
+                    tab_state.connected_at = Some(connected_at);
+                    // 时长标签是独立实体：只重绘自己，不惊动整棵界面树
+                    tab_state.uptime_label.update(cx, |label, cx| {
+                        label.set_connected_at(Some(connected_at), cx)
+                    });
                     // 记录实际生效的本地端点(UDP 自动分配的端口只有这里能拿到)
                     tab_state.local_endpoint = Some(local_addr.to_string());
                     tab_state.error_message = None;
@@ -6313,6 +7643,9 @@ impl NetAssistantApp {
                     tab_state.is_connected = false;
                     // 断开后不再显示连接时刻（重连次数保留，用于判断是否反复掉线）
                     tab_state.connected_at = None;
+                    tab_state
+                        .uptime_label
+                        .update(cx, |label, cx| label.set_connected_at(None, cx));
                     // 终态错误(MQTT 首连失败 / broker 主动断开)已由 Error 给出更准确的状态与原因,
                     // 且不会自动重连; 若被紧随其后的 Disconnected 覆盖成普通"已断开", 二者将无法区分
                     if tab_state.connection_status != ConnectionStatus::Error {
@@ -6370,6 +7703,9 @@ impl NetAssistantApp {
                     tab_state.is_connected = false;
                     tab_state.connection_status = ConnectionStatus::Error;
                     tab_state.connected_at = None;
+                    tab_state
+                        .uptime_label
+                        .update(cx, |label, cx| label.set_connected_at(None, cx));
                     tab_state.record_error(error);
                     tab_state.local_endpoint = None;
                     tab_state.status_hint = None;
@@ -6743,13 +8079,9 @@ impl Render for NetAssistantApp {
         // 上次更新结果提示：等到这里 Root 已经挂载，push_notification 才安全
         if let Some((success, version)) = self.update.applied_notice.take() {
             let notification = if success {
-                Notification::success(
-                    t!("update.applied_success", version => version).to_string(),
-                )
+                Notification::success(t!("update.applied_success", version => version).to_string())
             } else {
-                Notification::warning(
-                    t!("update.applied_failed", version => version).to_string(),
-                )
+                Notification::warning(t!("update.applied_failed", version => version).to_string())
             };
             window.push_notification(notification, cx);
         }

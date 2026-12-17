@@ -1,5 +1,6 @@
 use crate::config::connection::ConnectionConfig;
 use crate::message::{FavoriteItem, FavoritesMap};
+use crate::pipeline::model::{ChartView, DisplayPipelines, ViewSelection};
 use crate::reply::model::{ReplyRule, ReplyRulesConfig};
 use crate::send_task::model::TimedTaskProfile;
 use crate::stress::config::StressTestConfig;
@@ -113,6 +114,39 @@ pub struct AppConfig {
     /// 旧配置无此字段 → `serde(default)` 得空 map，行为与升级前一致（不自动订阅）。
     #[serde(default)]
     pub mqtt_subscriptions: MqttSubscriptionMap,
+    /// 展示管道集合（命名管道 = 若干步骤）
+    ///
+    /// 旧配置无此字段 → 空集合，消息列表行为与升级前逐字一致。
+    #[serde(default)]
+    pub display_pipelines: DisplayPipelines,
+    /// 每连接当前选中的数据视图与输出格式（按 connection_id 索引）
+    #[serde(default)]
+    pub display_pipeline_selection: HashMap<String, ViewSelection>,
+    /// 每连接的图表视图配置
+    #[serde(default)]
+    pub chart_views: HashMap<String, ChartView>,
+    /// 已命名的密钥清单（**只存名称**，密钥材料在系统钥匙串）
+    ///
+    /// 密钥是全局的：同一把密钥可以在任意连接的管道里用 `secret.名称` 引用。
+    #[serde(default)]
+    pub key_names: Vec<String>,
+    /// 消息区底部图表停靠条高度（px，读取时 clamp 到 180–480）
+    #[serde(default = "default_chart_dock_height")]
+    pub chart_dock_height: f32,
+    /// 图表停靠条是否展开（折叠为摘要条时仍为 true）
+    #[serde(default = "default_true")]
+    pub chart_dock_visible: bool,
+}
+
+/// 图表停靠条：默认高度（px）
+pub const CHART_DOCK_DEFAULT_HEIGHT: f32 = 240.0;
+/// 图表停靠条：最小高度（px）
+pub const CHART_DOCK_MIN_HEIGHT: f32 = 180.0;
+/// 图表停靠条：最大高度（px）
+pub const CHART_DOCK_MAX_HEIGHT: f32 = 480.0;
+
+fn default_chart_dock_height() -> f32 {
+    CHART_DOCK_DEFAULT_HEIGHT
 }
 
 impl Default for AppConfig {
@@ -135,6 +169,12 @@ impl Default for AppConfig {
             reply_connection_enabled: HashMap::new(),
             mqtt_topic_history: HashMap::new(),
             mqtt_subscriptions: HashMap::new(),
+            display_pipelines: DisplayPipelines::default(),
+            display_pipeline_selection: HashMap::new(),
+            chart_views: HashMap::new(),
+            key_names: Vec::new(),
+            chart_dock_height: CHART_DOCK_DEFAULT_HEIGHT,
+            chart_dock_visible: true,
         }
     }
 }
@@ -448,6 +488,9 @@ impl ConfigStorage {
         // 连带删除该连接的 MQTT 发布 topic 历史与订阅，避免孤儿数据
         self.config.mqtt_topic_history.remove(connection_id);
         self.config.mqtt_subscriptions.remove(connection_id);
+        // 展示管线：视图选择 / 图表一并清理（密钥是全局的，不随连接删除）
+        self.config.display_pipeline_selection.remove(connection_id);
+        self.config.chart_views.remove(connection_id);
         if self.config.auto_save {
             self.save_and_log();
         }
@@ -467,6 +510,8 @@ impl ConfigStorage {
         // 连带删除该连接的「自动回复」开关与规则，避免残留孤儿规则
         self.config.reply_connection_enabled.remove(connection_id);
         self.config.reply_rules.connections.remove(connection_id);
+        self.config.display_pipeline_selection.remove(connection_id);
+        self.config.chart_views.remove(connection_id);
         if self.config.auto_save {
             self.save_and_log();
         }
@@ -858,6 +903,140 @@ impl ConfigStorage {
         self.renumber_reply_rule_priorities(connection_id);
         true
     }
+
+    // ========================================================================
+    // 展示管道（解密 / 处理 / 图表）
+    // ========================================================================
+
+    /// 读取管道集合
+    pub fn display_pipelines(&self) -> &DisplayPipelines {
+        &self.config.display_pipelines
+    }
+
+    /// 整表替换管道集合（编辑器保存后调用）
+    pub fn save_display_pipelines(&mut self, pipelines: DisplayPipelines) {
+        self.config.display_pipelines = pipelines;
+        if self.config.auto_save {
+            self.save_and_log();
+        }
+    }
+
+    /// 某连接当前选中视图；缺省为原始视图
+    pub fn view_selection(&self, connection_id: &str) -> ViewSelection {
+        self.config
+            .display_pipeline_selection
+            .get(connection_id)
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    /// 写入某连接当前选中视图（原始 + 默认格式时直接清理记录）
+    pub fn set_view_selection(&mut self, connection_id: &str, selection: ViewSelection) {
+        if selection.is_raw() && selection.format == crate::message::MessageDisplayMode::Normal {
+            self.config.display_pipeline_selection.remove(connection_id);
+        } else {
+            self.config
+                .display_pipeline_selection
+                .insert(connection_id.to_string(), selection);
+        }
+        if self.config.auto_save {
+            self.save_and_log();
+        }
+    }
+
+    /// 某连接的图表视图（未配置时用默认值，不落盘）
+    pub fn chart_view(&self, connection_id: &str) -> ChartView {
+        self.config
+            .chart_views
+            .get(connection_id)
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    /// 该连接是否显式配置过图表（用于决定停靠条默认是否出现）
+    pub fn has_chart_view(&self, connection_id: &str) -> bool {
+        self.config.chart_views.contains_key(connection_id)
+    }
+
+    /// 写入某连接图表视图
+    pub fn set_chart_view(&mut self, connection_id: &str, view: ChartView) {
+        self.config
+            .chart_views
+            .insert(connection_id.to_string(), view);
+        if self.config.auto_save {
+            self.save_and_log();
+        }
+    }
+
+    /// 图表停靠条高度（读取时 clamp，手改配置不会把消息区挤没）
+    pub fn chart_dock_height(&self) -> f32 {
+        self.config
+            .chart_dock_height
+            .clamp(CHART_DOCK_MIN_HEIGHT, CHART_DOCK_MAX_HEIGHT)
+    }
+
+    pub fn set_chart_dock_height(&mut self, height: f32) {
+        let height = height.clamp(CHART_DOCK_MIN_HEIGHT, CHART_DOCK_MAX_HEIGHT);
+        if (self.config.chart_dock_height - height).abs() < f32::EPSILON {
+            return;
+        }
+        self.config.chart_dock_height = height;
+        if self.config.auto_save {
+            self.save_and_log();
+        }
+    }
+
+    pub fn chart_dock_visible(&self) -> bool {
+        self.config.chart_dock_visible
+    }
+
+    pub fn set_chart_dock_visible(&mut self, visible: bool) {
+        if self.config.chart_dock_visible == visible {
+            return;
+        }
+        self.config.chart_dock_visible = visible;
+        if self.config.auto_save {
+            self.save_and_log();
+        }
+    }
+
+    /// 已命名的密钥清单（只含名称，全连接共享）
+    pub fn key_names(&self) -> Vec<String> {
+        self.config.key_names.clone()
+    }
+
+    /// 登记一个密钥名称（已存在则忽略；返回值表示是否有变化）
+    pub fn add_key_name(&mut self, name: &str) -> bool {
+        let name = name.trim();
+        if name.is_empty()
+            || self
+                .config
+                .key_names
+                .iter()
+                .any(|existing| existing == name)
+        {
+            return false;
+        }
+        self.config.key_names.push(name.to_string());
+        self.config.key_names.sort();
+        if self.config.auto_save {
+            self.save_and_log();
+        }
+        true
+    }
+
+    /// 移除一个密钥名称（密钥材料由编辑器调用 `SecretStore::remove` 删除）
+    pub fn remove_key_name(&mut self, name: &str) -> bool {
+        let before = self.config.key_names.len();
+        self.config.key_names.retain(|existing| existing != name);
+        if self.config.key_names.len() == before {
+            return false;
+        }
+        if self.config.auto_save {
+            self.save_and_log();
+        }
+        true
+    }
 }
 
 impl Default for ConfigStorage {
@@ -1192,6 +1371,23 @@ mod tests {
                 .values()
                 .all(|rules| rules.is_empty())
         );
+    }
+
+    /// 旧配置无 dock 字段：默认展开 240px；手改的高度读取时被夹到范围内
+    #[test]
+    fn test_chart_dock_defaults_and_clamp() {
+        let json = r#"{"connections": [], "auto_save": false, "save_interval": 30}"#;
+        let config: AppConfig = serde_json::from_str(json).unwrap();
+        assert!(config.chart_dock_visible);
+        assert_eq!(config.chart_dock_height, CHART_DOCK_DEFAULT_HEIGHT);
+
+        let mut storage = test_storage();
+        assert_eq!(storage.chart_dock_height(), CHART_DOCK_DEFAULT_HEIGHT);
+        // 写入越界值：落盘前夹住，读回来仍在范围里
+        storage.config.chart_dock_height = 9_999.0;
+        assert_eq!(storage.chart_dock_height(), CHART_DOCK_MAX_HEIGHT);
+        storage.config.chart_dock_height = 1.0;
+        assert_eq!(storage.chart_dock_height(), CHART_DOCK_MIN_HEIGHT);
     }
 
     /// 更新版本写入的未知协议必须原样保留并插回原下标：

@@ -96,9 +96,9 @@ impl LogWriter {
             let line = format!(
                 "[{}] {}{} {}\n",
                 direction,
-                message.timestamp,
+                message.timestamp_text(),
                 source_part,
-                message.get_content_by_type()
+                message.raw_text_transient()
             );
 
             let mut inner = writer.lock().await;

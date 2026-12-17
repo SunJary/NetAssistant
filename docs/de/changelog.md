@@ -7,6 +7,20 @@ description: "NetAssistant-Changelog: TCP-Decoder, UDP-Broadcast-Geräteerkennun
 
 Alle offiziellen Versionshinweise werden auf der Seite [GitHub Releases](https://github.com/sunjary/netassistant/releases) veröffentlicht.
 
+## v1.6.0 <Badge type="tip" text="2026-12-17" />
+
+- **Nachrichtenanzeige-Pipeline**: Jede Empfangsverbindung kann eine kleine Pipeline ausführen, die den Rohframe in lesbaren Text umwandelt
+  - Zeilenbasierte Schritte mit implizitem Hauptwert, `let`-Bindungen, benannten Argumenten und `|>`-Pipes; die Pipeline wirkt nur auf die Anzeige – die Bytes auf der Leitung und die Hex-Ansicht bleiben unverändert
+  - 114 eingebaute Funktionen: Base64-, Hex-, URL-, GBK- und UTF-8-Codecs; SM4 / AES / DES3 / ChaCha20 / RC4 in ECB / CBC / CTR / CFB / OFB / GCM mit PKCS#7-, Null- und ohne Padding; SM3 / SHA-1 / SHA-256 / SHA-512 / MD5 / HMAC / CRC16 / CRC32; zlib-Komprimierung und -Dekomprimierung; JSON-Pfade lesen, schreiben und zusammenführen; Zeitparsing und -formatierung; Regex-Erfassung; Bedingungen und Typprüfungen
+  - Die Prüfung beim Speichern meldet unbekannte Funktionen, falsche Argumentnamen oder -anzahlen, undefinierte Variablen und nicht hinterlegte Schlüssel mit Schritt und Spalte; der Editor zeigt vor dem Speichern Wert und Typ jedes Schritts
+- **Pipeline-Editor**: zweigeteilter Editor mit durchsuchbarer Funktionsliste (Tag-Filter, Doppelklick zum Einfügen, Inline-Dokumentation), einem Schlüssel-Tab, einer Schrittvorschau für die ausgewählte Nachricht und einem integrierten Sprachhilfe-Fenster
+- **Schlüsselverwaltung**: benannte Schlüssel als `secret.name`
+  - Schlüssel werden als Rohtext gespeichert und nie in die Pipeline geschrieben; genutzt werden die Windows-Anmeldeinformationsverwaltung und der macOS-Schlüsselbund, sonst eine lokale Datei mit Warnung vor fehlender Verschlüsselung
+  - Vorschauen zeigen `***`, und eine Pipeline kann keinen Schlüssel selbst ausgeben
+- **Anzeigemodi und Pipeline-Status**: Die Nachrichtenliste wechselt zwischen Rohframe und Pipeline-Ergebnis; jede Nachricht trägt ein Erfolgs- oder Fehler-Badge, ein Fehler nennt den betroffenen Schritt und den Grund
+- **Diagramme**: x und y werden über Pipeline-Ausdrücke konfiguriert, das Diagrammfenster zeichnet die gewählte Reihe als Zeitverlauf
+- **Dokumentation**: [Sprachreferenz](/de/pipeline-language) und ein [Kochbuch](/de/pipeline-cookbook) mit 9 ausführbaren, durch Tests abgesicherten Rezepten
+
 ## v1.5.2 <Badge type="tip" text="2026-12-05" />
 
 - **MQTT über WebSocket und Verbindungsschema**: MQTT-Verbindungen können nun über WebSocket laufen, ausgewählt über ein neues Verbindungsschema im Verbindungsdialog
@@ -279,4 +293,5 @@ Highlights dieser Version:
 - [ ] SSE-Debugging
 - [ ] Weitere Datenformat-Codecs
 - [x] MQTT über WebSocket (v1.5.2)
+- [x] Nachrichtenanzeige-Pipeline und Diagramme (v1.6.0)
 - [ ] Eigenständiger WebSocket-Protokollclient

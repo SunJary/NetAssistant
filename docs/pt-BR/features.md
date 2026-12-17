@@ -47,6 +47,17 @@ Para as causas, as quatro soluções de framing e os passos de depuração, veja
 
 ![Captura de tela da busca de mensagens](../../assets/screenshots/en/screenshot_search.png)
 
+## Pipeline de exibição de mensagens e gráficos
+
+- **Pipeline por conexão**: cada conexão de recebimento pode transformar o quadro bruto em texto legível — decodificar Base64, descriptografar SM4/AES, analisar JSON, extrair campos ou verificar somas de verificação; os bytes na rede e a visão Hex não mudam, apenas a mensagem exibida
+- **Linguagem de pipeline**: etapas por linha com valor principal implícito, variáveis `let`, argumentos nomeados e pipes `|>`; 114 funções integradas para codecs (Base64 / Hex / URL / GBK), cifras (SM4 / AES / DES3 / ChaCha20 / RC4 em ECB / CBC / CTR / CFB / OFB / GCM), hashes (SM3 / SHA / MD5 / HMAC / CRC16 / CRC32), zlib, JSON, horário e regex
+- **Editor com prévia**: dois painéis, lista de funções pesquisável com filtros por tag e documentação embutida, aba de chaves e prévia do valor e do tipo de cada etapa para a mensagem selecionada; antes de salvar, a validação indica funções desconhecidas, parâmetros errados e chaves não cadastradas com a etapa e a coluna
+- **Gerenciamento de chaves**: chaves nomeadas `secret.nome` ficam no cofre do sistema (Gerenciador de Credenciais do Windows / Keychain do macOS), com aviso ao usar um arquivo local; nunca aparecem no texto do pipeline e as prévias são mascaradas
+- **Modos de exibição e selos de falha**: alterne entre o quadro bruto e o resultado do pipeline; cada mensagem mostra um selo de sucesso ou falha que indica a etapa e o motivo
+- **Gráficos**: escolha x e y com expressões do pipeline e desenhe os valores derivados como série temporal na janela de gráficos
+
+Comece pelo [livro de receitas](/pt-BR/pipeline-cookbook), pela [referência da linguagem](/pt-BR/pipeline-language) ou pelo [guia do editor](/pt-BR/guide/pipeline).
+
 ## Testes automatizados
 
 - **Regras de resposta**: um motor de regras por conexão que casa frames recebidos por condições em nível de byte (contém bytes, exato fixo/mascarado, prefixo + faixa de comprimento, byte/inteiro em deslocamento, sufixo, regex, endereço de origem com CIDR, campos JSON, validação de checksum e mais, aninhados arbitrariamente com all/any/not) e responde automaticamente; condições de campo JSON aceitam caminhos como `data.items[0].temp` com `== / != / > / >= / < / <= / contains / exists`; as respostas suportam variáveis de frame recebido e dinâmicas e podem definir sua própria codificação; as regras têm escopo por conexão, com ativar/desativar, arrastar para reordenar, contagem de disparos e teste embutido; as regras podem ser importadas/exportadas como um arquivo de bundle (mesclar ou substituir) e copiadas para outras conexões em um clique

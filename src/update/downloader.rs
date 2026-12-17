@@ -4,8 +4,8 @@ use super::manifest::Asset;
 use super::verify;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 use tokio::io::AsyncWriteExt;
 
@@ -182,17 +182,15 @@ async fn try_download(
         .map(|m| m.len())
         .unwrap_or(0);
 
-    let mut request = client
-        .get(url)
-        .header("User-Agent", format!("NetAssistant/{}", env!("APP_VERSION")));
+    let mut request = client.get(url).header(
+        "User-Agent",
+        format!("NetAssistant/{}", env!("APP_VERSION")),
+    );
     if existing > 0 {
         request = request.header(reqwest::header::RANGE, format!("bytes={existing}-"));
     }
 
-    let mut resp = request
-        .send()
-        .await
-        .map_err(|e| format!("请求失败: {e}"))?;
+    let mut resp = request.send().await.map_err(|e| format!("请求失败: {e}"))?;
 
     let status = resp.status();
     if status == reqwest::StatusCode::RANGE_NOT_SATISFIABLE {
@@ -209,7 +207,8 @@ async fn try_download(
 
     let resuming = existing > 0 && status == reqwest::StatusCode::PARTIAL_CONTENT;
     if resuming {
-        let start = content_range_start(&resp).ok_or_else(|| "服务器未返回有效的 Content-Range".to_string())?;
+        let start = content_range_start(&resp)
+            .ok_or_else(|| "服务器未返回有效的 Content-Range".to_string())?;
         if start != existing {
             let _ = tokio::fs::remove_file(part_path).await;
             return Err(format!("续传起点不符（期望 {existing}，实际 {start}）"));

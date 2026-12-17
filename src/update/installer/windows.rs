@@ -101,7 +101,10 @@ pub fn apply(staged: &Staged) -> Result<(), InstallError> {
         .env("NETASSISTANT_UPDATE_PID", std::process::id().to_string())
         .env("NETASSISTANT_UPDATE_SETUP", &staged.path)
         .env("NETASSISTANT_UPDATE_LOG", &log_path)
-        .env("NETASSISTANT_UPDATE_RELAUNCH", if cfg!(debug_assertions) { "0" } else { "1" })
+        .env(
+            "NETASSISTANT_UPDATE_RELAUNCH",
+            if cfg!(debug_assertions) { "0" } else { "1" },
+        )
         .env("NETASSISTANT_UPDATE_APP", app);
 
     #[cfg(target_os = "windows")]

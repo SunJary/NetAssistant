@@ -1,0 +1,266 @@
+// 管道编译与缓存（运行期只读）
+//
+// 编译 = 解析 + 保存期校验 + 密钥快照 + 指纹。
+// 指纹（view_fp）是两件事的共同依据：
+//   1. 消息的 `derived` 缓存是否仍然有效；
+//   2. 图表序列里的旧点是否属于同一套管道。
+
+use super::model::{ChartView, DisplayPipeline};
+use super::parse::{self, Expr, PipelineError, Stmt, StmtKind};
+use super::secret::SecretStore;
+use std::collections::HashMap;
+use std::sync::Arc;
+
+/// 编译错误（带步骤/列定位）
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompileError {
+    pub message: String,
+    pub step: Option<usize>,
+    pub column: Option<usize>,
+}
+
+impl CompileError {
+    pub fn describe(&self) -> String {
+        match (self.step, self.column) {
+            (Some(step), Some(column)) => {
+                format!("第 {} 步第 {} 列: {}", step, column, self.message)
+            }
+            (Some(step), None) => format!("第 {} 步: {}", step, self.message),
+            _ => self.message.clone(),
+        }
+    }
+}
+
+impl From<PipelineError> for CompileError {
+    fn from(error: PipelineError) -> Self {
+        Self {
+            message: error.message,
+            step: Some(error.step),
+            column: Some(error.column),
+        }
+    }
+}
+
+/// 编译后的管道
+#[derive(Debug)]
+pub struct CompiledPipeline {
+    pub name: String,
+    pub program: Vec<Stmt>,
+    /// 密钥原文快照（运行期不再访问钥匙串）
+    pub keys: HashMap<String, Arc<str>>,
+    /// 步骤里引用但当前没有值的密钥名（运行期报错，不阻止保存）
+    pub missing_keys: Vec<String>,
+    /// 指纹（步骤 + 密钥材料）
+    pub fp: u64,
+}
+
+/// 编译一条管道；失败给出可定位的错误。
+pub fn compile(
+    pipeline: &DisplayPipeline,
+    secrets: &SecretStore,
+) -> Result<CompiledPipeline, CompileError> {
+    let program = parse::parse_program(&pipeline.steps)?;
+    parse::validate(&program)?;
+    let names = collect_secret_refs(&program);
+    let keys = secrets.snapshot(&names);
+    let missing_keys: Vec<String> = names
+        .iter()
+        .filter(|name| !keys.contains_key(*name))
+        .cloned()
+        .collect();
+    let fp = fingerprint(&pipeline.steps, &names, &keys);
+    Ok(CompiledPipeline {
+        name: pipeline.name.clone(),
+        program,
+        keys,
+        missing_keys,
+        fp,
+    })
+}
+
+/// 收集表达式里出现的 `secret.名字`
+fn collect_secret_refs(program: &[Stmt]) -> Vec<String> {
+    let mut out = Vec::new();
+    for stmt in program {
+        match &stmt.kind {
+            StmtKind::Let { value, .. } | StmtKind::Expr(value) => {
+                walk_expr(value, &mut |expr| {
+                    let Expr::Ident(name) = expr else {
+                        return;
+                    };
+                    let Some(key) = name.strip_prefix("secret.") else {
+                        return;
+                    };
+                    let key = key.trim();
+                    if key.is_empty() {
+                        return;
+                    }
+                    if !out.iter().any(|existing| existing == key) {
+                        out.push(key.to_string());
+                    }
+                });
+            }
+        }
+    }
+    out
+}
+
+fn walk_expr(expr: &Expr, visit: &mut impl FnMut(&Expr)) {
+    visit(expr);
+    match expr {
+        Expr::Unary { expr, .. } => walk_expr(expr, visit),
+        Expr::Binary { left, right, .. } => {
+            walk_expr(left, visit);
+            walk_expr(right, visit);
+        }
+        Expr::Ternary {
+            cond,
+            then,
+            otherwise,
+        } => {
+            walk_expr(cond, visit);
+            walk_expr(then, visit);
+            walk_expr(otherwise, visit);
+        }
+        Expr::Index { base, index } => {
+            walk_expr(base, visit);
+            walk_expr(index, visit);
+        }
+        Expr::Call { args, .. } | Expr::Pipe { args, .. } => {
+            for arg in args {
+                walk_expr(&arg.value, visit);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// FNV-1a 64：稳定、无依赖，只用于缓存失效判断
+fn fingerprint(steps: &[String], names: &[String], keys: &HashMap<String, Arc<str>>) -> u64 {
+    let mut hash = 0xcbf2_9ce4_8422_2325u64;
+    let mut push = |bytes: &[u8]| {
+        for byte in bytes {
+            hash ^= *byte as u64;
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    };
+    for step in steps {
+        push(step.as_bytes());
+        push(&[0x1f]);
+    }
+    for name in names {
+        push(name.as_bytes());
+        push(&[0x1e]);
+        if let Some(text) = keys.get(name) {
+            push(text.as_bytes());
+        }
+    }
+    hash
+}
+
+/// 编译后的图表表达式
+#[derive(Debug)]
+pub struct CompiledChart {
+    pub x: Expr,
+    pub y: Expr,
+    /// 序列保留容量（环形缓冲上限）
+    pub window: usize,
+    /// 绘制时只取最近多少个点
+    pub display: usize,
+    /// 表达式指纹（用于判断序列是否属于同一套配置）
+    pub fp: u64,
+}
+
+/// 编译图表配置；`x` 为空时默认用接收时间。
+pub fn compile_chart(view: &ChartView) -> Result<CompiledChart, CompileError> {
+    let x_source = if view.x.trim().is_empty() {
+        "rx.received_at"
+    } else {
+        view.x.trim()
+    };
+    let y_source = if view.y.trim().is_empty() {
+        "float(self)"
+    } else {
+        view.y.trim()
+    };
+    let x = parse::parse_expression(x_source, 1, 0)?;
+    parse::validate_step(&x, &Default::default(), 1)?;
+    let y = parse::parse_expression(y_source, 1, 0)?;
+    parse::validate_step(&y, &Default::default(), 1)?;
+    let window = view.retain_cap();
+    let display = view.display_points();
+    let mut hash = 0xcbf2_9ce4_8422_2325u64;
+    for byte in x_source.bytes().chain([0u8]).chain(y_source.bytes()) {
+        hash ^= byte as u64;
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    Ok(CompiledChart {
+        x,
+        y,
+        window,
+        display,
+        fp: hash,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::pipeline::model::{CHART_RETAIN_MIN, ChartView, DisplayPipeline};
+
+    fn pipeline(steps: &[&str]) -> DisplayPipeline {
+        DisplayPipeline {
+            id: "p1".into(),
+            name: "测试".into(),
+            steps: steps.iter().map(|s| s.to_string()).collect(),
+        }
+    }
+
+    #[test]
+    fn test_compile_ok_and_fingerprint_stable() {
+        let store = SecretStore::in_memory();
+        let p = pipeline(&["json_parse", "get(\"/a\")"]);
+        let first = compile(&p, &store).unwrap();
+        let second = compile(&p, &store).unwrap();
+        assert_eq!(first.fp, second.fp);
+        assert!(first.missing_keys.is_empty());
+    }
+
+    #[test]
+    fn test_compile_reports_step_and_column() {
+        let store = SecretStore::in_memory();
+        let error = compile(&pipeline(&["trim", "no_such_fn(1)"]), &store).unwrap_err();
+        assert_eq!(error.step, Some(2));
+        assert!(error.describe().contains("未知函数"));
+    }
+
+    #[test]
+    fn test_missing_key_is_recorded_not_fatal() {
+        let store = SecretStore::in_memory();
+        let p = pipeline(&[
+            "sm4_decrypt(key: hex_decode(secret.k), mode: \"ecb\", padding: \"pkcs7\")",
+        ]);
+        let compiled = compile(&p, &store).unwrap();
+        assert_eq!(compiled.missing_keys, vec!["k".to_string()]);
+    }
+
+    #[test]
+    fn test_fingerprint_changes_with_key_material() {
+        let store = SecretStore::in_memory();
+        let p = pipeline(&[
+            "sm4_decrypt(key: hex_decode(secret.k), mode: \"ecb\", padding: \"pkcs7\")",
+        ]);
+        let before = compile(&p, &store).unwrap().fp;
+        store.set("k", "00112233445566778899aabbccddeeff").unwrap();
+        let after = compile(&p, &store).unwrap().fp;
+        assert_ne!(before, after, "换密钥必须换指纹");
+    }
+
+    #[test]
+    fn test_compile_chart_defaults() {
+        let chart = compile_chart(&ChartView::default()).unwrap();
+        assert_eq!(chart.window, CHART_RETAIN_MIN);
+        assert_eq!(chart.display, 500);
+        assert!(chart.fp != 0);
+    }
+}

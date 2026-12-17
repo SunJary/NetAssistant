@@ -1,3 +1,4 @@
+pub mod chart_panel;
 pub mod components;
 pub mod connection_panel;
 pub mod connection_tab;
@@ -7,6 +8,7 @@ pub mod send_task_panel;
 pub mod stress_panel;
 pub mod tab_container;
 pub mod toolbox_panel;
+pub mod uptime_label;
 
 use gpui_kit::component::Theme;
 use gpui_kit::prelude::FluentBuilder as _;

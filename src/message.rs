@@ -32,7 +32,8 @@ pub enum MessageType {
 }
 
 /// 消息显示模式（用于消息列表内容格式化切换）
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum MessageDisplayMode {
     /// 原始内容
     #[default]
@@ -44,15 +45,6 @@ pub enum MessageDisplayMode {
 }
 
 impl MessageDisplayMode {
-    /// 切换到下一个显示模式：Normal -> JsonPretty -> JsonMinified -> Normal
-    pub fn next(self) -> Self {
-        match self {
-            Self::Normal => Self::JsonPretty,
-            Self::JsonPretty => Self::JsonMinified,
-            Self::JsonMinified => Self::Normal,
-        }
-    }
-
     /// 显示标签
     pub fn label(self) -> Cow<'static, str> {
         match self {
@@ -74,13 +66,15 @@ impl fmt::Display for MessageType {
 
 /// 单条消息记录
 ///
-/// Clone 为手动实现(display_cache 不可派生克隆,且克隆时重置缓存)
+/// Clone 为手动实现(view_cache 不可派生克隆,且克隆时重置缓存)
 #[derive(Debug)]
 pub struct Message {
     /// 进程内单调递增 id（替代 UUID：省一次随机数生成与 36 字节 String 分配）。
     /// 仅用于 UI key/搜索定位，不参与导出与日志。
     pub id: u64,
-    pub timestamp: String,
+    /// 发送/接收时刻（UTC）。时间是**唯一真源**，展示文本由 `timestamp_text()` 派生，
+    /// 记录里不再保存格式化后的字符串（省一次分配，且可参与时间运算）。
+    at: chrono::DateTime<chrono::Utc>,
     pub direction: MessageDirection,
     pub message_type: MessageType,
     /// 原始字节。用 `Arc<[u8]>` 而非 `Vec<u8>`：网络层收到的帧需要**同时**喂给
@@ -94,11 +88,69 @@ pub struct Message {
     pub topic: Option<String>,
     /// MQTT PUBLISH 的 retain 标记（消息列表 topic pill 旁小标记）；非 MQTT 恒 false
     pub retain: bool,
-    cached_content: String,
-    /// 显示格式化缓存(惰性): Some((模式, 格式化后的内容))。
-    /// 切换显示模式时不再全量重算(toggle 为 O(1)),渲染可见项时按需计算并填充。
-    /// Clone 时重置为 None(日志/导出克隆走基础内容,无需携带缓存)。
-    display_cache: Mutex<Option<(MessageDisplayMode, String)>>,
+    /// 双槽视图缓存（Raw 常驻 + 一个 Rendered）。
+    ///
+    /// 真源只有 `raw_data` + `message_type`；文本/十六进制、JSON 美化、管道输出都是
+    /// **派生**结果。Clone 时重置为 None（日志/导出克隆无需携带缓存）。
+    view_cache: Mutex<ViewCache>,
+    /// 管道计算结果（派生视图；指纹不符即视为无效）
+    derived: Mutex<Option<Derived>>,
+}
+
+/// 视图缓存键：同一条消息可能被要求呈现成不同形态。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ViewKey {
+    /// 原始内容的格式化投影（JSON 美化 / 压缩）
+    RawFormatted(MessageDisplayMode),
+    /// 管道视图：由管道指纹 + 输出格式共同决定
+    Pipeline {
+        view_fp: u64,
+        mode: MessageDisplayMode,
+    },
+}
+
+/// 双槽视图缓存：Raw 常驻 + 一个 Rendered。
+///
+/// 规划 A1：渲染闭包会同时取 `raw_text()`（收藏/搜索键）与格式化后的展示文本，
+/// 单槽会让两者互相踢槽、每帧重算。Raw 与 Rendered 分开存即可消除抖动。
+#[derive(Debug, Default)]
+struct ViewCache {
+    raw: Option<Arc<str>>,
+    rendered: Option<(ViewKey, Arc<str>)>,
+}
+
+/// 管道对单条消息的计算状态（三态）
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PipeStatus {
+    /// 成功
+    Ok,
+    /// 第 N 步失败（从 1 计）
+    Failed { step: u8 },
+    /// 未处理（管道未启用 / 洪泛跳过 / 发送方向）
+    #[default]
+    Skipped,
+}
+
+impl PipeStatus {
+    /// 列表角标文案；`None` 表示不需要提示
+    #[allow(dead_code)]
+    pub fn badge(self) -> Option<String> {
+        match self {
+            PipeStatus::Ok => None,
+            PipeStatus::Failed { step } => Some(format!("管道失败 · 第 {} 步", step)),
+            PipeStatus::Skipped => None,
+        }
+    }
+}
+
+/// 单条消息的管道结果（单槽：指纹不符即视为无效）
+#[derive(Debug, Clone)]
+pub struct Derived {
+    /// 管道指纹（步骤 + 密钥材料）
+    pub view_fp: u64,
+    /// 展示文本；主值是 JSON 时为其序列化文本。超 64 KB 时为 None（显示时按需重算）
+    pub text: Option<Arc<str>>,
+    pub status: PipeStatus,
 }
 
 /// 全局消息 id 计数器：进程内单调递增（Relaxed 足够，仅需唯一性）。
@@ -115,12 +167,9 @@ impl Message {
         message_type: MessageType,
     ) -> Self {
         let raw_data: Arc<[u8]> = raw_data.into();
-        let cached_content = Self::compute_content(&raw_data, message_type);
         Self {
             id: next_message_id(),
-            timestamp: chrono::Local::now()
-                .format("%Y-%m-%d %H:%M:%S.%3f")
-                .to_string(),
+            at: chrono::Utc::now(),
             direction,
             message_type,
             raw_data,
@@ -128,8 +177,8 @@ impl Message {
             source_unexpected: false,
             topic: None,
             retain: false,
-            cached_content,
-            display_cache: Mutex::new(None),
+            view_cache: Mutex::new(ViewCache::default()),
+            derived: Mutex::new(None),
         }
     }
 
@@ -157,10 +206,25 @@ impl Message {
         self
     }
 
+    /// 发送/接收时刻（UTC）。
+    ///
+    /// 时间只有这一份值：UI、导出、日志的文本都由 [`format_timestamp`] 派生，
+    /// 因此任何需要"算时间"的地方（`rx.received_at`、时间差、图表横轴）直接用这个值，
+    /// 不必反解析字符串。
+    pub fn at(&self) -> chrono::DateTime<chrono::Utc> {
+        self.at
+    }
+
+    /// 展示/导出用时间文本。输出格式与旧 `timestamp` 字段**逐字节一致**，
+    /// 兼容性由 `test_timestamp_text_format_contract` 守住。
+    pub fn timestamp_text(&self) -> String {
+        format_timestamp(self.at)
+    }
+
     fn compute_content(raw_data: &[u8], message_type: MessageType) -> String {
         match message_type {
-            MessageType::Text => match String::from_utf8(raw_data.to_vec()) {
-                Ok(text) => text,
+            MessageType::Text => match std::str::from_utf8(raw_data) {
+                Ok(text) => text.to_string(),
                 Err(_) => "[非UTF-8数据]".to_string(),
             },
             MessageType::Hex => raw_data
@@ -171,63 +235,158 @@ impl Message {
         }
     }
 
-    pub fn get_content_by_type(&self) -> &str {
-        &self.cached_content
+    /// 原始内容的文本投影（Text 原样 / Hex 十六进制），惰性计算并写入 Raw 槽。
+    ///
+    /// 这是**不经过任何展示管线**的基准文本：搜索、导出、日志、收藏都基于它，
+    /// 保证它们与显示格式解耦。全量扫描路径请改用 [`raw_text_transient`]。
+    pub fn raw_text(&self) -> Arc<str> {
+        if let Ok(cache) = self.view_cache.lock()
+            && let Some(text) = cache.raw.as_ref()
+        {
+            return text.clone();
+        }
+        let text: Arc<str> = Arc::from(Self::compute_content(&self.raw_data, self.message_type));
+        if let Ok(mut cache) = self.view_cache.lock() {
+            cache.raw = Some(text.clone());
+        }
+        text
+    }
+
+    /// 不写缓存的原始文本投影，供搜索/导出/日志等**全量扫描**路径使用。
+    ///
+    /// 文本消息在合法 UTF-8 时直接借用原始字节（零分配）。全量扫描若走
+    /// [`raw_text`]，会把上万条消息的缓存槽全部占满，并把可见行已算好的
+    /// 格式化结果挤出去，造成每拍重算——这里刻意不碰缓存。
+    pub fn raw_text_transient(&self) -> Cow<'_, str> {
+        match self.message_type {
+            MessageType::Text => match std::str::from_utf8(&self.raw_data) {
+                Ok(text) => Cow::Borrowed(text),
+                Err(_) => Cow::Borrowed("[非UTF-8数据]"),
+            },
+            MessageType::Hex => Cow::Owned(Self::compute_content(&self.raw_data, MessageType::Hex)),
+        }
     }
 
     pub fn set_message_type(&mut self, message_type: MessageType) {
-        // 幂等优化: 类型未变时跳过重算。
-        // 事件泵批处理对每条消息调用此方法，而 Message::new 已算过一次内容；
-        // 压测洪泛场景下避免主线程重复做 O(payload) 的内容计算。
+        // 幂等优化: 类型未变时不做任何事。
+        // 事件泵批处理对每条消息调用此方法，压测洪泛下避免无谓的缓存失效。
         if self.message_type == message_type {
             return;
         }
         self.message_type = message_type;
-        self.cached_content = Self::compute_content(&self.raw_data, message_type);
-        // 基础内容已变化,显示缓存失效
-        if let Ok(mut cache) = self.display_cache.lock() {
-            *cache = None;
+        // 基准投影已变化，所有派生视图一并失效
+        if let Ok(mut cache) = self.view_cache.lock() {
+            cache.raw = None;
+            cache.rendered = None;
         }
     }
 
-    /// 获取当前显示模式下的内容（惰性计算并缓存）
+    /// 写入管道计算结果（覆盖旧结果）
+    pub fn set_derived(&self, derived: Derived) {
+        if let Ok(mut slot) = self.derived.lock() {
+            *slot = Some(derived);
+        }
+        // 缓存槽按指纹键控，旧指纹的文本不会命中；这里不主动清空以避免与渲染并发争用
+    }
+
+    /// 丢弃管道结果（切回原始视图 / 管道禁用时）
+    pub fn clear_derived(&self) {
+        if let Ok(mut slot) = self.derived.lock() {
+            *slot = None;
+        }
+    }
+
+    /// 当前管道状态（无结果视为未处理）
+    pub fn pipe_status(&self) -> PipeStatus {
+        self.derived
+            .lock()
+            .ok()
+            .and_then(|slot| slot.as_ref().map(|derived| derived.status))
+            .unwrap_or(PipeStatus::Skipped)
+    }
+
+    /// 管道结果的展示文本（带缓存）。
     ///
-    /// Normal 模式直接返回基础内容;JSON 美化/压缩模式首次调用时从 raw_data
-    /// 计算并写入 display_cache,后续渲染命中缓存。仅可见项产生计算开销,
-    /// 1 万条消息的列表切换模式为 O(1) 而非 O(全部)。
-    pub fn display_content(&self, mode: MessageDisplayMode) -> String {
-        if mode == MessageDisplayMode::Normal {
-            return self.cached_content.clone();
+    /// - 指纹匹配且有驻留文本 → 按格式排版后缓存；
+    /// - 指纹匹配但文本未驻留（超 64 KB）→ 调用 `compute` 按需重算；
+    /// - 指纹不匹配或没有结果 → 回退原始投影（由调用方保证已重算，理论上不触发）。
+    pub fn pipeline_text(
+        &self,
+        view_fp: u64,
+        mode: MessageDisplayMode,
+        compute: impl FnOnce() -> Option<Arc<str>>,
+    ) -> Arc<str> {
+        let key = ViewKey::Pipeline { view_fp, mode };
+        if let Ok(cache) = self.view_cache.lock()
+            && let Some((cached_key, text)) = cache.rendered.as_ref()
+            && *cached_key == key
+        {
+            return text.clone();
         }
-        if let Ok(cache) = self.display_cache.lock() {
-            if let Some((cached_mode, content)) = cache.as_ref() {
-                if *cached_mode == mode {
-                    return content.clone();
-                }
+        let derived = self.derived.lock().ok().and_then(|slot| slot.clone());
+        let text: Arc<str> = match derived {
+            Some(derived) if derived.view_fp == view_fp => {
+                let base = match derived.text {
+                    Some(text) => text,
+                    None => match compute() {
+                        Some(text) => text,
+                        None => return self.status_text(derived.status),
+                    },
+                };
+                // 管道输出格式与原始类型无关：hex 输入解密出 JSON 时同样要能美化
+                Arc::from(format_json_text(&base, mode))
             }
-        }
-        let base = Self::compute_content(&self.raw_data, self.message_type);
-        let formatted = match mode {
-            MessageDisplayMode::JsonPretty | MessageDisplayMode::JsonMinified
-                if self.message_type == MessageType::Text =>
-            {
-                format_json_text(&base, mode)
-            }
-            _ => base,
+            _ => return self.raw_text(),
         };
-        if let Ok(mut cache) = self.display_cache.lock() {
-            *cache = Some((mode, formatted.clone()));
+        if let Ok(mut cache) = self.view_cache.lock() {
+            cache.rendered = Some((key, text.clone()));
+        }
+        text
+    }
+
+    /// 失败/未处理时的占位文本（不泄漏原始密文，避免误以为是明文）
+    fn status_text(&self, status: PipeStatus) -> Arc<str> {
+        match status {
+            PipeStatus::Failed { step } => Arc::from(format!("[管道失败：第 {} 步]", step)),
+            PipeStatus::Skipped => Arc::from("[管道未处理]"),
+            PipeStatus::Ok => self.raw_text(),
+        }
+    }
+
+    /// 获取原始视图下的内容（惰性计算并写入缓存）。
+    ///
+    /// `Normal` 即原始投影；JSON 美化/压缩由原始投影派生。仅可见项产生计算开销。
+    pub fn display_text(&self, mode: MessageDisplayMode) -> Arc<str> {
+        if mode == MessageDisplayMode::Normal {
+            return self.raw_text();
+        }
+        let key = ViewKey::RawFormatted(mode);
+        if let Ok(cache) = self.view_cache.lock()
+            && let Some((cached_key, text)) = cache.rendered.as_ref()
+            && *cached_key == key
+        {
+            return text.clone();
+        }
+        let base = self.raw_text();
+        // 十六进制视图不做 JSON 格式化（与既有行为一致）
+        let formatted: Arc<str> = if self.message_type == MessageType::Text {
+            Arc::from(format_json_text(&base, mode))
+        } else {
+            base
+        };
+        if let Ok(mut cache) = self.view_cache.lock() {
+            cache.rendered = Some((key, formatted.clone()));
         }
         formatted
     }
 }
 
-// 手动实现 Clone: display_cache(Mutex)不可派生克隆,且克隆件(日志/导出)无需携带缓存
+// 手动实现 Clone: view_cache(Mutex)不可派生克隆,且克隆件(日志/导出)无需携带缓存
 impl Clone for Message {
     fn clone(&self) -> Self {
         Self {
             id: self.id,
-            timestamp: self.timestamp.clone(),
+            at: self.at,
             direction: self.direction,
             message_type: self.message_type,
             raw_data: self.raw_data.clone(),
@@ -235,10 +394,20 @@ impl Clone for Message {
             source_unexpected: self.source_unexpected,
             topic: self.topic.clone(),
             retain: self.retain,
-            cached_content: self.cached_content.clone(),
-            display_cache: Mutex::new(None),
+            view_cache: Mutex::new(ViewCache::default()),
+            derived: Mutex::new(None),
         }
     }
+}
+
+/// 消息时间文本格式（UI、TXT/JSON/CSV 导出、日志文件共用的唯一格式来源）。
+///
+/// 存储层只有 `DateTime<Utc>`，展示时转本地时区。改这里等于同时改变
+/// 导出文件与日志文件的格式，属于对外契约变更——已有脚本会因此失效。
+pub fn format_timestamp(at: chrono::DateTime<chrono::Utc>) -> String {
+    at.with_timezone(&chrono::Local)
+        .format("%Y-%m-%d %H:%M:%S.%3f")
+        .to_string()
 }
 
 /// 对文本进行 JSON 格式化处理。
@@ -295,6 +464,36 @@ fn evict_slack(keep_last: usize) -> usize {
     (keep_last / 30).max(1)
 }
 
+/// 窗口口径的三态计数（仅接收方向；与图表序列口径不同）
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ViewCounters {
+    pub ok: usize,
+    pub failed: usize,
+    pub skipped: usize,
+}
+
+impl ViewCounters {
+    fn record(&mut self, status: PipeStatus) {
+        match status {
+            PipeStatus::Ok => self.ok += 1,
+            PipeStatus::Failed { .. } => self.failed += 1,
+            PipeStatus::Skipped => self.skipped += 1,
+        }
+    }
+
+    fn unrecord(&mut self, status: PipeStatus) {
+        match status {
+            PipeStatus::Ok => self.ok = self.ok.saturating_sub(1),
+            PipeStatus::Failed { .. } => self.failed = self.failed.saturating_sub(1),
+            PipeStatus::Skipped => self.skipped = self.skipped.saturating_sub(1),
+        }
+    }
+
+    fn reset(&mut self) {
+        *self = Self::default();
+    }
+}
+
 /// 消息列表状态
 ///
 /// 尾部追加 + 可选按条数淘汰：`keep_last` 为 0 时不淘汰，否则只保留最后
@@ -309,6 +508,8 @@ pub struct MessageListState {
     pub total_received: usize,
     /// 保留最后 N 条；0 = 不限制（不淘汰）。
     pub keep_last: usize,
+    /// 当前保留窗口内的管道三态计数（仅接收方向）
+    pub view_counters: ViewCounters,
 }
 
 impl Default for MessageListState {
@@ -318,6 +519,7 @@ impl Default for MessageListState {
             total_sent: 0,
             total_received: 0,
             keep_last: DEFAULT_KEEP_LAST,
+            view_counters: ViewCounters::default(),
         }
     }
 }
@@ -338,7 +540,14 @@ impl MessageListState {
             return 0;
         }
         let dropped = len - keep_last;
-        Arc::make_mut(&mut self.messages).drain(0..dropped);
+        // 边摘边按被摘项的状态递减窗口计数（规划 A3）
+        let mut counters = self.view_counters;
+        for message in Arc::make_mut(&mut self.messages).drain(0..dropped) {
+            if message.direction == MessageDirection::Received {
+                counters.unrecord(message.pipe_status());
+            }
+        }
+        self.view_counters = counters;
         dropped
     }
 
@@ -364,7 +573,10 @@ impl MessageListState {
     pub fn add_message(&mut self, message: Message) -> usize {
         match message.direction {
             MessageDirection::Sent => self.total_sent += 1,
-            MessageDirection::Received => self.total_received += 1,
+            MessageDirection::Received => {
+                self.total_received += 1;
+                self.view_counters.record(message.pipe_status());
+            }
         }
         Arc::make_mut(&mut self.messages).push(message);
         self.evict_with_hysteresis()
@@ -379,7 +591,10 @@ impl MessageListState {
         for message in &new_messages {
             match message.direction {
                 MessageDirection::Sent => self.total_sent += 1,
-                MessageDirection::Received => self.total_received += 1,
+                MessageDirection::Received => {
+                    self.total_received += 1;
+                    self.view_counters.record(message.pipe_status());
+                }
             }
         }
         let messages = Arc::make_mut(&mut self.messages);
@@ -406,12 +621,24 @@ impl MessageListState {
         self.messages = Arc::new(Vec::new());
         self.total_sent = 0;
         self.total_received = 0;
+        self.view_counters.reset();
+    }
+
+    /// 对当前保留窗口重新统计三态（切视图 / 重算后调用）
+    pub fn recount_views(&mut self) {
+        let mut counters = ViewCounters::default();
+        for message in self.messages.iter() {
+            if message.direction == MessageDirection::Received {
+                counters.record(message.pipe_status());
+            }
+        }
+        self.view_counters = counters;
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Message, MessageDirection, MessageListState, MessageType};
+    use super::{Message, MessageDirection, MessageDisplayMode, MessageListState, MessageType};
     use std::sync::Arc;
 
     #[test]
@@ -425,7 +652,7 @@ mod tests {
         assert_eq!(&*text_message.raw_data, &b"Hello World"[..]);
         assert_eq!(text_message.message_type, MessageType::Text);
         assert!(text_message.id > 0);
-        assert!(text_message.timestamp.len() > 0);
+        assert!(!text_message.timestamp_text().is_empty());
         assert_eq!(text_message.source, None);
 
         let hex_message = Message::new(
@@ -437,7 +664,7 @@ mod tests {
         assert_eq!(&*hex_message.raw_data, &b"48656c6c6f"[..]);
         assert_eq!(hex_message.message_type, MessageType::Hex);
         assert!(hex_message.id > 0);
-        assert!(hex_message.timestamp.len() > 0);
+        assert!(!hex_message.timestamp_text().is_empty());
         assert_eq!(hex_message.source, None);
     }
 
@@ -470,90 +697,251 @@ mod tests {
         assert_eq!(message.source, Some("127.0.0.1:1234".to_string()));
     }
 
+    /// 时间文本格式契约：UI、TXT/JSON/CSV 导出、日志文件共用同一格式，
+    /// 改动会让用户已有的解析脚本失效，因此钉死在测试里。
     #[test]
-    fn test_set_message_type_idempotent() {
-        // 同类型重复设置: 幂等跳过重算，内容保持不变
-        let mut message =
-            Message::new(MessageDirection::Sent, b"Hello".to_vec(), MessageType::Text);
-        message.set_message_type(MessageType::Text);
-        assert_eq!(message.get_content_by_type(), "Hello");
+    fn test_timestamp_text_format_contract() {
+        use chrono::{TimeZone, Utc};
 
-        // 切换类型: 仍正常重算
-        message.set_message_type(MessageType::Hex);
-        assert_eq!(message.get_content_by_type(), "48 65 6C 6C 6F");
+        let at = Utc.with_ymd_and_hms(2026, 12, 16, 1, 3, 12).unwrap()
+            + chrono::Duration::milliseconds(345);
+        let text = super::format_timestamp(at);
 
-        // 切回原类型: 重算回文本内容
-        message.set_message_type(MessageType::Text);
-        assert_eq!(message.get_content_by_type(), "Hello");
+        // "YYYY-MM-DD HH:MM:SS.mmm" = 23 字符
+        assert_eq!(text.len(), 23, "时间文本格式变了: {}", text);
+        assert!(text.ends_with(".345"), "毫秒精度丢失: {}", text);
+        assert_eq!(&text[4..5], "-", "日期分隔符变了: {}", text);
+        assert_eq!(&text[10..11], " ", "日期与时间之间应为空格: {}", text);
+        assert_eq!(&text[13..14], ":", "时间分隔符变了: {}", text);
+    }
+
+    /// 时间真源是 `DateTime<Utc>`：时刻在构造时一次性确定，不随后续展示变化。
+    #[test]
+    fn test_at_recorded_at_construction_and_monotonic() {
+        let first = Message::new(MessageDirection::Received, b"a".to_vec(), MessageType::Text);
+        let second = Message::new(MessageDirection::Received, b"b".to_vec(), MessageType::Text);
+
+        assert!(second.at() >= first.at(), "后创建的消息时刻不应早于前一条");
+        assert!(first.at() <= chrono::Utc::now(), "时刻不应晚于当前时间");
+        assert_eq!(first.timestamp_text(), first.timestamp_text());
     }
 
     #[test]
-    fn test_display_content_lazy_cache() {
+    fn test_set_message_type_idempotent() {
+        // 同类型重复设置: 幂等跳过，内容保持不变
+        let mut message =
+            Message::new(MessageDirection::Sent, b"Hello".to_vec(), MessageType::Text);
+        message.set_message_type(MessageType::Text);
+        assert_eq!(&*message.raw_text(), "Hello");
+
+        // 切换类型: 基准投影随类型变化
+        message.set_message_type(MessageType::Hex);
+        assert_eq!(&*message.raw_text(), "48 65 6C 6C 6F");
+
+        // 切回原类型: 恢复文本内容
+        message.set_message_type(MessageType::Text);
+        assert_eq!(&*message.raw_text(), "Hello");
+    }
+
+    #[test]
+    fn test_display_text_lazy_cache() {
         use super::MessageDisplayMode;
 
         let json = br#"{"name":"test","value":1}"#.to_vec();
         let message = Message::new(MessageDirection::Received, json, MessageType::Text);
 
-        // Normal 模式: 直接返回基础内容
+        // Normal 模式: 即原始投影
         assert_eq!(
-            message.display_content(MessageDisplayMode::Normal),
+            &*message.display_text(MessageDisplayMode::Normal),
             r#"{"name":"test","value":1}"#
         );
 
         // JsonPretty: 惰性计算并缓存(多次调用结果一致)
-        let pretty = message.display_content(MessageDisplayMode::JsonPretty);
-        assert!(pretty.contains("\n"), "美化后应含换行: {}", pretty);
-        assert_eq!(
-            message.display_content(MessageDisplayMode::JsonPretty),
-            pretty
-        );
+        let pretty = message.display_text(MessageDisplayMode::JsonPretty);
+        assert!(pretty.contains('\n'), "美化后应含换行: {}", pretty);
+        assert_eq!(message.display_text(MessageDisplayMode::JsonPretty), pretty);
 
         // JsonMinified: 与基础内容一致(本就是压缩 JSON)
         assert_eq!(
-            message.display_content(MessageDisplayMode::JsonMinified),
+            &*message.display_text(MessageDisplayMode::JsonMinified),
             r#"{"name":"test","value":1}"#
         );
 
         // 非 JSON 文本: 格式化失败时原样返回
         let plain = Message::new(MessageDirection::Sent, b"Hello".to_vec(), MessageType::Text);
         assert_eq!(
-            plain.display_content(MessageDisplayMode::JsonPretty),
+            &*plain.display_text(MessageDisplayMode::JsonPretty),
             "Hello"
         );
     }
 
     #[test]
-    fn test_display_cache_invalidated_by_set_message_type() {
+    fn test_view_cache_invalidated_by_set_message_type() {
         use super::MessageDisplayMode;
 
         let mut message =
             Message::new(MessageDirection::Sent, b"Hello".to_vec(), MessageType::Text);
         assert_eq!(
-            message.display_content(MessageDisplayMode::JsonPretty),
+            &*message.display_text(MessageDisplayMode::JsonPretty),
             "Hello"
         );
 
-        // 切换类型后显示缓存应失效,按新基础内容重新计算
+        // 切换类型后派生视图应失效,按新的原始投影重新计算
         message.set_message_type(MessageType::Hex);
         assert_eq!(
-            message.display_content(MessageDisplayMode::JsonPretty),
+            &*message.display_text(MessageDisplayMode::JsonPretty),
             "48 65 6C 6C 6F"
         );
     }
 
     #[test]
-    fn test_clone_drops_display_cache() {
+    fn test_clone_drops_view_cache() {
         use super::MessageDisplayMode;
 
         let message = Message::new(MessageDirection::Sent, b"Hello".to_vec(), MessageType::Text);
-        let _ = message.display_content(MessageDisplayMode::JsonPretty);
+        let _ = message.display_text(MessageDisplayMode::JsonPretty);
 
-        // 克隆件(日志/导出路径)不携带显示缓存,但显示结果仍可按需重算
+        // 克隆件(日志/导出路径)不携带视图缓存,但显示结果仍可按需重算
         let clone = message.clone();
         assert_eq!(
-            clone.display_content(MessageDisplayMode::JsonPretty),
+            &*clone.display_text(MessageDisplayMode::JsonPretty),
             "Hello"
         );
+    }
+
+    /// 全量扫描路径不得占用单槽缓存：否则一次搜索/导出会把上万条消息的
+    /// 缓存槽全部改成 Raw，把可见行已算好的格式化结果挤掉。
+    #[test]
+    fn test_raw_text_transient_does_not_touch_cache() {
+        let message = Message::new(
+            MessageDirection::Received,
+            b"hello".to_vec(),
+            MessageType::Text,
+        );
+        assert_eq!(message.raw_text_transient().as_ref(), "hello");
+        {
+            let cache = message.view_cache.lock().unwrap();
+            assert!(cache.raw.is_none(), "transient 投影不应写入缓存");
+            assert!(cache.rendered.is_none());
+        }
+
+        // 非法 UTF-8 的回退文案与缓存路径保持一致
+        let bad = Message::new(
+            MessageDirection::Received,
+            vec![0xff, 0xfe],
+            MessageType::Text,
+        );
+        assert_eq!(bad.raw_text_transient().as_ref(), "[非UTF-8数据]");
+        assert_eq!(&*bad.raw_text(), "[非UTF-8数据]");
+    }
+
+    /// A1：Raw 槽常驻，交替取 raw_text 与格式化文本不再互相踢槽。
+    #[test]
+    fn test_view_cache_double_slot_no_thrash() {
+        let message = Message::new(
+            MessageDirection::Received,
+            br#"{"a":1}"#.to_vec(),
+            MessageType::Text,
+        );
+        let pretty = message.display_text(MessageDisplayMode::JsonPretty);
+        let raw_first = message.raw_text();
+        let pretty_again = message.display_text(MessageDisplayMode::JsonPretty);
+        let raw_again = message.raw_text();
+
+        // 指针相同 = 没有重算（Arc 复用）
+        assert!(Arc::ptr_eq(&raw_first, &raw_again));
+        assert!(Arc::ptr_eq(&pretty, &pretty_again));
+        assert!(pretty.contains('\n'));
+    }
+
+    #[test]
+    fn test_pipeline_text_uses_derived_and_status() {
+        let message = Message::new(
+            MessageDirection::Received,
+            br#"{"a":1}"#.to_vec(),
+            MessageType::Text,
+        );
+        message.set_derived(super::Derived {
+            view_fp: 42,
+            text: Some(Arc::from(r#"{"a":1}"#)),
+            status: super::PipeStatus::Ok,
+        });
+        let text = message.pipeline_text(42, MessageDisplayMode::JsonPretty, || None);
+        assert!(text.contains('\n'), "管道输出应按格式美化: {}", text);
+        assert_eq!(message.pipe_status(), super::PipeStatus::Ok);
+
+        // 指纹不符：回退原始投影，不误用旧管道结果
+        let other = message.pipeline_text(43, MessageDisplayMode::Normal, || None);
+        assert_eq!(&*other, r#"{"a":1}"#);
+    }
+
+    #[test]
+    fn test_pipeline_text_failure_marker() {
+        let message = Message::new(
+            MessageDirection::Received,
+            b"xx".to_vec(),
+            MessageType::Text,
+        );
+        message.set_derived(super::Derived {
+            view_fp: 7,
+            text: None,
+            status: super::PipeStatus::Failed { step: 2 },
+        });
+        let text = message.pipeline_text(7, MessageDisplayMode::Normal, || None);
+        assert_eq!(&*text, "[管道失败：第 2 步]");
+        assert_eq!(
+            super::PipeStatus::Failed { step: 2 }.badge().as_deref(),
+            Some("管道失败 · 第 2 步")
+        );
+    }
+
+    #[test]
+    fn test_view_counters_follow_window() {
+        let mut state = MessageListState::new();
+        state.set_keep_last(2);
+
+        let make = |status: super::PipeStatus| {
+            let message =
+                Message::new(MessageDirection::Received, b"x".to_vec(), MessageType::Text);
+            message.set_derived(super::Derived {
+                view_fp: 1,
+                text: None,
+                status,
+            });
+            message
+        };
+
+        state.add_message(make(super::PipeStatus::Ok));
+        state.add_message(make(super::PipeStatus::Failed { step: 1 }));
+        assert_eq!(state.view_counters.ok, 1);
+        assert_eq!(state.view_counters.failed, 1);
+
+        // 触发淘汰：最早那条 Ok 被摘掉，计数同步递减
+        state.add_message(make(super::PipeStatus::Ok));
+        state.add_message(make(super::PipeStatus::Skipped));
+        state.add_message(make(super::PipeStatus::Ok));
+        let total =
+            state.view_counters.ok + state.view_counters.failed + state.view_counters.skipped;
+        assert_eq!(total, state.messages.len());
+
+        state.clear_messages();
+        let total =
+            state.view_counters.ok + state.view_counters.failed + state.view_counters.skipped;
+        assert_eq!(total, 0);
+    }
+
+    /// 发送方向不计入三态（口径：仅接收）
+    #[test]
+    fn test_view_counters_ignore_sent() {
+        let mut state = MessageListState::new();
+        state.add_message(Message::new(
+            MessageDirection::Sent,
+            b"x".to_vec(),
+            MessageType::Text,
+        ));
+        let total =
+            state.view_counters.ok + state.view_counters.failed + state.view_counters.skipped;
+        assert_eq!(total, 0);
     }
 
     #[test]

@@ -19,6 +19,7 @@ mod export;
 mod log_writer;
 mod message;
 mod network;
+mod pipeline;
 mod reply;
 mod send_task;
 mod stress;

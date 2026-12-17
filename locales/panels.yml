@@ -3131,3 +3131,292 @@ mqtt_history:
     ru: "Очистить историю"
     pt-BR: "Limpar histórico"
     es: "Borrar historial"
+
+# ===== 消息展示管线（数据视图 / 输出格式 / 管道编辑器 / 图表）=====
+pipeline_view:
+  raw:
+    zh-CN: 原始视图
+    en: Raw view
+    ja: "元のビュー"
+    de: Raw view
+    ru: Raw view
+    pt-BR: Raw view
+    es: Raw view
+  format_label:
+    zh-CN: 输出格式
+    en: Output format
+    ja: "出力形式"
+    de: Output format
+    ru: Output format
+    pt-BR: Output format
+    es: Output format
+  chip:
+    zh-CN: "视图:%{name} · %{format}"
+    en: "View: %{name} · %{format}"
+    ja: "ビュー:%{name} · %{format}"
+    de: "View: %{name} · %{format}"
+    ru: "View: %{name} · %{format}"
+    pt-BR: "View: %{name} · %{format}"
+    es: "View: %{name} · %{format}"
+  chip_tooltip:
+    zh-CN: 选择数据视图与输出格式（可配置解密 / 处理 / 图表）
+    en: Choose data view and output format (decrypt / process / chart)
+    ja: "データビューと出力形式を選択（復号・処理・グラフ）"
+    de: Choose data view and output format
+    ru: Choose data view and output format
+    pt-BR: Choose data view and output format
+    es: Choose data view and output format
+  data_label:
+    zh-CN: 数据视图
+    en: Data view
+    ja: "データビュー"
+    de: Data view
+    ru: Data view
+    pt-BR: Data view
+    es: Data view
+  counters:
+    zh-CN: "成功 %{ok} · 失败 %{failed} · 未处理 %{skipped}"
+    en: "OK %{ok} · Failed %{failed} · Skipped %{skipped}"
+    ja: "成功 %{ok} · 失敗 %{failed} · 未処理 %{skipped}"
+    de: "OK %{ok} · Failed %{failed} · Skipped %{skipped}"
+    ru: "OK %{ok} · Failed %{failed} · Skipped %{skipped}"
+    pt-BR: "OK %{ok} · Failed %{failed} · Skipped %{skipped}"
+    es: "OK %{ok} · Failed %{failed} · Skipped %{skipped}"
+  keys_unprotected:
+    zh-CN: 当前系统没有可用钥匙串，密钥保存在本地文件中
+    en: No system keychain available; keys are stored in a local file
+    ja: "キーチェーンが利用できないため、鍵はローカルファイルに保存されます"
+    de: No system keychain available; keys are stored in a local file
+    ru: No system keychain available; keys are stored in a local file
+    pt-BR: No system keychain available; keys are stored in a local file
+    es: No system keychain available; keys are stored in a local file
+  empty:
+    zh-CN: 还没有管道，点击「管理管道…」新建
+    en: No pipelines yet. Use "Manage pipelines…" to create one
+    ja: "パイプラインがありません。「パイプライン管理…」から作成してください"
+    de: No pipelines yet. Use "Manage pipelines…" to create one
+    ru: No pipelines yet. Use "Manage pipelines…" to create one
+    pt-BR: No pipelines yet. Use "Manage pipelines…" to create one
+    es: No pipelines yet. Use "Manage pipelines…" to create one
+  manage:
+    zh-CN: 管理管道…
+    en: Manage pipelines…
+    ja: "パイプライン管理…"
+    de: Manage pipelines…
+    ru: Manage pipelines…
+    pt-BR: Manage pipelines…
+    es: Manage pipelines…
+
+pipeline_editor:
+  title:
+    zh-CN: 展示管道
+    en: Display pipelines
+  name_label:
+    zh-CN: 管道名称
+    en: Pipeline name
+  name_placeholder:
+    zh-CN: 例如：设备上报 + 入库延迟
+    en: e.g. device telemetry + ingest delay
+  name_required:
+    zh-CN: 管道名称不能为空
+    en: Pipeline name is required
+  steps_label:
+    zh-CN: 步骤（一行一步；用 let 绑定变量，用 set 写回 JSON）
+    en: Steps (one per line; let binds a variable, set writes back JSON)
+  steps_placeholder:
+    zh-CN: "base64_decode\naes_decrypt(key: hex_decode(secret.device_key), mode: \"cbc\", iv_hex: \"000102030405060708090a0b0c0d0e0f\", padding: \"pkcs7\")\njson_parse\nset(\"/delay_s\", seconds_between(rx.received_at, parse_time(get(\"/ts\"), \"%Y-%m-%d %H:%M:%S\")))"
+    en: "base64_decode\naes_decrypt(key: hex_decode(secret.device_key), mode: \"cbc\", iv_hex: \"000102030405060708090a0b0c0d0e0f\", padding: \"pkcs7\")\njson_parse\nset(\"/delay_s\", seconds_between(rx.received_at, parse_time(get(\"/ts\"), \"%Y-%m-%d %H:%M:%S\")))"
+  key_label:
+    zh-CN: 密钥（保存到系统钥匙串；配置只记录名称）
+    en: Key (stored in the system keychain; config only keeps the name)
+  key_name_placeholder:
+    zh-CN: 密钥名称
+    en: Key name
+  key_value_placeholder:
+    zh-CN: "密钥内容（原样保存，使用时用 hex_decode 解析）"
+    en: "Key value (stored as-is; decode with hex_decode when used)"
+  key_required:
+    zh-CN: 密钥名称与内容都不能为空
+    en: Key name and value are required
+  key_saved:
+    zh-CN: 密钥已保存
+    en: Key saved
+  save_key:
+    zh-CN: 保存密钥
+    en: Save key
+  key_deleted:
+    zh-CN: 已删除密钥 %{name}
+    en: Deleted key %{name}
+  tab_functions:
+    zh-CN: 函数
+    en: Functions
+  tab_keys:
+    zh-CN: 密钥
+    en: Keys
+  tab_doc:
+    zh-CN: 文档
+    en: Docs
+  view_doc:
+    zh-CN: 文档
+    en: Docs
+  doc_online:
+    zh-CN: 在官网查看
+    en: View online
+  doc_window:
+    zh-CN: 大窗查看
+    en: Larger view
+  function_search_placeholder:
+    zh-CN: 搜索函数…
+    en: Search functions…
+  function_empty:
+    zh-CN: 没有匹配的函数
+    en: No matching function
+  function_clear:
+    zh-CN: 清除筛选
+    en: Clear filters
+  preview_label:
+    zh-CN: 预览（改动后自动刷新，取最近一条接收消息）
+    en: Preview (auto-refreshes after edits, last received message)
+  preview_empty:
+    zh-CN: 改动步骤后自动运行预览
+    en: Edit the steps to run the preview
+  preview_no_message:
+    zh-CN: 当前没有接收消息可预览
+    en: No received message to preview
+  new:
+    zh-CN: + 新建管道
+    en: + New pipeline
+  save:
+    zh-CN: 保存
+    en: Save
+  saved:
+    zh-CN: 已保存
+    en: Saved
+  delete:
+    zh-CN: 删除
+    en: Delete
+  deleted:
+    zh-CN: 已删除
+    en: Deleted
+  close:
+    zh-CN: 关闭
+    en: Close
+  help:
+    zh-CN: 语法帮助
+    en: Syntax help
+
+pipeline_help:
+  title:
+    zh-CN: 管道语法帮助
+    en: Pipeline syntax help
+  online:
+    zh-CN: 在官网查看
+    en: View online
+  close:
+    zh-CN: 关闭
+    en: Close
+
+chart_view:
+  title:
+    zh-CN: 图表
+    en: Chart
+  x_label:
+    zh-CN: 横轴表达式
+    en: X expression
+  y_label:
+    zh-CN: 纵轴表达式
+    en: Y expression
+  display_label:
+    zh-CN: 显示最近
+    en: Show last
+  display_choice:
+    zh-CN: "%{n} 点"
+    en: "%{n} pts"
+  x_placeholder:
+    zh-CN: rx.received_at
+    en: rx.received_at
+  y_placeholder:
+    zh-CN: float(self)
+    en: float(self)
+  empty:
+    zh-CN: 还没有数据点（收到消息后自动累积）
+    en: No data points yet (accumulates as messages arrive)
+  summary:
+    zh-CN: "共 %{points} 个点 · 均值 %{mean} · 最高 %{max}"
+    en: "%{points} points · mean %{mean} · max %{max}"
+  save:
+    zh-CN: 保存并刷新
+    en: Save and refresh
+  close:
+    zh-CN: 关闭
+    en: Close
+
+chart_dock:
+  title:
+    zh-CN: 图表
+    en: Chart
+  stats:
+    zh-CN: "%{points} 点 · 均值 %{mean} · 最高 %{max}"
+    en: "%{points} pts · mean %{mean} · max %{max}"
+  fail:
+    zh-CN: "失败 %{count}"
+    en: "%{count} failed"
+  fail_tooltip:
+    zh-CN: 只看解析失败的消息；再点一次恢复
+    en: Show only failed messages; click again to restore
+  edit:
+    zh-CN: 编辑图表…
+    en: Edit chart…
+  collapse:
+    zh-CN: 收起图表
+    en: Collapse chart
+  expand:
+    zh-CN: 展开图表
+    en: Expand chart
+  close:
+    zh-CN: 隐藏图表
+    en: Hide chart
+  toggle_tooltip:
+    zh-CN: 显示 / 隐藏底部图表
+    en: Show / hide the bottom chart
+  configure_tooltip:
+    zh-CN: 配置图表表达式
+    en: Configure the chart
+  grip_tooltip:
+    zh-CN: 拖动调整高度，双击复位
+    en: Drag to resize, double-click to reset
+  waiting:
+    zh-CN: 等待新数据…
+    en: Waiting for data…
+
+pipeline_keys:
+  empty:
+    zh-CN: 还没有密钥；录入后可在管道里用 hex_decode(secret.名字) 当十六进制，或直接传文本
+    en: No keys yet; reference with hex_decode(secret.name) for hex, or pass the text directly
+  saved_mark:
+    zh-CN: 已保存 · ••••••
+    en: Saved · ••••••
+  not_set:
+    zh-CN: 未录入内容
+    en: No value stored
+  copy:
+    zh-CN: 复制
+    en: Copy
+  override:
+    zh-CN: 覆盖
+    en: Replace
+  delete:
+    zh-CN: 删除
+    en: Delete
+  delete_confirm:
+    zh-CN: 确认删除
+    en: Confirm
+  enter:
+    zh-CN: 录入
+    en: Set value
+  missing:
+    zh-CN: "管道引用了未录入的密钥：%{names}"
+    en: "Pipeline references keys without a value: %{names}"
+  unprotected:
+    zh-CN: "当前后端：%{backend}（密钥未受系统保护）"
+    en: "Backend: %{backend} (keys are not protected by the OS)"
