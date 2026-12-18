@@ -598,6 +598,18 @@ impl<'a> MainWindow<'a> {
 }
 
 /// 更新对话框：按阶段展示进度与操作按钮。
+/// 官网更新日志地址：中文走 /zh，其余语言跟随界面语言，英文是根路径。
+fn changelog_url() -> String {
+    let locale = rust_i18n::locale().to_string();
+    if locale.starts_with("zh") {
+        "https://netassistant.trydo.top/zh/changelog".to_string()
+    } else if locale.starts_with("en") {
+        "https://netassistant.trydo.top/changelog".to_string()
+    } else {
+        format!("https://netassistant.trydo.top/{locale}/changelog")
+    }
+}
+
 fn render_update_dialog(
     cx: &mut Context<NetAssistantApp>,
     update: &crate::update::state::UpdateState,
@@ -773,15 +785,32 @@ fn render_update_dialog(
                             } else if manual_downloading {
                                 this_div
                             } else {
-                                this_div.child(
-                                    update_dialog_button(t!("update.open_page").to_string(), cx)
+                                this_div
+                                    .child(
+                                        update_dialog_button(
+                                            t!("update.open_page").to_string(),
+                                            cx,
+                                        )
                                         .on_mouse_down(
                                             MouseButton::Left,
                                             cx.listener(|_app, _event, _window, cx| {
                                                 cx.open_url(crate::update::RELEASES_PAGE);
                                             }),
                                         ),
-                                )
+                                    )
+                                    .child(
+                                        update_dialog_button(
+                                            t!("update.view_changelog").to_string(),
+                                            cx,
+                                        )
+                                        .on_mouse_down(
+                                            MouseButton::Left,
+                                            cx.listener(|_app, _event, _window, cx| {
+                                                let url = changelog_url();
+                                                cx.open_url(&url);
+                                            }),
+                                        ),
+                                    )
                             };
 
                             this_div.child(

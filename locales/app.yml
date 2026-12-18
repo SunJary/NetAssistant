@@ -196,6 +196,14 @@ update:
     ru: "Полный список изменений — на странице релиза."
     pt-BR: "As notas completas da versão estão na página do Release."
     es: "Las notas completas de la versión están en la página del Release."
+  view_changelog:
+    zh-CN: 查看更新日志
+    en: "View changelog"
+    ja: "更新履歴を見る"
+    de: "Changelog ansehen"
+    ru: "Посмотреть список изменений"
+    pt-BR: "Ver registro de alterações"
+    es: "Ver registro de cambios"
   applied_success:
     zh-CN: 已更新到 v%{version}
     en: "Updated to v%{version}"
