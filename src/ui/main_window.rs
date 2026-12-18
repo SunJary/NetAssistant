@@ -785,33 +785,27 @@ fn render_update_dialog(
                             } else if manual_downloading {
                                 this_div
                             } else {
-                                this_div
-                                    .child(
-                                        update_dialog_button(
-                                            t!("update.open_page").to_string(),
-                                            cx,
-                                        )
+                                this_div.child(
+                                    update_dialog_button(t!("update.open_page").to_string(), cx)
                                         .on_mouse_down(
                                             MouseButton::Left,
                                             cx.listener(|_app, _event, _window, cx| {
                                                 cx.open_url(crate::update::RELEASES_PAGE);
                                             }),
                                         ),
-                                    )
-                                    .child(
-                                        update_dialog_button(
-                                            t!("update.view_changelog").to_string(),
-                                            cx,
-                                        )
-                                        .on_mouse_down(
-                                            MouseButton::Left,
-                                            cx.listener(|_app, _event, _window, cx| {
-                                                let url = changelog_url();
-                                                cx.open_url(&url);
-                                            }),
-                                        ),
-                                    )
+                                )
                             };
+
+                            let this_div = this_div.child(
+                                update_dialog_button(t!("update.view_changelog").to_string(), cx)
+                                    .on_mouse_down(
+                                        MouseButton::Left,
+                                        cx.listener(|_app, _event, _window, cx| {
+                                            let url = changelog_url();
+                                            cx.open_url(&url);
+                                        }),
+                                    ),
+                            );
 
                             this_div.child(
                                 update_dialog_button(t!("update.later").to_string(), cx)
