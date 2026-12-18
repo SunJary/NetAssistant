@@ -708,7 +708,7 @@ mod visual_tests {
     use gpui_kit::component::Root;
     use gpui_kit::{
         AppContext as _, Context, Entity, IntoElement, MouseButton, MouseDownEvent,
-        ParentElement as _, Render, ScrollDelta, ScrollWheelEvent, Styled as _, TestAppContext,
+        ParentElement as _, Render, ScrollDelta, ScrollEvent, Styled as _, TestAppContext,
         VisualTestContext, Window, div, point, px, white,
     };
 
@@ -813,7 +813,7 @@ mod visual_tests {
         );
 
         // 滚轮滚动后内容上移
-        cx.simulate_event(ScrollWheelEvent {
+        cx.simulate_event(ScrollEvent {
             position: point(px(240.0), px(50.0)),
             delta: ScrollDelta::Pixels(point(px(0.0), px(-60.0))),
             ..Default::default()

@@ -6,7 +6,7 @@
 
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, ParentElement, Render, ScrollDelta, ScrollWheelEvent,
+    Context, InteractiveElement, IntoElement, ParentElement, Render, ScrollDelta, ScrollEvent,
     Size, Styled, TestAppContext, VisualTestContext, Window, div, point, px,
 };
 
@@ -155,7 +155,7 @@ fn draw(cx: &mut VisualTestContext) {
 }
 
 fn scroll(cx: &mut VisualTestContext, x: gpui_kit::Pixels, y: gpui_kit::Pixels, dx: f32, dy: f32) {
-    cx.simulate_event(ScrollWheelEvent {
+    cx.simulate_event(ScrollEvent {
         position: point(x, y),
         delta: ScrollDelta::Pixels(point(px(dx), px(dy))),
         ..Default::default()

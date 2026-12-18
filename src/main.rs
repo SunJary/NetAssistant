@@ -230,7 +230,7 @@ fn run_app(window_state: WindowStateStore) {
                 titlebar: Some(TitleBar::title_bar_options()),
                 ..Default::default()
             },
-            |window, cx| {
+            move |window, cx| {
                 info!("=== 进入 open_window 回调 ===");
                 // 创建应用实例
                 let app = cx.new(|cx| NetAssistantApp::new(window, cx));
@@ -345,8 +345,8 @@ fn run_app(window_state: WindowStateStore) {
                 })
             },
         )
-        .unwrap();
+        .detach_and_log_err(cx);
 
-        info!("=== open_window 调用完成 ===");
+        info!("=== 窗口打开请求已提交 ===");
     });
 }

@@ -4,8 +4,8 @@ use gpui_kit::component::{Root, WindowExt, v_flex};
 /// 的精确结构，验证内容超高时滚动容器被 clamp 且可滚动。
 use gpui_kit::{
     AppContext as _, Context, Div, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, ScrollDelta, ScrollWheelEvent, Styled as _, TestAppContext, VisualTestContext, Window,
-    div, point, px,
+    Render, ScrollDelta, ScrollEvent, Styled as _, TestAppContext, VisualTestContext, Window, div,
+    point, px,
 };
 
 fn draw(cx: &mut VisualTestContext) {
@@ -16,7 +16,7 @@ fn draw(cx: &mut VisualTestContext) {
 }
 
 fn scroll(cx: &mut VisualTestContext, x: f32, y: f32, dx: f32, dy: f32) {
-    cx.simulate_event(ScrollWheelEvent {
+    cx.simulate_event(ScrollEvent {
         position: point(px(x), px(y)),
         delta: ScrollDelta::Pixels(point(px(dx), px(dy))),
         ..Default::default()

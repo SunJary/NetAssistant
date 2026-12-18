@@ -14,8 +14,8 @@ use gpui_kit::base::{
 };
 use gpui_kit::{
     App, BorderStyle, Bounds, Corners, Edges, Element, ElementId, GlobalElementId, HighlightStyle,
-    Hitbox, HitboxBehavior, Hsla, InspectorElementId, IntoElement, LayoutId, PaintQuad, Pixels,
-    Point, SharedString, StyledText, TextStyleRefinement, Window, transparent_black,
+    Hitbox, HitboxBehavior, Hsla, InspectorElementId, LayoutId, PaintQuad, Pixels, Point,
+    SharedString, StyledText, TextStyleRefinement, Window, transparent_black,
 };
 
 /// Plain text that participates in the window-scoped [`TextSelection`] and can
@@ -148,14 +148,6 @@ fn selection_quad_bounds(
         Point::new(end.x, end.y + line_height),
     ));
     quads
-}
-
-impl IntoElement for HighlightSelectableText {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
 }
 
 impl Element for HighlightSelectableText {
