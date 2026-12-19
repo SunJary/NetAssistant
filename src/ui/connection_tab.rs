@@ -57,7 +57,7 @@ use crate::pipeline::store::CompiledPipeline;
 use crate::send_task::{IntervalHandle, PeriodicSource, SendTaskEntry};
 use crate::stress::engine::StressTestEngine;
 use crate::stress::{StressReport, StressStats, StressTestConfig, TabViewMode};
-use crate::ui::chart_panel::{chart_body, chart_stats, format_stat, visible_points};
+use crate::ui::chart_panel::{chart_body, chart_stats, format_stat, sparkline, visible_points};
 use crate::ui::connection_panel::protocol_badge;
 use crate::ui::send_task_panel::SendTaskPanel;
 use crate::ui::stress_panel::StressPanel;
@@ -4593,7 +4593,7 @@ impl<'a> ConnectionTab<'a> {
     ///
     /// 展开态 = grip + 头部（统计 / 显示档位 / 失败徽标 / 操作）+ 曲线区；
     /// 折叠态 = 36px 摘要行。没有点时不画空坐标轴，只给等待文案。
-    fn render_chart_dock(&self, theme: &Theme, cx: &mut Context<NetAssistantApp>) -> Option<Div> {
+    fn render_chart_dock(&self, theme: &Theme, cx: &mut Context<NetAssistantApp>) -> Option<AnyElement> {
         let tab_id = self.tab_id.clone();
         let view = self.app.pipeline_views.get(&tab_id)?;
         let dock = &view.chart_dock;
@@ -4608,7 +4608,7 @@ impl<'a> ConnectionTab<'a> {
             .chart
             .as_ref()
             .map(|chart| chart.display)
-            .unwrap_or(500);
+            .unwrap_or(50);
         let points = visible_points(view.series.points(), display);
         let stats = chart_stats(&points);
         let chart_error = view.chart_error.clone();
@@ -4642,6 +4642,8 @@ impl<'a> ConnectionTab<'a> {
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(move |app, _event, _window, cx| {
+                        // 阻止传播：折叠态整行点击会展开，失败徽标只切换筛选
+                        cx.stop_propagation();
                         app.toggle_only_failed(&fail_tab, cx);
                     }),
                 )
@@ -4742,34 +4744,23 @@ impl<'a> ConnectionTab<'a> {
                 )
         };
 
-        let close_button = {
-            let close_tab = tab_id.clone();
-            div()
-                .id("chart-dock-close")
-                .cursor_pointer()
-                .text_xs()
-                .px(px(6.0))
-                .py(px(2.0))
-                .rounded(px(2.0))
-                .text_color(theme.secondary_foreground)
-                .hover(|d| d.bg(theme.secondary_hover))
-                .child("✕")
-                .tooltip(|window, cx| {
-                    Tooltip::new(t!("chart_dock.close").to_string()).build(window, cx)
-                })
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(move |app, _event, _window, cx| {
-                        app.toggle_chart_dock(&close_tab, cx);
-                    }),
-                )
-        };
-
-        // 折叠态：一行摘要，点箭头展开
+        // 折叠态：火花线 + 摘要，整行点击展开
         if dock.collapsed {
             let expand_tab = tab_id.clone();
+            // 折叠条只画形状：没有点或表达式报错时不占位，保留文字说明
+            let spark = (!points.is_empty() && chart_error.is_none()).then(|| {
+                div()
+                    .w(px(96.0))
+                    .h(px(20.0))
+                    .flex_shrink_0()
+                    .child(sparkline(
+                        ElementId::Name(format!("chart-dock-sparkline-{}", tab_id).into()),
+                        &points,
+                    ))
+            });
             return Some(
                 div()
+                    .id("chart-dock-collapsed")
                     .flex()
                     .flex_shrink_0()
                     .w_full()
@@ -4779,6 +4770,14 @@ impl<'a> ConnectionTab<'a> {
                     .px_2()
                     .border_t_1()
                     .border_color(theme.border)
+                    .cursor_pointer()
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |app, _event, _window, cx| {
+                            app.set_chart_dock_collapsed(&expand_tab, false, cx);
+                        }),
+                    )
+                    .children(spark)
                     .child(title)
                     .child(stats_el)
                     .children(fail_badge)
@@ -4786,25 +4785,17 @@ impl<'a> ConnectionTab<'a> {
                     .child(
                         div()
                             .id("chart-dock-expand")
-                            .cursor_pointer()
                             .text_xs()
                             .px(px(6.0))
                             .py(px(2.0))
                             .rounded(px(2.0))
                             .text_color(theme.secondary_foreground)
-                            .hover(|d| d.bg(theme.secondary_hover))
                             .child("▴")
                             .tooltip(|window, cx| {
                                 Tooltip::new(t!("chart_dock.expand").to_string()).build(window, cx)
-                            })
-                            .on_mouse_down(
-                                MouseButton::Left,
-                                cx.listener(move |app, _event, _window, cx| {
-                                    app.set_chart_dock_collapsed(&expand_tab, false, cx);
-                                }),
-                            ),
+                            }),
                     )
-                    .child(close_button),
+                    .into_any_element(),
             );
         }
 
@@ -4847,8 +4838,7 @@ impl<'a> ConnectionTab<'a> {
             .children(fail_badge)
             .child(div().flex_1())
             .child(edit_button)
-            .child(collapse_button)
-            .child(close_button);
+            .child(collapse_button);
 
         let body: AnyElement = if let Some(error) = chart_error {
             div()
@@ -4879,7 +4869,8 @@ impl<'a> ConnectionTab<'a> {
                 .border_color(theme.border)
                 .child(grip)
                 .child(header)
-                .child(div().flex_1().min_h_0().w_full().px_2().pb_2().child(body)),
+                .child(div().flex_1().min_h_0().w_full().px_2().pb_2().child(body))
+                .into_any_element(),
         )
     }
 
@@ -5694,6 +5685,10 @@ impl<'a> ConnectionTab<'a> {
                                             // 右键菜单取源：仅捕获展示文本本身，避免渲染树额外持有
                                             // Arc<Vec<Message>> 而拖慢入队侧的 Arc::make_mut
                                             let menu_text = display_text.clone();
+                                            // 右键"设为图表纵轴"要写配置：捕获应用实体与标签页 id，
+                                            // 菜单打开时才解析字段（不在正常渲染路径上花时间）
+                                            let menu_app = app_entity.downgrade();
+                                            let menu_tab = tab_id_for_list.clone();
                                             let bubble_focus_for_msg = bubble_focus.clone();
                                             let bubble_focus_on_click = bubble_focus.clone();
                                             // 收藏 key 固定用原始内容,与显示模式/管道解耦:
@@ -5917,6 +5912,8 @@ impl<'a> ConnectionTab<'a> {
                                                                     build_message_context_menu(
                                                                         menu,
                                                                         menu_text.clone(),
+                                                                        menu_app.clone(),
+                                                                        menu_tab.clone(),
                                                                         window,
                                                                         cx,
                                                                     )
@@ -6575,6 +6572,8 @@ impl<'a> ConnectionTab<'a> {
 fn build_message_context_menu(
     mut menu: PopupMenu,
     message_text: SharedString,
+    app: WeakEntity<NetAssistantApp>,
+    tab_id: String,
     window: &mut Window,
     cx: &mut Context<PopupMenu>,
 ) -> PopupMenu {
@@ -6586,6 +6585,8 @@ fn build_message_context_menu(
     } else {
         message_text.to_string()
     };
+    // 供右键"设为图表纵轴"解析字段：`source` 后面会被移进校验子菜单闭包，先留一份
+    let field_source = source.clone();
 
     menu = menu
         .item(
@@ -6672,6 +6673,55 @@ fn build_message_context_menu(
             },
         );
     }
+
+    // 反向入口：把这条报文的字段直接设为图表纵轴（发现式交互，比手写表达式好找）
+    //
+    // 字段来自**气泡里看到的展示文本**：它是求值时的主值来源，所以生成的
+    // `float(json_parse[...])` 在"有管道 / 无管道"两种口径下都成立。
+    let menu_app = app.clone();
+    let menu_tab = tab_id.clone();
+    menu = menu.separator().submenu(
+        t!("context_menu.chart_axis").to_string(),
+        window,
+        cx,
+        move |sub: PopupMenu, _window: &mut Window, _cx: &mut Context<PopupMenu>| {
+            let leaves = serde_json::from_str::<serde_json::Value>(&field_source)
+                .map(|value| crate::ui::dialog::chart_fields::json_leaves(&value))
+                .unwrap_or_default();
+            let mut sub = if leaves.is_empty() {
+                sub.label(t!("context_menu.chart_no_json").to_string())
+            } else {
+                sub
+            };
+            for leaf in leaves {
+                let label = format!("{}  =  {}", leaf.path.join("."), leaf.preview);
+                let insert = crate::ui::dialog::chart_fields::field_expression(&leaf.path);
+                let leaf_app = menu_app.clone();
+                let leaf_tab = menu_tab.clone();
+                sub = sub.item(PopupMenuItem::new(label).on_click(move |_, _, cx| {
+                    let _ = leaf_app.update(cx, |app, cx| {
+                        app.set_chart_y_from_expression(leaf_tab.clone(), insert.clone(), cx);
+                    });
+                }));
+            }
+            // 整包主值：非 JSON 报文也有一个可用项（如整条就是一个数字）
+            let whole_app = menu_app.clone();
+            let whole_tab = menu_tab.clone();
+            sub.item(
+                PopupMenuItem::new(t!("context_menu.chart_whole").to_string()).on_click(
+                    move |_, _, cx| {
+                        let _ = whole_app.update(cx, |app, cx| {
+                            app.set_chart_y_from_expression(
+                                whole_tab.clone(),
+                                "float(self)".to_string(),
+                                cx,
+                            );
+                        });
+                    },
+                ),
+            )
+        },
+    );
 
     menu
 }

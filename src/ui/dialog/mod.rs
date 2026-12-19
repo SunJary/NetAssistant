@@ -1,4 +1,5 @@
 mod add_client;
+pub mod chart_fields;
 mod chart_view;
 mod decoder_selection;
 mod favorite_list;

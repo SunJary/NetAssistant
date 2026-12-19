@@ -5,7 +5,7 @@
 //   1. 消息的 `derived` 缓存是否仍然有效；
 //   2. 图表序列里的旧点是否属于同一套管道。
 
-use super::model::{ChartView, DisplayPipeline};
+use super::model::{ChartAxis, ChartView, DisplayPipeline};
 use super::parse::{self, Expr, PipelineError, Stmt, StmtKind};
 use super::secret::SecretStore;
 use std::collections::HashMap;
@@ -27,6 +27,14 @@ impl CompileError {
             }
             (Some(step), None) => format!("第 {} 步: {}", step, self.message),
             _ => self.message.clone(),
+        }
+    }
+
+    /// 单表达式口径（图表 x/y）：没有"步骤"概念，只报轴 + 列
+    pub fn describe_in(&self, axis: ChartAxis) -> String {
+        match self.column {
+            Some(column) => format!("{} 第 {} 列: {}", axis.label(), column, self.message),
+            None => format!("{}: {}", axis.label(), self.message),
         }
     }
 }
@@ -158,6 +166,19 @@ fn fingerprint(steps: &[String], names: &[String], keys: &HashMap<String, Arc<st
     hash
 }
 
+/// 图表编译失败：带上是哪一轴，UI 才能指到具体的输入框
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChartError {
+    pub axis: ChartAxis,
+    pub error: CompileError,
+}
+
+impl ChartError {
+    pub fn describe(&self) -> String {
+        self.error.describe_in(self.axis)
+    }
+}
+
 /// 编译后的图表表达式
 #[derive(Debug)]
 pub struct CompiledChart {
@@ -172,7 +193,10 @@ pub struct CompiledChart {
 }
 
 /// 编译图表配置；`x` 为空时默认用接收时间。
-pub fn compile_chart(view: &ChartView) -> Result<CompiledChart, CompileError> {
+///
+/// x/y 是**单表达式**，没有"第 N 步"这个概念：错误统一走 [`ChartError`]，
+/// 只保留「哪一轴 + 第几列」，避免把管道的步骤编号显示给用户。
+pub fn compile_chart(view: &ChartView) -> Result<CompiledChart, ChartError> {
     let x_source = if view.x.trim().is_empty() {
         "rx.received_at"
     } else {
@@ -183,10 +207,14 @@ pub fn compile_chart(view: &ChartView) -> Result<CompiledChart, CompileError> {
     } else {
         view.y.trim()
     };
-    let x = parse::parse_expression(x_source, 1, 0)?;
-    parse::validate_step(&x, &Default::default(), 1)?;
-    let y = parse::parse_expression(y_source, 1, 0)?;
-    parse::validate_step(&y, &Default::default(), 1)?;
+    let x = compile_chart_expr(x_source).map_err(|error| ChartError {
+        axis: ChartAxis::X,
+        error,
+    })?;
+    let y = compile_chart_expr(y_source).map_err(|error| ChartError {
+        axis: ChartAxis::Y,
+        error,
+    })?;
     let window = view.retain_cap();
     let display = view.display_points();
     let mut hash = 0xcbf2_9ce4_8422_2325u64;
@@ -203,10 +231,25 @@ pub fn compile_chart(view: &ChartView) -> Result<CompiledChart, CompileError> {
     })
 }
 
+/// 编译图表单个轴的表达式。
+///
+/// 与管道共用同一套解析器与校验（同一张函数表、同样的 `self` / `rx.*` / 下标 / `|>`），
+/// 差别只在错误定位：单表达式没有步骤号，所以把 `step` 清空、只留列号。
+pub fn compile_chart_expr(source: &str) -> Result<Expr, CompileError> {
+    let strip_step = |error: PipelineError| CompileError {
+        message: error.message,
+        step: None,
+        column: Some(error.column),
+    };
+    let expr = parse::parse_expression(source, 1, 0).map_err(strip_step)?;
+    parse::validate_step(&expr, &Default::default(), 1).map_err(strip_step)?;
+    Ok(expr)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pipeline::model::{CHART_RETAIN_MIN, ChartView, DisplayPipeline};
+    use crate::pipeline::model::{CHART_RETAIN_MIN, ChartAxis, ChartView, DisplayPipeline};
 
     fn pipeline(steps: &[&str]) -> DisplayPipeline {
         DisplayPipeline {
@@ -260,7 +303,41 @@ mod tests {
     fn test_compile_chart_defaults() {
         let chart = compile_chart(&ChartView::default()).unwrap();
         assert_eq!(chart.window, CHART_RETAIN_MIN);
-        assert_eq!(chart.display, 500);
+        assert_eq!(chart.display, 50);
         assert!(chart.fp != 0);
+    }
+
+    /// 单表达式口径：错误只报列号，不出现管道的「第 1 步」
+    #[test]
+    fn test_chart_error_reports_axis_and_column_only() {
+        let view = ChartView {
+            y: "float(self.a)".into(),
+            ..ChartView::default()
+        };
+        let error = compile_chart(&view).unwrap_err();
+        assert_eq!(error.axis, ChartAxis::Y);
+        let text = error.describe();
+        assert!(text.starts_with("纵轴 第 "), "{}", text);
+        assert!(!text.contains("步"), "{}", text);
+        assert!(text.contains("不支持成员访问"), "{}", text);
+    }
+
+    /// 横轴写错时必须指到横轴
+    #[test]
+    fn test_chart_error_marks_x_axis() {
+        let view = ChartView {
+            x: "rx.nope".into(),
+            ..ChartView::default()
+        };
+        let error = compile_chart(&view).unwrap_err();
+        assert_eq!(error.axis, ChartAxis::X);
+        assert!(error.describe().starts_with("横轴 "), "{}", error.describe());
+    }
+
+    /// 图表与管道同一套语言：取字段写法必须能编译
+    #[test]
+    fn test_chart_expr_accepts_json_index() {
+        assert!(compile_chart_expr("float(json_parse[\"a\"])").is_ok());
+        assert!(compile_chart_expr("float(json_parse[\"data\"][\"temp\"])").is_ok());
     }
 }

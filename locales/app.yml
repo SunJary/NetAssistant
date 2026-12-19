@@ -320,6 +320,15 @@ context_menu:
     ru: "Копировать всё"
     pt-BR: "Copiar tudo"
     es: "Copiar todo"
+  chart_axis:
+    zh-CN: 设为图表纵轴
+    en: Plot as chart Y
+  chart_whole:
+    zh-CN: 整包主值
+    en: Whole message value
+  chart_no_json:
+    zh-CN: 本条不是 JSON 报文
+    en: This message is not JSON
 
 # 连接状态值（ConnectionStatus Display，标签页左侧信息区）
 connection_status:

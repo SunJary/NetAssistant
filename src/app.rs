@@ -415,7 +415,86 @@ pub struct ChartDialogState {
     pub y_input: Entity<InputState>,
     /// 显示最近多少个点（100 / 500 / 2000 三档）
     pub display: usize,
+    /// 保存期失败原因（表达式无法编译）
     pub status: Option<String>,
+    /// 正在用哪一轴的「取字段」浮层
+    pub picker: Option<pipeline::ChartAxis>,
+    /// 两个「取字段」按钮的窗口坐标（on_prepaint 更新，供浮层锚定）
+    pub x_bounds: Option<Bounds<Pixels>>,
+    pub y_bounds: Option<Bounds<Pixels>>,
+    /// 实时校验：每轴独立，口径是「哪一轴 + 第几列」（单表达式没有步骤号）
+    pub x_error: Option<String>,
+    pub y_error: Option<String>,
+    /// 用最近一条接收消息试算纵轴的结果
+    pub probe: Option<ChartProbe>,
+    /// 输入变化 → 实时校验 + 试算；对话框关闭即释放（只保活，不读取）
+    #[allow(dead_code)]
+    pub subscriptions: Vec<Subscription>,
+}
+
+/// 图表试算结果（等价于管道编辑器的 trace，只是只取一条消息）
+pub struct ChartProbe {
+    /// 纵轴取值结果
+    pub value: Result<f64, String>,
+    /// 接收时刻（本地 %H:%M:%S%.3f）
+    pub at_text: Option<String>,
+    /// 数据来源：原始帧 / 管道「名字」
+    pub source: String,
+}
+
+/// 图表试算与字段来源的输入：最近一条接收消息 + 它的主值
+struct ChartContext {
+    rx: Arc<[u8]>,
+    at: chrono::DateTime<chrono::Utc>,
+    main: Option<pipeline::value::Value>,
+    keys: HashMap<String, Arc<str>>,
+    source: String,
+    /// 选了管道但本条执行失败：与入队口径一致，本条不参与图表
+    pipeline_failed: bool,
+}
+
+impl ChartContext {
+    fn input(&self) -> EvalInput<'_> {
+        EvalInput {
+            rx: &self.rx,
+            at: self.at,
+            main: self.main.clone(),
+            keys: &self.keys,
+        }
+    }
+
+    /// 用这条消息求值一个表达式（图表纵轴的试算）
+    fn probe(&self, expr: &pipeline::parse::Expr, pipeline_failed_note: &str) -> ChartProbe {
+        let at_text = Some(
+            self.at
+                .with_timezone(&chrono::Local)
+                .format("%H:%M:%S%.3f")
+                .to_string(),
+        );
+        if self.pipeline_failed {
+            return ChartProbe {
+                value: Err(pipeline_failed_note.to_string()),
+                at_text,
+                source: self.source.clone(),
+            };
+        }
+        let value = match eval::eval_standalone(expr, &self.input()) {
+            Ok(value) => match chart_number(&value) {
+                Some(number) => Ok(number),
+                None => Err(format!(
+                    "{}（{}）",
+                    t!("chart_view.probe_not_number"),
+                    value.type_name()
+                )),
+            },
+            Err(reason) => Err(reason),
+        };
+        ChartProbe {
+            value,
+            at_text,
+            source: self.source.clone(),
+        }
+    }
 }
 
 pub struct NetAssistantApp {
@@ -6421,15 +6500,254 @@ impl NetAssistantApp {
             cx.new(|cx| InputState::new(window, cx).placeholder(t!("chart_view.y_placeholder")));
         x_input.update(cx, |input, cx| input.set_value(view.x, window, cx));
         y_input.update(cx, |input, cx| input.set_value(view.y, window, cx));
+        // 输入即校验 + 试算：两个框共用一个回调，改动后立刻能看到错在哪、算出了什么
+        let subscriptions = [x_input.clone(), y_input.clone()]
+            .into_iter()
+            .map(|input| {
+                cx.subscribe(&input, |app, _input, event, cx| {
+                    if matches!(event, InputEvent::Change) {
+                        app.chart_dialog_refresh(cx);
+                    }
+                })
+            })
+            .collect();
         self.chart_dialog = Some(ChartDialogState {
             tab_id,
             x_input,
             y_input,
             display,
             status: None,
+            picker: None,
+            x_bounds: None,
+            y_bounds: None,
+            x_error: None,
+            y_error: None,
+            probe: None,
+            subscriptions,
         });
+        self.chart_dialog_refresh(cx);
         open_chart_dialog(cx.entity().downgrade(), window, cx);
         cx.notify();
+    }
+
+    /// 图表对话框：实时校验两轴 + 用最近一条接收消息试算纵轴
+    ///
+    /// 口径与保存一致：空表达式按默认值（x = 接收时间、y = `float(self)`）参与编译。
+    pub fn chart_dialog_refresh(&mut self, cx: &mut Context<Self>) {
+        let Some(dialog) = self.chart_dialog.as_ref() else {
+            return;
+        };
+        let tab_id = dialog.tab_id.clone();
+        let x_source = dialog.x_input.read(cx).value().trim().to_string();
+        let y_source = dialog.y_input.read(cx).value().trim().to_string();
+        let x_defaulted = x_source.is_empty();
+        let y_defaulted = y_source.is_empty();
+
+        let x_result = pipeline::store::compile_chart_expr(if x_defaulted {
+            "rx.received_at"
+        } else {
+            &x_source
+        });
+        let y_result = pipeline::store::compile_chart_expr(if y_defaulted {
+            "float(self)"
+        } else {
+            &y_source
+        });
+
+        let x_error = x_result
+            .as_ref()
+            .err()
+            .map(|error| error.describe_in(pipeline::ChartAxis::X));
+        let y_error = y_result
+            .as_ref()
+            .err()
+            .map(|error| error.describe_in(pipeline::ChartAxis::Y));
+
+        // 试算只在纵轴可编译时进行：横轴坏掉不影响"这个字段取到了什么"
+        let probe = match (y_result, self.chart_context(&tab_id)) {
+            (Ok(expr), Some(context)) => {
+                Some(context.probe(&expr, &t!("chart_view.probe_pipeline_failed")))
+            }
+            _ => None,
+        };
+
+        if let Some(dialog) = self.chart_dialog.as_mut() {
+            dialog.x_error = x_error;
+            dialog.y_error = y_error;
+            dialog.probe = probe;
+        }
+        cx.notify();
+    }
+
+    /// 图表对话框：切换「取字段」浮层（同一轴再点一次收起）
+    pub fn chart_dialog_toggle_picker(
+        &mut self,
+        axis: pipeline::ChartAxis,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(dialog) = self.chart_dialog.as_mut() {
+            dialog.picker = if dialog.picker == Some(axis) {
+                None
+            } else {
+                Some(axis)
+            };
+        }
+        cx.notify();
+    }
+
+    pub fn chart_dialog_close_picker(&mut self, cx: &mut Context<Self>) {
+        if let Some(dialog) = self.chart_dialog.as_mut() {
+            dialog.picker = None;
+        }
+        cx.notify();
+    }
+
+    /// 把「取字段」里选中项的表达式插到对应轴的光标处
+    pub fn chart_dialog_insert_field(
+        &mut self,
+        axis: pipeline::ChartAxis,
+        item: &crate::ui::dialog::chart_fields::ChartFieldItem,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(dialog) = self.chart_dialog.as_mut() else {
+            return;
+        };
+        let input = match axis {
+            pipeline::ChartAxis::X => dialog.x_input.clone(),
+            pipeline::ChartAxis::Y => dialog.y_input.clone(),
+        };
+        dialog.picker = None;
+        let insert = item.insert.clone();
+        let cursor_back = item.cursor_back;
+        input.update(cx, |state, cx| {
+            state.insert(insert, window, cx);
+            // 带偏移参数的访问器：光标停进括号，直接改数字即可
+            if cursor_back > 0 {
+                let position = state.cursor_position();
+                state.set_cursor_position(
+                    gpui_kit::base::input::Position::new(
+                        position.line,
+                        position.character.saturating_sub(cursor_back as u32),
+                    ),
+                    window,
+                    cx,
+                );
+            }
+            state.focus(window, cx);
+        });
+        self.chart_dialog_refresh(cx);
+    }
+
+    /// 套用一条预置模板（两栏一起填）
+    pub fn chart_dialog_apply_template(
+        &mut self,
+        index: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(template) = crate::ui::dialog::chart_fields::CHART_TEMPLATES.get(index) else {
+            return;
+        };
+        let Some(dialog) = self.chart_dialog.as_ref() else {
+            return;
+        };
+        let (x_source, y_source) = (template.x, template.y);
+        dialog
+            .x_input
+            .update(cx, |state, cx| state.set_value(x_source, window, cx));
+        dialog
+            .y_input
+            .update(cx, |state, cx| state.set_value(y_source, window, cx));
+        self.chart_dialog_refresh(cx);
+    }
+
+    /// 复制两栏表达式（发给同事/贴文档，走同一套写法）
+    pub fn chart_dialog_copy(&mut self, cx: &mut Context<Self>) {
+        let Some(dialog) = self.chart_dialog.as_ref() else {
+            return;
+        };
+        let x = dialog.x_input.read(cx).value().to_string();
+        let y = dialog.y_input.read(cx).value().to_string();
+        let text = if x.trim().is_empty() {
+            format!("x: rx.received_at\ny: {}", y)
+        } else {
+            format!("x: {}\ny: {}", x, y)
+        };
+        cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(text));
+    }
+
+    /// 右键「设为图表纵轴」：直接写配置并展开停靠条
+    pub fn set_chart_y_from_expression(
+        &mut self,
+        tab_id: String,
+        y: String,
+        cx: &mut Context<Self>,
+    ) {
+        let base = self.storage.chart_view(&tab_id);
+        let view = ChartView {
+            kind: "line".to_string(),
+            x: base.x,
+            y,
+            window: base.window,
+            display: base.display,
+        };
+        self.save_chart_view(tab_id, view, cx);
+    }
+
+    /// 最近一条接收消息 + 它的主值（有管道时是管道输出）
+    fn chart_context(&self, tab_id: &str) -> Option<ChartContext> {
+        let tab = self.connection_tabs.get(tab_id)?;
+        let message = tab
+            .message_list
+            .messages
+            .iter()
+            .rev()
+            .find(|message| message.direction == MessageDirection::Received)?;
+        let compiled = self
+            .pipeline_views
+            .get(tab_id)
+            .and_then(|view| view.compiled.as_ref());
+        let pipeline_main = compiled.and_then(|pipeline| {
+            let input = EvalInput {
+                rx: &message.raw_data,
+                at: message.at(),
+                main: None,
+                keys: &pipeline.keys,
+            };
+            eval::run(&pipeline.program, &input).ok().map(|out| out.value)
+        });
+        let (keys, source) = match compiled {
+            Some(pipeline) => (
+                pipeline.keys.clone(),
+                t!(
+                    "chart_view.probe_source_pipeline",
+                    name = pipeline.name.as_str()
+                )
+                .to_string(),
+            ),
+            None => (HashMap::new(), t!("chart_view.probe_source_raw").to_string()),
+        };
+        Some(ChartContext {
+            pipeline_failed: compiled.is_some() && pipeline_main.is_none(),
+            rx: message.raw_data.clone(),
+            at: message.at(),
+            main: pipeline_main,
+            keys,
+            source,
+        })
+    }
+
+    /// 图表字段列表的数据源：最近一条接收消息的主值（JSON 才可用）
+    pub fn chart_field_json(&self, tab_id: &str) -> Option<serde_json::Value> {
+        let context = self.chart_context(tab_id)?;
+        if context.pipeline_failed {
+            return None;
+        }
+        let value = context
+            .main
+            .unwrap_or_else(|| pipeline::value::Value::Bytes(context.rx.clone()));
+        Some(value.to_json())
     }
 
     /// 保存图表表达式

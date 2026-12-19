@@ -828,6 +828,24 @@ fn cookbook_cases() {
     );
 }
 
+/// 图表纵轴示例（docs/pipeline-cookbook.md「给 JSON 报文字段画曲线」）：
+/// `float(json_parse["a"])` 对 `{"a":67}` 取到 67 —— 图表对话框生成的正是这个写法。
+#[test]
+fn cookbook_chart_json_field() {
+    let expr = super::store::compile_chart_expr(r#"float(json_parse["a"])"#)
+        .expect("图表表达式应可编译");
+    let keys: HashMap<String, Arc<str>> = HashMap::new();
+    let at: DateTime<Utc> = DateTime::from_timestamp(RX_AT, 0).expect("固定时间");
+    let input = eval::EvalInput {
+        rx: br#"{"a":67}"#,
+        at,
+        main: None,
+        keys: &keys,
+    };
+    let value = eval::eval_standalone(&expr, &input).expect("应能取到字段");
+    assert_eq!(value.to_number().unwrap(), 67.0);
+}
+
 /// 官网上「常见报错」一节的真实报错文案（同样来自实现输出）
 #[test]
 fn cookbook_errors() {

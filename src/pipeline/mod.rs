@@ -18,6 +18,6 @@ pub mod value;
 #[cfg(test)]
 mod tests_vectors;
 
-pub use model::{ChartView, DisplayPipeline, DisplayPipelines, ViewSelection};
+pub use model::{ChartAxis, ChartView, DisplayPipeline, DisplayPipelines, ViewSelection};
 pub use series::SeriesStore;
 pub use store::{CompiledChart, CompiledPipeline};

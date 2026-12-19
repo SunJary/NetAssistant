@@ -87,6 +87,25 @@ pub fn chart_body(points: &[SeriesPoint], interactive: bool) -> AnyElement {
     chart.into_any_element()
 }
 
+/// 折叠态火花线：只要形状，不要轴/网格/交互/入场动画。
+///
+/// 点集由调用方按显示档位切好（与统计同源），这里不再采样。`id` 必须稳定，
+/// 停靠条每次收到消息都会重建元素，换 id 会让路径缓存失效并重放入场动画。
+pub fn sparkline(id: impl Into<ElementId>, points: &[SeriesPoint]) -> AnyElement {
+    // 横轴用点序号等距排布：折叠条不显示刻度，也避免同秒时间戳标签重复
+    LineChart::new(points.iter().enumerate().map(|(i, (_, y))| (i, *y)))
+        .id(id)
+        .x(|(i, _)| SharedString::from(i.to_string()))
+        .y(|(_, y)| *y)
+        .grid(false)
+        .x_axis(false)
+        .y_axis(false)
+        .interactive(false)
+        .appear(false)
+        .y_padding(2.0, 2.0)
+        .into_any_element()
+}
+
 #[cfg(test)]
 mod tests {
     // 只导入被测函数：父模块把 gpui_kit 全量 glob 进来了，其中也含名为

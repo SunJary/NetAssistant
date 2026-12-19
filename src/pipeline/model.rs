@@ -80,8 +80,24 @@ pub const CHART_RETAIN_MIN: usize = 2000;
 /// 图表保留点数上限（防止手改配置喂进过大的容量）
 pub const CHART_RETAIN_MAX: usize = 200_000;
 
-/// 可选显示点数（停靠条与对话框共用）
-pub const CHART_DISPLAY_CHOICES: [usize; 3] = [100, 500, 2000];
+/// 可选显示点数（停靠条与对话框共用；50 档是折叠态火花线的默认密度）
+pub const CHART_DISPLAY_CHOICES: [usize; 4] = [50, 100, 500, 2000];
+
+/// 图表表达式所属的轴：错误文案与字段选择器共用同一套标签
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChartAxis {
+    X,
+    Y,
+}
+
+impl ChartAxis {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::X => "横轴",
+            Self::Y => "纵轴",
+        }
+    }
+}
 
 /// 图表视图配置（每连接一份）
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -98,7 +114,7 @@ pub struct ChartView {
     /// 保留点数（环形缓冲容量）；旧配置可能是 500，读取时按 `retain_cap` 抬到下限
     #[serde(default = "default_window")]
     pub window: usize,
-    /// 显示最近多少个点（默认 500，只影响绘制，不丢历史）
+    /// 显示最近多少个点（默认 50，只影响绘制，不丢历史）
     #[serde(default = "default_display")]
     pub display: usize,
 }
@@ -116,7 +132,7 @@ fn default_window() -> usize {
 }
 
 fn default_display() -> usize {
-    500
+    50
 }
 
 impl ChartView {
@@ -186,13 +202,13 @@ mod tests {
         assert_eq!(selection.format, MessageDisplayMode::Normal);
     }
 
-    /// 旧配置只有 window=500、没有 display：显示 500 点，保留容量抬到下限
+    /// 旧配置只有 window=500、没有 display：套用新默认 50 点，保留容量抬到下限
     #[test]
     fn test_legacy_chart_view_reads_display() {
         let view: ChartView = serde_json::from_str(r#"{"y":"float(self)","window":500}"#).unwrap();
-        assert_eq!(view.display, 500);
+        assert_eq!(view.display, 50);
         assert_eq!(view.retain_cap(), CHART_RETAIN_MIN);
-        assert_eq!(view.display_points(), 500);
+        assert_eq!(view.display_points(), 50);
     }
 
     /// display 不能超过保留容量，也不能小于 10

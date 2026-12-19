@@ -3338,6 +3338,111 @@ chart_view:
   y_placeholder:
     zh-CN: float(self)
     en: float(self)
+  pick_button:
+    zh-CN: 取字段
+    en: Fields
+  picker_title:
+    zh-CN: 取字段
+    en: Pick a field
+  picker_hint:
+    zh-CN: 点击插入到光标处；字段来自最近一条接收消息
+    en: Click to insert at the cursor; fields come from the latest received message
+  picker_no_message:
+    zh-CN: 没有可用的字段（还没有接收消息，或当前管道执行失败）
+    en: No fields available (no message received yet, or the pipeline failed)
+  picker_no_json:
+    zh-CN: 没有可选的字段（不是 JSON 对象或只含数组）
+    en: No fields available (not a JSON object, or arrays only)
+  group_time:
+    zh-CN: 时间与索引
+    en: Time & index
+  group_value:
+    zh-CN: 主值
+    en: Main value
+  group_bytes:
+    zh-CN: 原始字节（偏移）
+    en: Raw bytes (offset)
+  group_json:
+    zh-CN: JSON 字段
+    en: JSON fields
+  desc_received_at:
+    zh-CN: 接收时刻（epoch 秒），横轴默认
+    en: Receive time (epoch seconds), default X
+  desc_rx_len:
+    zh-CN: 原始帧字节数
+    en: Raw frame length in bytes
+  desc_float_self:
+    zh-CN: 当前主值转数值
+    en: Convert the main value to a number
+  desc_json_parse:
+    zh-CN: 把主值解析为 JSON
+    en: Parse the main value as JSON
+  desc_u8:
+    zh-CN: 偏移 0 处的 1 字节
+    en: 1 byte at offset 0
+  desc_u16be:
+    zh-CN: 偏移 0 处的 2 字节（大端）
+    en: 2 bytes at offset 0 (big endian)
+  desc_u16le:
+    zh-CN: 偏移 0 处的 2 字节（小端）
+    en: 2 bytes at offset 0 (little endian)
+  desc_u32be:
+    zh-CN: 偏移 0 处的 4 字节（大端）
+    en: 4 bytes at offset 0 (big endian)
+  desc_i32be:
+    zh-CN: 偏移 0 处的有符号 4 字节（大端）
+    en: Signed 4 bytes at offset 0 (big endian)
+  desc_f32be:
+    zh-CN: 偏移 0 处的 32 位浮点（大端）
+    en: 32-bit float at offset 0 (big endian)
+  desc_bit:
+    zh-CN: 第 0 位（0/1）
+    en: Bit 0 (0/1)
+  desc_bits:
+    zh-CN: 从第 0 位起取 4 位
+    en: 4 bits starting at bit 0
+  template:
+    zh-CN: 模板
+    en: Templates
+  template_value:
+    zh-CN: 单值报文
+    en: Single value
+  template_json:
+    zh-CN: JSON 字段
+    en: JSON field
+  template_u16:
+    zh-CN: 二进制 16 位（大端）
+    en: Binary 16-bit (big endian)
+  template_len:
+    zh-CN: 报文长度
+    en: Frame length
+  help:
+    zh-CN: 语法帮助
+    en: Syntax help
+  copy:
+    zh-CN: 复制表达式
+    en: Copy expressions
+  probe_ok:
+    zh-CN: "命中 %{value} · %{time}（%{source}）"
+    en: "%{value} at %{time} (%{source})"
+  probe_fail:
+    zh-CN: "试算失败：%{reason}"
+    en: "Probe failed: %{reason}"
+  probe_waiting:
+    zh-CN: 收到一条接收消息后自动试算
+    en: Probing starts once a message is received
+  probe_not_number:
+    zh-CN: 结果不是数值
+    en: Result is not a number
+  probe_source_raw:
+    zh-CN: 原始帧
+    en: raw frame
+  probe_source_pipeline:
+    zh-CN: 管道「%{name}」
+    en: pipeline "%{name}"
+  probe_pipeline_failed:
+    zh-CN: 管道执行失败，本条不参与图表
+    en: Pipeline failed, this message is not plotted
   empty:
     zh-CN: 还没有数据点（收到消息后自动累积）
     en: No data points yet (accumulates as messages arrive)
@@ -3365,17 +3470,14 @@ chart_dock:
     zh-CN: 只看解析失败的消息；再点一次恢复
     en: Show only failed messages; click again to restore
   edit:
-    zh-CN: 编辑图表…
-    en: Edit chart…
+    zh-CN: 编辑图表
+    en: Edit chart
   collapse:
     zh-CN: 收起图表
     en: Collapse chart
   expand:
     zh-CN: 展开图表
     en: Expand chart
-  close:
-    zh-CN: 隐藏图表
-    en: Hide chart
   toggle_tooltip:
     zh-CN: 显示 / 隐藏底部图表
     en: Show / hide the bottom chart

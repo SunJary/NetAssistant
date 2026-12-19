@@ -1022,6 +1022,18 @@ fn validate_ident(
     if function_spec(name).is_some() || is_reserved(name) {
         return Ok(());
     }
+    // 含点号但不是 rx./secret. 命名空间：多半是把它当成了成员访问（`self.a`）。
+    // 语言没有成员访问，直接点明正确写法，避免"未定义标识符"把人带到 let 上去找。
+    if name.contains('.') && !name.starts_with("rx.") && !name.starts_with("secret.") {
+        return Err(PipelineError::new(
+            step,
+            position,
+            format!(
+                "未定义的标识符: {}（不支持成员访问；取 JSON 字段写 json_parse[\"字段\"] 或 get(\"/a/b\")）",
+                name
+            ),
+        ));
+    }
     Err(PipelineError::new(
         step,
         position,
@@ -1088,6 +1100,19 @@ mod tests {
     fn test_validation_undefined_variable() {
         let program = parse_program(&steps(&["set(\"/a\", nope)"])).unwrap();
         assert!(validate(&program).is_err());
+    }
+
+    /// 成员访问不存在：报错必须直接给出取字段的正确写法，而不是让人去查 let
+    #[test]
+    fn test_member_access_hint_points_to_json_index() {
+        let program = parse_program(&steps(&["set(\"/a\", self.a)"])).unwrap();
+        let err = validate(&program).unwrap_err();
+        assert!(err.message.contains("不支持成员访问"), "{}", err.message);
+        assert!(err.message.contains("json_parse"), "{}", err.message);
+        // 普通未定义变量仍走 let 提示，不误报成成员访问
+        let program = parse_program(&steps(&["set(\"/a\", nope)"])).unwrap();
+        let err = validate(&program).unwrap_err();
+        assert!(err.message.contains("let"), "{}", err.message);
     }
 
     #[test]
