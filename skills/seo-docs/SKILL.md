@@ -29,13 +29,37 @@ description: "为 NetAssistant 官网（docs/ + VitePress）撰写与优化 SEO 
   所以这里的改动会随下一个安装包自动生效。
 - 遗漏会被两个测试拦住：`doc_covers_all_functions`（函数 / 访问器 / P2 预留必须出现在文档）、
   `doc_entries_declare_since_version`（每个函数条目必须带版本标注）。
-- 该页目前只有中文版；补其它语言镜像时保持条目结构与版本标注一致。
+- 该页有 ja / de / ru / pt-BR / es 五份**完整手工翻译**；改中文真源必须同步这五份，
+  保持章节编号、条目结构与版本标注一致（`docs/zh/` 下同名文件是 `@include` 包装，不用改）。
+  细则见下一节。
+
+## 多语言同步（最容易漏的一步）
+
+`docs/` 里同一页在每个语言目录都有对应文件，**改一页往往等于改六页**。先分清目录职责：
+
+| 位置 | 内容语言 | 改完后要不要同步 |
+| ---- | ---- | ---- |
+| `docs/*.md`、`docs/guide/*.md` | 多为英文（root locale 是 English），但 `pipeline-language.md`、`pipeline-cookbook.md` 是**中文真源**（被 `include_str!` 用作应用内帮助） | 先改这里 |
+| `docs/zh/**` | 中文；仅 `pipeline-language.md` / `pipeline-cookbook.md` 是 `<!--@include: ../xxx.md-->` 包装 | 其余中文页逐页对照改 |
+| `docs/{ja,de,ru,pt-BR,es}/**` | 各自语言的**完整**翻译（39 个 md，与 `zh` 同构） | **五份全部同步**，不能只改一两份 |
+| `docs/en/**` | 只有 JS 跳转桩（`layout: page` 跳到根路径），无正文 | 不要写内容 |
+
+硬性规则：
+
+1. 改动 `docs/` 根目录或 `docs/zh/` 的页面后，同一批次里必须同步 `docs/ja`、`docs/de`、
+   `docs/ru`、`docs/pt-BR`、`docs/es` 的同名文件；交付前跑 `git status --short docs/`，
+   中文页改动数应等于每种语言的改动数（`@include` 包装页、跳转桩除外）。
+2. 同步不是逐字机翻：保留与真源一致的 `##` / `###` 编号与顺序、表格列数、代码块、内链；
+   版本标注 `（vX.Y.Z 起）` 只翻译文字，版本号不变。
+3. 新增页面要六个语言目录一起建，并同步 `config.mts` 的 `sidebar` 与 `docs/public/llms.txt`。
+4. UI 文案不在 Markdown 里：`locales/*.yml` 缺键会因 `rust-i18n.yml` 的 `fallback: "zh-CN"`
+   回退成中文；新增词条至少 zh-CN + en 同步，ja/de/ru/pt-BR/es 缺键属既有缺口。
 
 ## 写前先核对
 
 1. **确认分支与站点范围**：完整站点（MQTT 集群、`/compare/*`）在 `dev` 分支，`main` 只合入了一部分。先 `git ls docs` 看当前分支的实际文件，**不要按本文假设页面已存在**。
 2. 读 [config.mts](file:///d:/code/NetAssistant/docs/.vitepress/config.mts)：`pageNames`、`nav`、`sidebar`、`llms.txt` 以当前分支实际内容为准。
-3. **现取能力清单**：读 `docs/features.md` 与 `docs/en/features.md`，再回 `src/` 与 `locales/panels.yml` 核对默认值、上限与实际文案。本文**不保存**功能明细，不要凭记忆或旧页面写能力。
+3. **现取能力清单**：读 `docs/features.md`（英文）与 `docs/zh/features.md`（中文），再回 `src/` 与 `locales/panels.yml` 核对默认值、上限与实际文案。注意 `docs/en/` 下只有跳转桩，不要从那里读内容。本文**不保存**功能明细，不要凭记忆或旧页面写能力。
 4. **对齐提交与文档**：文档通常滞后于提交。用 `git log --oneline -30`（或 `git log <上次文档更新/tag>..HEAD`）扫一遍最近提交，找出**代码里已有、但 `docs/features.md` 与最新 changelog 还没写**的用户可见能力，写页面时补进去。提交消息只当线索（可能只写 `fix`/`refactor`），结论以 diff 与 `src/` 为准。
 5. 读同集群现有页面：功能、默认值、限制不编造；拿不准就标注「未验证」。
 

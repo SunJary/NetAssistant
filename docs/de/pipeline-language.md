@@ -344,6 +344,39 @@ stehen oder mit `tag` separat angegeben werden.
 - Nach dem Wechsel der Pipeline, dem Ändern eines Schlüssels oder dem Bearbeiten von Schritten werden Nachrichtenfenster und Diagrammserien neu berechnet
   (alte Punkte werden anhand des Fingerabdrucks verworfen).
 
+### 7.1 Verhältnis von Diagramm-Ausdrücken und Pipeline
+
+Diagramme und Pipelines sind **dieselbe Sprache**: derselbe Parser, dieselbe Funktionstabelle, dasselbe `self` / `rx.*` / Indexzugriff / `|>`.
+Es gibt nur zwei Unterschiede:
+
+| Unterschied | Pipeline | Diagramm x / y |
+|---|---|---|
+| Struktur | mehrere Schritte, `let` / `set` möglich | **ein einzelner Ausdruck**, kein `let`, kein mehrzeiliger Aufbau |
+| Fehlerstelle | `Schritt N, Spalte M: …` | `X-Achse / Y-Achse, Spalte M: …` (ohne Schrittnummer) |
+
+Wenn Sie im Diagramm „zuerst parsen, dann ein Feld lesen“ möchten, verwenden Sie daher einen **Pipeline-Ausdruck** statt mehrerer Schritte:
+
+```
+float(json_parse["a"])            # der Hauptwert ist der Text {"a":67}
+float(json_parse["data"]["temp"]) # verschachtelte Felder Ebene für Ebene mit []
+float(get("/data/temp"))          # äquivalent, wenn der Hauptwert bereits JSON ist
+```
+
+Einen Mitgliedszugriff wie `self.a` gibt es **nicht**; er meldet „未定义标识符（不支持成员访问）“ (unbekannter Bezeichner, kein Mitgliedszugriff).
+
+### 7.2 Konfiguration ohne Eingabe
+
+Im Diagrammdialog lässt sich alles auch ohne Tippen zusammenstellen:
+
+- **Felder**: X- und Y-Achse haben jeweils ein „取字段“, das Zeit und Index, den Hauptwert, Offsets in den Rohbytes
+  sowie die JSON-Felder der **zuletzt empfangenen Nachricht** gruppiert auflistet; ein Klick fügt den Ausdruck an der Cursorposition ein
+  (nach einem Byte-Zugriff steht der Cursor auf dem Offset).
+- **Vorlagen**: Einzelwert, JSON-Feld, 16-Bit-Binärwert, Framelänge – ein Klick füllt beide Achsen.
+- **Probe**: wertet mit der zuletzt empfangenen Nachricht sofort aus und zeigt den Trefferwert, den Zeitpunkt und die Datenquelle
+  oder den Fehlergrund.
+- **Syntaxhilfe**: nutzt dasselbe Dokument wie der Pipeline-Editor (diese Datei, offline eingebettet).
+- **Rechtsklick**: Rechtsklick auf eine Nachrichtenblase → „Als Diagramm-Y-Achse setzen“, dann direkt aus den Feldern dieser Nachricht wählen.
+
 ## 8. P2-Vorbehalt (v1.1, nicht verfügbar)
 
 Die folgenden Funktionen sind nur registriert, nicht implementiert; ihre Verwendung in einer Pipeline meldet beim Speichern

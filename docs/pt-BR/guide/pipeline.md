@@ -77,6 +77,18 @@ Os eixos dos gráficos também são expressões de pipeline: defina `x` (tempo o
 do gráfico, escolha o modo de exibição e abra a janela do gráfico para ver a série selecionada
 como linha do tempo. Os valores vêm da mesma saída de pipeline mostrada na lista de mensagens.
 
+Nenhuma das duas expressões precisa ser digitada à mão:
+
+- **Campos** ao lado de cada eixo lista os campos JSON da última mensagem recebida, os offsets nos bytes originais
+  e o valor principal, e insere a expressão certa na posição do cursor;
+- **Modelos** preenchem as duas colunas nos casos comuns (valor único, campo JSON, binário de 16 bits, comprimento do frame);
+- **Teste rápido** avalia a expressão do eixo Y com essa mensagem e mostra o valor, o instante e a origem, ou o motivo
+  da falha, antes de salvar;
+- clicar com o botão direito em uma bolha de mensagem oferece **Definir como eixo Y do gráfico** com a mesma lista de campos.
+
+Os erros de validação nomeiam o eixo e a coluna (`Coluna 5 do eixo Y: …`) — as expressões de gráfico são uma única
+expressão, então não há número de passo.
+
 ## Para onde ir agora
 
 - [Livro de receitas do pipeline](/pt-BR/pipeline-cookbook): nove receitas executáveis, de Base64 a um envelope

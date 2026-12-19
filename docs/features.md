@@ -56,7 +56,7 @@ For the causes, four framing solutions and debugging steps, see [TCP sticky pack
 - **Editor with live preview**: two panes, a searchable function panel with tag filters and inline docs, a keys tab and a per-step preview of value and type against the selected message; before saving, validation reports unknown functions, wrong parameters and unset keys with the failing step and column
 - **Key management**: named keys referenced as `secret.name` are stored in the OS keychain (Windows Credential Manager / macOS Keychain) with a local fallback warning; they never appear in the pipeline text, and previews are masked
 - **Display modes and failure badges**: switch the message list between the raw frame and the pipeline output; each message shows a success or failure badge, and a failure names the failing step and reason
-- **Charts**: pick x and y from pipeline expressions and plot the derived values as a time series in the chart dialog
+- **Charts**: pick x and y from pipeline expressions and plot the derived values as a time series in the chart dialog — a field picker, four templates and a live probe against the latest received message mean neither axis has to be typed by hand, and a message bubble's context menu can plot any of its fields directly
 
 Start with the [pipeline cookbook](/pipeline-cookbook), check the [language reference](/pipeline-language), or follow the [editor guide](/guide/pipeline).
 

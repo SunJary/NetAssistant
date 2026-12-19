@@ -338,6 +338,37 @@ GCM no acepta relleno de bloque y la etiqueta es de 16 bytes por defecto; al des
 - `x` / `y` del gráfico también son expresiones: `self` es el valor principal del pipeline y `rx` son los bytes originales; una ruta JSON es solo azúcar sintáctico de `get()`.
 - al cambiar de pipeline, modificar una clave o editar pasos se recalculan la ventana de mensajes y la serie del gráfico (los puntos antiguos se descartan según su huella).
 
+### 7.1 Relación entre las expresiones de gráfico y el pipeline
+
+Gráficos y pipelines son **el mismo lenguaje**: el mismo analizador, la misma tabla de funciones y los mismos `self` / `rx.*` / índices / `|>`.
+Solo hay dos diferencias:
+
+| Diferencia | Pipeline | Gráfico x / y |
+|---|---|---|
+| Estructura | varios pasos, admite `let` / `set` | **una sola expresión**, sin `let` y sin varias líneas |
+| Localización del error | `paso N, columna M: …` | `eje horizontal / eje vertical, columna M: …` (sin número de paso) |
+
+Por eso, si en el gráfico quieres «primero analizar y luego leer un campo», usa una **expresión de pipeline** en lugar de varios pasos:
+
+```
+float(json_parse["a"])            # el valor principal es el texto {"a":67}
+float(json_parse["data"]["temp"]) # los campos anidados van nivel a nivel con []
+float(get("/data/temp"))          # equivalente cuando el valor principal ya es JSON
+```
+
+El acceso a miembros como `self.a` **no existe**: devuelve «identificador no definido (no se admite el acceso a miembros)».
+
+### 7.2 Configuración sin escribir nada
+
+En el diálogo de gráficos todo se puede montar sin teclear:
+
+- **Campos**: cada eje tiene su propio «Campos», que agrupa la hora y el índice, el valor principal, los desplazamientos en los bytes originales
+  y los campos JSON del **último mensaje recibido**; un clic lo inserta en el cursor (tras insertar un accesor de bytes, el cursor queda en el desplazamiento).
+- **Plantillas**: valor único / campo JSON / binario de 16 bits / longitud de la trama; un clic rellena las dos columnas.
+- **Prueba de cálculo**: evalúa al instante con el último mensaje recibido y muestra el valor obtenido, el instante y el origen del dato, o el motivo del fallo.
+- **Ayuda de sintaxis**: comparte el mismo documento que el editor de pipelines (este archivo, integrado sin conexión).
+- **Clic derecho**: clic derecho en una burbuja de mensaje → «Definir como eje Y del gráfico», para elegir directamente entre los campos de ese mensaje.
+
 ## 8. Reservado para P2 (v1.1, no disponible)
 
 Las siguientes funciones solo están registradas, no implementadas; usarlas en un pipeline produce el error «capacidad reservada para P2» al guardar:

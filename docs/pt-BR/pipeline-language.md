@@ -337,6 +337,39 @@ GCM não aceita preenchimento de bloco e a etiqueta tem 16 bytes por padrão; na
 - `x` / `y` do gráfico também são expressões: `self` é o valor principal do pipeline e `rx` são os bytes originais; caminhos JSON são apenas açúcar sintático de `get()`.
 - depois de trocar o pipeline / alterar uma chave / editar passos, a janela de mensagens e as séries dos gráficos são recalculadas (pontos antigos são descartados pela impressão digital).
 
+### 7.1 Relação entre as expressões do gráfico e o pipeline
+
+Gráfico e pipeline usam a **mesma linguagem**: o mesmo parser, a mesma tabela de funções, o mesmo `self` / `rx.*` / índices / `|>`.
+As diferenças são apenas duas:
+
+| Diferença | Pipeline | x / y do gráfico |
+|---|---|---|
+| Estrutura | vários passos, com `let` / `set` | **uma única expressão**, sem `let` e sem várias linhas |
+| Localização do erro | `passo N, coluna M: …` | `eixo X / eixo Y, coluna M: …` (sem número de passo) |
+
+Por isso, para "primeiro analisar e depois extrair o campo" no gráfico, use uma **expressão de pipeline** em vez de vários passos:
+
+```
+float(json_parse["a"])            # o valor principal é o texto {"a":67}
+float(json_parse["data"]["temp"]) # campos aninhados descem nível a nível com []
+float(get("/data/temp"))          # equivalente quando o valor principal já é JSON
+```
+
+Acesso a membro como `self.a` **não existe** e gera o erro "identificador não definido (acesso a membro não suportado)".
+
+### 7.2 Configuração sem digitar expressões
+
+Na caixa de diálogo de gráficos também dá para configurar sem escrever nada:
+
+- **Campos**: os eixos X e Y têm cada um um "Campos", que agrupa tempo e índice, valor principal, offsets nos bytes originais e os
+  campos JSON da **última mensagem recebida**; um clique insere na posição do cursor (nos acessos por byte o cursor para no offset).
+- **Modelos**: valor único / campo JSON / binário de 16 bits / comprimento do frame; um clique preenche as duas colunas.
+- **Teste rápido**: avalia na hora com a última mensagem recebida e mostra o valor obtido, o instante e a origem dos dados,
+  ou o motivo da falha.
+- **Ajuda de sintaxe**: compartilha o mesmo documento do editor de pipeline (este arquivo, embutido offline).
+- **Menu de contexto**: clique com o botão direito em uma bolha de mensagem → "Definir como eixo Y do gráfico", para
+  escolher direto entre os campos dessa mensagem.
+
 ## 8. Reservado para P2 (v1.1, indisponível)
 
 As funções abaixo apenas estão registradas, não implementadas; usá-las em um pipeline gera o erro "recurso reservado para P2" no momento de salvar:

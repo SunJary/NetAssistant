@@ -54,6 +54,32 @@ Evolución del valor principal:
 
 Llegados aquí, ya puedes usar este paso como eje vertical en «Gráficos».
 
+## Dibujar una curva con un campo de un mensaje JSON
+
+**Entrada**: `{"a":67}` (un número por trama, por ejemplo una temperatura que informa el dispositivo)
+
+En el diálogo «Gráficos», pulsa «Campos» en el eje vertical → «Campo JSON» → `a`, y las dos columnas quedan así:
+
+| Columna | Expresión | Significado |
+|---|---|---|
+| Eje horizontal | `rx.received_at` | instante de recepción (segundos epoch) |
+| Eje vertical | `float(json_parse["a"])` | analiza el valor principal como JSON, saca `a` y lo convierte a número |
+
+Escribirlo a mano es igual: `json_parse` sin paréntesis significa «procesa el valor principal actual» y `["a"]` es un acceso por índice a un campo.
+Los campos anidados se escriben nivel a nivel: `float(json_parse["data"]["temp"])`.
+
+Dos avisos:
+
+- x / y del gráfico es **una sola expresión**: no admite `let` ni varias líneas (el error solo da la columna, sin «paso N»).
+- el lenguaje no tiene acceso a miembros, `self.a` devuelve «identificador no definido».
+
+Si antes hay que descifrar o decodificar Base64, elige un pipeline en la «Vista de datos» y deja que el pipeline haga la decodificación y el análisis:
+el eje vertical sigue siendo solo `float(json_parse["a"])`, porque en ese caso `self` es la salida del pipeline.
+
+Al terminar, mira la línea «Prueba de cálculo»: calcula una vez con el último mensaje recibido y muestra el valor obtenido, el instante y el origen del dato
+(trama original / nombre del pipeline), y si falla indica el motivo directamente. También puedes hacer clic derecho en una burbuja de mensaje →
+«Definir como eje Y del gráfico» y elegir entre los campos de ese mensaje.
+
 ## Recetas
 
 ### 1. Trama binaria: leer la longitud y recortar campos

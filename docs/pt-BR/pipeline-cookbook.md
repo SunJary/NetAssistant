@@ -54,6 +54,32 @@ Como o valor principal muda:
 
 Com isso já é possível definir esse passo como eixo Y em "Gráficos".
 
+## Desenhar uma curva com campos de um frame JSON
+
+**Entrada**: `{"a":67}` (um número por frame, por exemplo a temperatura reportada pelo dispositivo)
+
+Na caixa de diálogo "Gráficos", clique em "Campos" do eixo Y → "Campos JSON" → `a`, e as duas colunas ficam assim:
+
+| Coluna | Expressão | Significado |
+|---|---|---|
+| Eixo X | `rx.received_at` | instante de recebimento (epoch em segundos) |
+| Eixo Y | `float(json_parse["a"])` | analisa o valor principal como JSON, extrai `a` e converte em número |
+
+Escrever à mão dá no mesmo: `json_parse` sem parênteses "processa o valor principal atual", e `["a"]` é um índice que extrai o campo.
+Campos aninhados são escritos nível a nível: `float(json_parse["data"]["temp"])`.
+
+Atenção a dois pontos:
+
+- x / y do gráfico são **uma única expressão**: nada de `let` e nada de várias linhas (o erro também só informa a coluna, sem "N-ésimo passo").
+- a linguagem não tem acesso a membro; `self.a` gera "identificador não definido".
+
+Quando for preciso descriptografar / decodificar Base64 antes, escolha um pipeline em "Visão de dados" e deixe o pipeline cuidar da
+decodificação e da análise; o eixo Y continua sendo apenas `float(json_parse["a"])` — nesse caso `self` é a saída do pipeline.
+
+Depois de escrever, olhe a linha "Teste rápido": ela calcula uma vez com a última mensagem recebida e mostra o valor obtido, o instante
+e a origem dos dados (frame original / nome do pipeline); em caso de falha, o motivo aparece direto. Também é possível clicar com o
+botão direito em uma bolha de mensagem → "Definir como eixo Y do gráfico" e escolher entre os campos dessa mensagem.
+
 ## Receitas
 
 ### 1. Frame binário: ler o comprimento e cortar os campos

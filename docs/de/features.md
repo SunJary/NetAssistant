@@ -54,7 +54,7 @@ Ursachen, vier Framing-Lösungen und Debugging-Schritte finden Sie unter [TCP-St
 - **Editor mit Live-Vorschau**: zwei Spalten, durchsuchbare Funktionsliste mit Tag-Filtern und Inline-Dokumentation, ein Schlüssel-Tab und eine Vorschau von Wert und Typ jedes Schritts für die ausgewählte Nachricht; vor dem Speichern meldet die Prüfung unbekannte Funktionen, falsche Parameter und fehlende Schlüssel mit Schritt und Spalte
 - **Schlüsselverwaltung**: benannte Schlüssel als `secret.name` liegen im Systemschlüsselbund (Windows-Anmeldeinformationsverwaltung / macOS-Schlüsselbund), mit lokalem Rückfall und Warnung; sie erscheinen nie im Pipeline-Text, Vorschauen sind maskiert
 - **Anzeigemodi und Fehler-Badges**: Umschalten zwischen Rohframe und Pipeline-Ergebnis; jede Nachricht zeigt ein Erfolgs- oder Fehler-Badge, das den Schritt und den Grund nennt
-- **Diagramme**: x und y aus Pipeline-Ausdrücken wählen und die abgeleiteten Werte im Diagrammfenster als Zeitreihe darstellen
+- **Diagramme**: x und y aus Pipeline-Ausdrücken wählen und die abgeleiteten Werte im Diagrammfenster als Zeitreihe darstellen – nichts davon muss von Hand getippt werden: eine Feldauswahl, vier Vorlagen und eine Probe gegen die zuletzt empfangene Nachricht liefern die Ausdrücke, deren Felder aus dieser Nachricht stammen, und das Kontextmenü einer Nachrichtenblase kann jedes ihrer Felder direkt als Diagramm-Y-Achse setzen
 
 Einstieg: [Kochbuch](/de/pipeline-cookbook), [Sprachreferenz](/de/pipeline-language) oder [Editor-Anleitung](/de/guide/pipeline).
 

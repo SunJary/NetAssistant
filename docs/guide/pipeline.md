@@ -77,6 +77,18 @@ Chart axes are pipeline expressions too: set `x` (time or index) and `y` (value)
 configuration, choose the display mode, then open the chart window to see the selected series
 as a time line. Values come from the same pipeline output shown in the message list.
 
+Neither expression has to be typed by hand:
+
+- **Fields** next to each axis lists the latest received message's JSON leaves, raw-byte offsets
+  and the main value, and inserts the right expression at the cursor;
+- **Templates** fill both axes for the common cases (single value, JSON field, 16-bit binary, frame length);
+- **Probe** evaluates the y expression against that message and shows the value, time and source,
+  or the failure reason, before you save;
+- right-clicking a message bubble offers **Plot as chart Y** for the same field list.
+
+Validation errors name the axis and column (`Y column 5: …`) — chart expressions are a single
+expression, so there is no step number.
+
 ## Where to go next
 
 - [Pipeline cookbook](/pipeline-cookbook): nine runnable recipes from Base64 to a double

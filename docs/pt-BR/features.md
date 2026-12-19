@@ -54,7 +54,7 @@ Para as causas, as quatro soluções de framing e os passos de depuração, veja
 - **Editor com prévia**: dois painéis, lista de funções pesquisável com filtros por tag e documentação embutida, aba de chaves e prévia do valor e do tipo de cada etapa para a mensagem selecionada; antes de salvar, a validação indica funções desconhecidas, parâmetros errados e chaves não cadastradas com a etapa e a coluna
 - **Gerenciamento de chaves**: chaves nomeadas `secret.nome` ficam no cofre do sistema (Gerenciador de Credenciais do Windows / Keychain do macOS), com aviso ao usar um arquivo local; nunca aparecem no texto do pipeline e as prévias são mascaradas
 - **Modos de exibição e selos de falha**: alterne entre o quadro bruto e o resultado do pipeline; cada mensagem mostra um selo de sucesso ou falha que indica a etapa e o motivo
-- **Gráficos**: escolha x e y com expressões do pipeline e desenhe os valores derivados como série temporal na janela de gráficos
+- **Gráficos**: escolha x e y com expressões do pipeline e desenhe os valores derivados como série temporal na janela de gráficos — não é preciso escrever nada à mão: campos, modelos e teste rápido substituem a digitação (os campos vêm da última mensagem recebida), e o menu de contexto de uma bolha de mensagem define um de seus campos como eixo Y
 
 Comece pelo [livro de receitas](/pt-BR/pipeline-cookbook), pela [referência da linguagem](/pt-BR/pipeline-language) ou pelo [guia do editor](/pt-BR/guide/pipeline).
 

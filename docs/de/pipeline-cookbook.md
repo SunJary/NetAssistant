@@ -57,6 +57,32 @@ Verlauf des Hauptwerts:
 
 Damit lässt sich dieser Schritt bereits im „Diagramm“ als Y-Achse festlegen.
 
+## Eine Kurve für Felder aus einer JSON-Meldung
+
+**Eingabe**: `{"a":67}` (pro Frame eine Zahl, zum Beispiel eine vom Gerät gemeldete Temperatur)
+
+Klicken Sie im „Diagramm“-Dialog bei der Y-Achse auf „取字段“ → „JSON 字段“ → `a`, dann sehen beide Achsen so aus:
+
+| Achse | Ausdruck | Bedeutung |
+|---|---|---|
+| X-Achse | `rx.received_at` | Empfangszeitpunkt (Epoch-Sekunden) |
+| Y-Achse | `float(json_parse["a"])` | den Hauptwert als JSON parsen, `a` herausnehmen und in eine Zahl umwandeln |
+
+Von Hand geht es genauso: `json_parse` ohne Klammern bedeutet „verarbeitet den aktuellen Hauptwert“, `["a"]` ist ein Indexzugriff auf ein Feld.
+Verschachtelte Felder schreiben Sie Ebene für Ebene: `float(json_parse["data"]["temp"])`.
+
+Zwei Hinweise:
+
+- Diagramm x / y ist **ein einzelner Ausdruck**, `let` und mehrere Zeilen sind nicht möglich (ein Fehler nennt nur die Spalte, kein „Schritt N“).
+- Die Sprache kennt keinen Mitgliedszugriff, `self.a` meldet „未定义标识符“.
+
+Wenn Sie zuerst entschlüsseln / Base64 dekodieren müssen, wählen Sie in der „数据视图“ eine Pipeline und lassen Dekodierung und Parsen
+von der Pipeline erledigen; die Y-Achse schreibt dann weiterhin nur `float(json_parse["a"])` – `self` ist in diesem Fall die Ausgabe der Pipeline.
+
+Nach dem Schreiben sehen Sie in der Zeile „试算“ das Ergebnis: Sie rechnet einmal mit der zuletzt empfangenen Nachricht und zeigt den Trefferwert,
+den Zeitpunkt und die Datenquelle (Rohframe / Pipeline-Name), bei einem Fehler direkt den Grund. Alternativ klicken Sie mit der rechten Maustaste
+auf eine Nachrichtenblase → „Als Diagramm-Y-Achse setzen“ und wählen ein Feld dieser Nachricht aus.
+
 ## Rezepte
 
 ### 1. Binärframe: Länge lesen, dann Felder schneiden

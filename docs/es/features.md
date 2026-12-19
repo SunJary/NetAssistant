@@ -54,7 +54,7 @@ Para conocer las causas, las cuatro soluciones de delimitación de tramas y los 
 - **Editor con vista previa**: dos paneles, lista de funciones con búsqueda, filtros por etiqueta y documentación integrada, pestaña de claves y vista previa del valor y el tipo de cada paso sobre el mensaje seleccionado; antes de guardar, la validación señala funciones desconocidas, parámetros incorrectos y claves sin registrar con el paso y la columna
 - **Gestión de claves**: las claves con nombre `secret.name` se guardan en el llavero del sistema (Administrador de credenciales de Windows / Llavero de macOS) con aviso al usar un archivo local; nunca aparecen en el texto del pipeline y las vistas previas se enmascaran
 - **Modos de visualización e insignias de error**: alterna entre la trama bruta y el resultado del pipeline; cada mensaje muestra una insignia de éxito o error que indica el paso y el motivo
-- **Gráficos**: elige x e y con expresiones del pipeline y representa los valores derivados como serie temporal en la ventana de gráficos
+- **Gráficos**: elige x e y con expresiones del pipeline y representa los valores derivados como serie temporal en la ventana de gráficos; «Campos», «Plantillas» y «Prueba de cálculo» permiten configurarlo sin escribir a mano (los campos vienen del último mensaje recibido), y el menú contextual de una burbuja de mensaje puede definir directamente cualquiera de sus campos como eje vertical
 
 Empieza por el [recetario](/es/pipeline-cookbook), la [referencia del lenguaje](/es/pipeline-language) o la [guía del editor](/es/guide/pipeline).
 

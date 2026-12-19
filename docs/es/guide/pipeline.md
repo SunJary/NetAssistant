@@ -76,6 +76,18 @@ Los ejes de los gráficos también son expresiones de pipeline: define `x` (tiem
 elige el modo de visualización y abre después la ventana del gráfico para ver la serie seleccionada
 como una línea temporal. Los valores proceden de la misma salida del pipeline que se muestra en la lista de mensajes.
 
+Ninguna de las dos expresiones tiene que escribirse a mano:
+
+- **Campos**, junto a cada eje, lista los campos JSON del último mensaje recibido, los desplazamientos en los bytes originales
+  y el valor principal, e inserta la expresión correspondiente en el cursor;
+- **Plantillas** rellenan los dos ejes para los casos habituales (valor único, campo JSON, binario de 16 bits, longitud de la trama);
+- **Prueba de cálculo** evalúa la expresión del eje vertical con ese mensaje y muestra el valor, el instante y el origen del dato,
+  o el motivo del fallo, antes de guardar;
+- hacer clic derecho en una burbuja de mensaje ofrece **Definir como eje Y del gráfico** con esa misma lista de campos.
+
+Los errores de validación indican el eje y la columna (`eje vertical, columna 5: …`): las expresiones de gráfico son una sola expresión,
+así que no hay número de paso.
+
 ## Siguientes pasos
 
 - [Recetario de pipelines](/es/pipeline-cookbook): nueve recetas ejecutables, desde Base64 hasta un sobre

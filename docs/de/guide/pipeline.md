@@ -77,6 +77,17 @@ Die Achsen von Diagrammen sind ebenfalls Pipeline-Ausdrücke: Legen Sie in der D
 und `y` (Wert) fest, wählen Sie den Anzeigemodus und öffnen Sie anschließend das Diagrammfenster, um die ausgewählte Serie
 als Zeitverlauf zu sehen. Die Werte stammen aus derselben Pipeline-Ausgabe, die auch in der Nachrichtenliste angezeigt wird.
 
+Keiner der beiden Ausdrücke muss von Hand getippt werden:
+
+- **Felder**: Die Feldauswahl „取字段“ neben jeder Achse listet die JSON-Endfelder der zuletzt empfangenen Nachricht, Offsets in den Rohbytes
+  und den Hauptwert gruppiert auf und fügt den passenden Ausdruck an der Cursorposition ein;
+- **Vorlagen**: füllen beide Achsen für die häufigen Fälle (Einzelwert, JSON-Feld, 16-Bit-Binärwert, Framelänge);
+- **Probe**: wertet den Ausdruck der Y-Achse gegen diese Nachricht aus und zeigt Wert, Zeitpunkt und Quelle oder den Fehlergrund, bevor Sie speichern;
+- Ein Rechtsklick auf eine Nachrichtenblase bietet **Als Diagramm-Y-Achse setzen** für dieselbe Feldliste.
+
+Validierungsfehler nennen die Achse und die Spalte (zum Beispiel `Y-Achse, Spalte 5: …`) – Diagramm-Ausdrücke sind ein einzelner Ausdruck,
+daher gibt es keine Schrittnummer.
+
 ## Wie es weitergeht
 
 - [Rezepte für Pipelines](/de/pipeline-cookbook): neun ausführbare Rezepte von Base64 bis zum doppelten
