@@ -3520,6 +3520,7 @@ impl<'a> ConnectionTab<'a> {
         let mut header = div()
             .flex()
             .flex_row()
+            .flex_wrap()
             .items_center()
             .gap_3()
             .child(make_segment(
@@ -3595,6 +3596,7 @@ impl<'a> ConnectionTab<'a> {
                             .py_0p5()
                             .rounded_md()
                             .text_xs()
+                            .whitespace_nowrap()
                             .cursor_pointer()
                             .text_color(theme.primary)
                             .hover(|this| this.text_color(gpui_kit::white()).bg(theme.primary))
@@ -4932,6 +4934,7 @@ impl<'a> ConnectionTab<'a> {
                     .mb_2()
                     .child(
                         div()
+                            .flex_shrink_0()
                             .text_sm()
                             .font_medium()
                             .text_color(theme.muted_foreground)
@@ -4942,6 +4945,7 @@ impl<'a> ConnectionTab<'a> {
                             .flex()
                             .items_center()
                             .gap_2()
+                            .min_w_0()
                             .child(
                                 div()
                                     .flex()
@@ -5133,6 +5137,17 @@ impl<'a> ConnectionTab<'a> {
                                     ),
                                 };
                                 let failed = self.tab_state.message_list.view_counters.failed;
+                                let chip_label = t!(
+                                    "pipeline_view.chip",
+                                    name = view_name,
+                                    format = format_label
+                                )
+                                .to_string();
+                                let chip_tip = format!(
+                                    "{}\n{}",
+                                    chip_label,
+                                    t!("pipeline_view.chip_tooltip")
+                                );
                                 div()
                                     // on_prepaint 需挂在 Div 上, 必须在 .id()/.tooltip() 之前调用
                                     .on_prepaint(prepaint_handler)
@@ -5140,6 +5155,8 @@ impl<'a> ConnectionTab<'a> {
                                     .flex()
                                     .items_center()
                                     .gap_1()
+                                    .min_w_0()
+                                    .max_w(px(220.0))
                                     .cursor_pointer()
                                     .text_xs()
                                     .font_medium()
@@ -5156,25 +5173,23 @@ impl<'a> ConnectionTab<'a> {
                                             .border_color(theme.secondary_hover)
                                     })
                                     .child(
-                                        t!(
-                                            "pipeline_view.chip",
-                                            name = view_name,
-                                            format = format_label
-                                        )
-                                        .to_string(),
+                                        div()
+                                            .min_w_0()
+                                            .overflow_hidden()
+                                            .text_ellipsis()
+                                            .whitespace_nowrap()
+                                            .child(chip_label),
                                     )
                                     .when(failed > 0, |el| {
                                         el.child(
                                             div()
+                                                .flex_shrink_0()
                                                 .text_color(theme.danger)
                                                 .child(format!("⚠ {}", failed)),
                                         )
                                     })
-                                    .tooltip(|window, cx| {
-                                        Tooltip::new(
-                                            t!("pipeline_view.chip_tooltip").to_string(),
-                                        )
-                                        .build(window, cx)
+                                    .tooltip(move |window, cx| {
+                                        Tooltip::new(chip_tip.clone()).build(window, cx)
                                     })
                                     .on_mouse_down(
                                         MouseButton::Left,
@@ -5202,6 +5217,7 @@ impl<'a> ConnectionTab<'a> {
                                 let dock_active = dock_visible && chart_ready;
                                 div()
                                     .id("msg-chart-toggle")
+                                    .flex_shrink_0()
                                     .cursor_pointer()
                                     .text_xs()
                                     .font_medium()
@@ -5261,6 +5277,7 @@ impl<'a> ConnectionTab<'a> {
                             })
                             .child(
                                 div()
+                                    .flex_shrink_0()
                                     .cursor_pointer()
                                     .text_xs()
                                     .font_medium()
@@ -5288,6 +5305,7 @@ impl<'a> ConnectionTab<'a> {
                             )
                             .child(
                                 div()
+                                    .flex_shrink_0()
                                     .cursor_pointer()
                                     .text_xs()
                                     .font_medium()
