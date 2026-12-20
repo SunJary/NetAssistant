@@ -140,21 +140,15 @@ O NetAssistant fornece quatro decodificadores do lado do recebimento:
 | Prefixo de comprimento | Protocolos binários com um campo de comprimento |
 | JSON | Objetos JSON completos sobre TCP |
 
-![Configurações do decodificador TCP do NetAssistant](../../../assets/screenshots/en/screenshot_tcp_decoder.png)
-
 Para as causas subjacentes e as soluções, veja [Sticky packets TCP](/pt-BR/tcp-sticky-packet).
 
 ### Teste de carga
 
 O NetAssist não tem teste de carga integrado. O NetAssistant inclui um motor de carga TCP/UDP com modos Ping-Pong e de vazão, QPS em tempo real, latência p50/p95/p99, detalhamento de falhas e exportação em CSV.
 
-![Resultados do teste de carga do NetAssistant](../../../assets/screenshots/en/screenshot_stress.png)
-
 ### Gerenciamento e exportação de mensagens
 
 O NetAssistant apresenta o tráfego como um log estilo chat, com busca, favoritos, observações e exportação em TXT/JSON/CSV. Isso é muito mais fácil de usar em sessões longas de depuração do que rolar uma caixa de texto bruta.
-
-![Visão de mensagens do cliente NetAssistant](../../../assets/screenshots/en/screenshot_client.png)
 
 ### MQTT e cobertura de protocolos
 

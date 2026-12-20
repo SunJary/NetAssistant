@@ -76,7 +76,7 @@ Enviar la difusión es fácil. Recibir todas las respuestas es lo difícil. Much
 
 > [Descargar NetAssistant](/es/download) · [Guía TCP/UDP](/es/guide/tcp-udp) · [Todas las funciones](/es/features)
 
-![Adición manual de un cliente UDP](../../assets/screenshots/en/screenshot_udp_add_client.png)
+![Respuestas de difusión UDP de múltiples dispositivos](../../assets/screenshots/en/screenshot_udp_broadcast.png)
 
 ## Cómo funciona el descubrimiento por difusión UDP
 
@@ -110,8 +110,6 @@ Introduce el payload que espera el dispositivo, en modo texto o hexadecimal, y e
 
 NetAssistant no filtra las respuestas por dirección de destino: cada respuesta de dispositivo aparece en la vista de recepción. Las respuestas de direcciones de origen inesperadas se resaltan en **rojo claro**, con una información emergente «respuesta de dirección inesperada» al pasar el cursor.
 
-![Respuestas de difusión UDP](../../assets/screenshots/en/screenshot_udp_client_dark.png)
-
 Así no pierdes las respuestas de otros dispositivos ni las confundes con la dirección de destino que introdujiste.
 
 ### 4. Copia las direcciones de los dispositivos
@@ -121,6 +119,8 @@ Haz doble clic en el origen de un mensaje para copiar `ip:port`, lo que facilita
 ### 5. Añade clientes manualmente en modo servidor UDP
 
 UDP no tiene conexión, así que un servidor UDP no puede detectar clientes automáticamente. En modo servidor, haz clic en `[+ Añadir cliente]`, introduce la IP y el puerto de destino, y envía a ese dispositivo de forma proactiva.
+
+![Adición manual de un cliente UDP en modo servidor](../../assets/screenshots/en/screenshot_udp_add_client.png)
 
 ## Solución de problemas de respuestas ausentes
 

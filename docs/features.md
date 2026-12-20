@@ -21,6 +21,7 @@ By platform: [Windows network debugging tool](/windows-network-debug-tool) · [M
 - **In-app updates**: a new release is checked at startup, downloaded in the background and verified by SHA-256, then installed on quit or via Restart and update; covers Windows x64, macOS universal and Linux x86_64 AppImage
 - **Seven UI languages**: 中文 / English / 日本語 / Deutsch / Русский / Português (Brasil) / Español, switchable from the menu and persisted
 - **Connection names and copies**: new/edit dialogs accept an optional name; the connection list shows `name @ host:port [PROTOCOL]` and the tab title shows the name, with ellipsis plus a full-name tooltip; the context menu offers "Rename Connection" (clear it to show the address only) and "Duplicate Connection" (prefills the source config and saves a new connection, with a fresh Client ID for MQTT so two clients never kick each other off the same broker)
+- **Searchable connection list**: a search box filters connections by name, address or port, protocol chips (All plus each protocol with its count) narrow the list to one type, and an explicit "no matching connections" state replaces an empty panel when nothing matches
 - **File data source**: read a local file into the send box as a payload, with UTF-8 / GBK / ANSI encoding selection and content preview, human-readable file size, and a 1 MiB limit
 - **ASCII ↔ Hex conversion**: switching between text and hex mode converts the content as UTF-8; the context menu's "Convert to Hex / Convert to Text" shows the result in a window you can copy from; non-printable bytes are escaped as `\xNN`, round-tripping is byte-for-byte, and [hex send](/hex-send) covers the workflow
 
@@ -28,9 +29,7 @@ For the causes, four framing solutions and debugging steps, see [TCP sticky pack
 
 ![TCP decoder screenshot](../assets/screenshots/en/screenshot_tcp_decoder.png)
 
-![File data source screenshot](../assets/screenshots/en/screenshot_file_source.png)
-
-![ASCII to hex conversion screenshot](../assets/screenshots/en/screenshot_text_hex_convert.png)
+![Hex send and receive screenshot](../assets/screenshots/en/screenshot_hex.png)
 
 ## Message Management
 
@@ -45,8 +44,6 @@ For the causes, four framing solutions and debugging steps, see [TCP sticky pack
 - **Message search**: `Ctrl+F` or the toolbar magnifier opens a non-modal search overlay with a live `i/n` match counter; jump ring-wise with `Enter` / `Shift+Enter` or the up/down buttons, and the matching row is highlighted and scrolled into view, with the hit text highlighted inside each bubble (up to 200 hits per message)
 - **Message count cap**: configure "Keep last N" messages (default 10000, `0` = unlimited); once exceeded the oldest messages are dropped to bound memory usage. It is linked to auto-scroll, so nothing is dropped while auto-scroll is off
 
-![Favorite message screenshot](../assets/screenshots/en/screenshot_favorite_message.png)
-
 ![Message search screenshot](../assets/screenshots/en/screenshot_search.png)
 
 ## Message Display Pipeline & Charts
@@ -58,6 +55,14 @@ For the causes, four framing solutions and debugging steps, see [TCP sticky pack
 - **Display modes and failure badges**: switch the message list between the raw frame and the pipeline output; each message shows a success or failure badge, and a failure names the failing step and reason
 - **Charts**: pick x and y from pipeline expressions and plot the derived values as a time series in the chart dialog — a field picker, four templates and a live probe against the latest received message mean neither axis has to be typed by hand, and a message bubble's context menu can plot any of its fields directly
 
+- **Chart dock**: the chart lives under the message list instead of only in a dialog — 240px by default, drag the top edge to resize, double-click to reset, or collapse it to a 36px row that keeps the title, a sparkline, the traffic stats and a failure badge; the series window is 50 (default) / 100 / 500 / 2000 points
+
+![Pipeline editor screenshot](../assets/screenshots/en/screenshot_pipeline_editor.png)
+
+![Data view menu screenshot](../assets/screenshots/en/screenshot_view_menu.png)
+
+![Chart dialog screenshot](../assets/screenshots/en/screenshot_chart_dialog.png)
+
 Start with the [pipeline cookbook](/pipeline-cookbook), check the [language reference](/pipeline-language), or follow the [editor guide](/guide/pipeline).
 
 ## Automated Testing
@@ -67,6 +72,8 @@ Start with the [pipeline cookbook](/pipeline-cookbook), check the [language refe
 - **Send tasks and timed tasks**: send imported files or pasted lines one per line (with interval, looping and round limits); each connection can add a timed task to send a heartbeat at a fixed interval — both show progress in the task panel with pause/resume/stop
 - **Periodic send**: repeat the current send-box content at a set interval for long-run stability testing or device heartbeat simulation
 - **Stress testing**: built-in TCP/UDP high-concurrency stress test engine, see [TCP/UDP stress testing](/tcp-stress-test) and the [Stress Testing Guide](/guide/stress)
+
+![Stress test screenshot](../assets/screenshots/en/screenshot_stress.png)
 
 ## MQTT Debugging
 
@@ -82,10 +89,6 @@ Start with the [pipeline cookbook](/pipeline-cookbook), check the [language refe
 
 For full connection parameters, subscription management and the feature boundary, see the [MQTT client](/mqtt-client).
 
-![New MQTT connection screenshot](../assets/screenshots/en/screenshot_mqtt_new_client.png)
-
-![MQTT client screenshot](../assets/screenshots/en/screenshot_mqtt_client.png)
-
 ## Built-in Toolbox
 
 Click the wrench icon at the right of the tab bar to open the toolbox. It is a permanent tab that cannot be closed; groups switch on the left, each keeps its own input, and results appear as you type:
@@ -98,9 +101,7 @@ Click the wrench icon at the right of the tab bar to open the toolbox. It is a p
 - **Encoding**: Base64 encode / decode and URL encode / decode
 - **Random**: UUID v4 (with or without dashes), hex strings of any length (uppercase optional), decimal digits, custom-charset passwords (pick digits / lowercase / uppercase / symbols, exclude ambiguous characters, Random password / Letters + digits presets), plus SM2 key pairs and SM4 key + IV; generate 1-100 values, copy rows individually or all at once, and results are snapshotted until you click Generate
 
-![Toolbox hash screenshot](../assets/screenshots/en/screenshot_toolbox_hash.png)
-
-![Toolbox time screenshot](../assets/screenshots/en/screenshot_toolbox_time.png)
+![Toolbox screenshot: file hash with multiple algorithms and compare](../assets/screenshots/en/screenshot_toolbox.png)
 
 ## Modern Interface
 
@@ -108,9 +109,9 @@ Click the wrench icon at the right of the tab bar to open the toolbox. It is a p
 - **Multi-tab management**: manage multiple connections at once, easy to switch and compare
 - **Per-client message view**: in server mode, view messages of a specific client
 - **Manual client addition for UDP**: in UDP server mode, add client addresses manually to proactively send data to a specific address
+- **Collapsible info rail**: the info panel folds into a 28px icon rail that keeps the protocol badge, a three-state status dot, the log and auto-reply toggles, edit, the client list and subscriptions; hovering an icon explains its state, the collapsed state is remembered, and errors surface in an overlay instead of being lost
+- **Grouped info panel**: connection properties, traffic and features are separated into labelled rows, sent / received / total are shown as large figures, a live connection also reports uptime and reconnect count, and the last three errors stay in view
 - **Keyboard shortcuts**: `Ctrl+Enter` to send, `Ctrl+Tab` / `Ctrl+1..9` / `Ctrl+W` to manage tabs, `Ctrl+F` to search messages, `Ctrl+N` for a new connection and `Ctrl+K` to focus the message input — all working regardless of the current focus
-
-![UDP manual client addition screenshot](../assets/screenshots/en/screenshot_udp_add_client.png)
 
 ## Technical Highlights
 

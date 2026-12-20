@@ -76,7 +76,6 @@ NetAssistant is a native macOS network debugging tool for Apple Silicon and Inte
 
 > [Download for macOS](/download) · [All features](/features) · [Getting started](/guide/)
 
-![NetAssistant client interface on macOS](../assets/screenshots/en/screenshot_client.png)
 
 ## Why Mac users choose NetAssistant
 
@@ -110,7 +109,6 @@ Create TCP client, TCP server, UDP client and UDP server connections on macOS, w
 
 The receiver supports raw, line-delimited, length-prefix and JSON decoders, splitting messages by protocol boundary. Both send and receive support text and hex modes.
 
-![TCP decoder settings](../assets/screenshots/en/screenshot_tcp_decoder.png)
 
 ### Built-in stress testing
 
@@ -120,7 +118,6 @@ Test your own server without installing another tool: real-time QPS, p50/p95/p99
 
 An MQTT 3.1.1 / 5.0 client with subscription management, QoS 0/1/2, retain, last-will messages and auto-reply.
 
-![MQTT client](../assets/screenshots/en/screenshot_mqtt_client.png)
 
 ### Built-in toolbox
 

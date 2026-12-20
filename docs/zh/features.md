@@ -21,6 +21,7 @@ NetAssistant 是一个基于 Rust 构建的高性能、现代化的**跨平台**
 - **应用内更新**：启动时检查新版本，后台下载并按 SHA-256 校验，退出时自动安装或点「重启并更新」立即安装；覆盖 Windows x64、macOS universal 与 Linux x86_64 AppImage
 - **七种界面语言**：中文 / English / 日本語 / Deutsch / Русский / Português (Brasil) / Español，菜单切换后持久化
 - **连接名称与副本**：新建/编辑连接可填可选名称，连接列表显示「名称 @ 地址 [协议]」、标签页标题显示名称，超长自动省略、悬停可看全名；右键可「重命名连接」（留空恢复仅显示地址）与「复制连接」（预填源配置并另存为新连接，MQTT 自动换新 Client ID，避免同 Broker 互踢）
+- **连接列表搜索**：列表上方的搜索框按名称、地址或端口过滤，协议芯片显示「全部」与各协议的条数可再收窄，无结果时明确显示「无匹配连接」而不是留白
 - **文件数据源**：从本地文件读取内容作为报文填入发送框，支持 UTF-8 / GBK / ANSI 编码选择与内容预览，文件大小以可读格式显示，上限 1 MiB
 - **ASCII ↔ Hex 双向互转**：文本/十六进制模式切换时按 UTF-8 整体互转，右键菜单可「转换为 Hex / 转换为文本」并在结果窗口中复制；不可打印字节以 `\xNN` 转义，往返转换字节级一致，详见 [十六进制发送](/zh/hex-send)
 
@@ -28,9 +29,7 @@ NetAssistant 是一个基于 Rust 构建的高性能、现代化的**跨平台**
 
 ![TCP 解码器截图](../../assets/screenshots/zh/screenshot_tcp_decoder.png)
 
-![文件数据源截图](../../assets/screenshots/zh/screenshot_file_source.png)
-
-![ASCII 与 Hex 互转截图](../../assets/screenshots/zh/screenshot_text_hex_convert.png)
+![Hex 收发界面](../../assets/screenshots/zh/screenshot_hex.png)
 
 ## 消息管理功能
 
@@ -45,8 +44,6 @@ NetAssistant 是一个基于 Rust 构建的高性能、现代化的**跨平台**
 - **消息搜索**：`Ctrl+F` 或点击工具栏放大镜唤起非模态搜索浮层，实时显示命中计数 `i/n`，`Enter` / `Shift+Enter` 或上/下按钮环形跳转，命中项整行高亮并滚动到视口，气泡内命中文本同步高亮（每条消息最多 200 处）
 - **消息条数上限**：可配置「保留最后 N 条」（默认 10000，`0` 表示不限制），超出后自动淘汰最早的消息以控制内存占用；与自动滚动联动，关闭自动滚动时不淘汰消息
 
-![收藏消息截图](../../assets/screenshots/zh/screenshot_favorite_message.png)
-
 ![消息搜索截图](../../assets/screenshots/zh/screenshot_search.png)
 
 ## 消息展示管线与图表
@@ -58,6 +55,14 @@ NetAssistant 是一个基于 Rust 构建的高性能、现代化的**跨平台**
 - **显示模式与失败徽标**：消息列表可在原始报文与管道结果之间切换；每条消息带成功/失败徽标，失败时标明出错的步骤与原因
 - **图表**：横纵轴都用管道表达式配置，图表窗口把选中的序列画成时序折线；取字段、模板与试算可以用点选代替手写（字段来自最近一条接收消息），消息气泡右键也能直接把字段设为纵轴
 
+- **图表停靠条**：图表不只是对话框，还常驻在消息列表下方——默认 240px，拖动上沿改高度、双击复位，可折叠成 36px 一行并保留标题、迷你曲线、收发统计与失败徽标；横轴按「最近 N 点」取数，档位 50（默认）/ 100 / 500 / 2000
+
+![管道编辑器截图](../../assets/screenshots/zh/screenshot_pipeline_editor.png)
+
+![数据视图浮层截图](../../assets/screenshots/zh/screenshot_view_menu.png)
+
+![图表对话框截图](../../assets/screenshots/zh/screenshot_chart_dialog.png)
+
 先看[上手与配方](/zh/pipeline-cookbook)，需要完整函数表查[语言参考](/zh/pipeline-language)，编辑器操作见[管道编辑指南](/zh/guide/pipeline)。
 
 ## 自动化测试功能
@@ -67,6 +72,8 @@ NetAssistant 是一个基于 Rust 构建的高性能、现代化的**跨平台**
 - **发送任务与定时任务**：导入文件或粘贴多行后可逐行发送（可设间隔、循环与轮次）；每个连接可添加定时任务按固定间隔循环发送心跳，两者均可在任务面板查看进度、暂停/继续/停止
 - **周期发送功能**：按设定间隔重复发送当前输入框内容，用于长时间稳定性测试或模拟设备心跳
 - **压力测试功能**：内置 TCP/UDP 高并发压力测试引擎，详见 [TCP/UDP 压测](/zh/tcp-stress-test)与[压力测试指南](/zh/guide/stress)
+
+![压力测试面板截图](../../assets/screenshots/zh/screenshot_stress.png)
 
 ## MQTT 调试
 
@@ -82,10 +89,6 @@ NetAssistant 是一个基于 Rust 构建的高性能、现代化的**跨平台**
 
 完整的 MQTT 连接参数、订阅管理与功能边界，见 [MQTT 客户端](/zh/mqtt-client)。
 
-![MQTT 新建连接截图](../../assets/screenshots/zh/screenshot_mqtt_new_client.png)
-
-![MQTT 客户端截图](../../assets/screenshots/zh/screenshot_mqtt_client.png)
-
 ## 内置工具箱
 
 点击标签栏右侧的扳手图标即可打开工具箱。工具箱是常驻标签页，不可关闭；左侧分组切换纯切换，各组输入独立保留，输入即出结果：
@@ -98,9 +101,7 @@ NetAssistant 是一个基于 Rust 构建的高性能、现代化的**跨平台**
 - **编码**：Base64 编码 / 解码、URL 编码 / 解码
 - **随机**：UUID v4（带 / 不带横线）、指定长度十六进制（可大写）与十进制数字、自定义字符集随机密码（数字 / 小写 / 大写 / 符号点选，排除易混淆，随机密码 / 字母数字预设），以及 SM2 密钥对与 SM4 密钥 + IV；批量 1–100 条，结果快照仅在点击「生成」时刷新，支持逐行与全部复制
 
-![工具箱哈希截图](../../assets/screenshots/zh/screenshot_toolbox_hash.png)
-
-![工具箱时间截图](../../assets/screenshots/zh/screenshot_toolbox_time.png)
+![工具箱截图：文件哈希多算法计算与比对](../../assets/screenshots/zh/screenshot_toolbox.png)
 
 ## 现代化界面
 
@@ -108,9 +109,9 @@ NetAssistant 是一个基于 Rust 构建的高性能、现代化的**跨平台**
 - **多标签页管理**：同时管理多个连接，方便切换和对比
 - **客户端消息查看**：在服务端模式下，可选择特定客户端查看其消息
 - **UDP 手动添加客户端**：在 UDP 服务端模式下，可手动添加客户端地址，便于主动向指定地址发送数据
+- **可折叠信息栏**：信息栏可折叠成 28px 图标条，保留协议徽标、三态状态点、日志与自动回复开关、编辑、客户端列表与订阅；悬停图标说明当前状态，折叠状态会被记住，错误在折叠态通过浮层提示而不是丢失
+- **信息面板分层**：连接属性、流量与功能分区成带标签的行，已发送 / 已接收 / 总计用大号数字，连接中额外显示时长与重连次数，最近三条错误常驻可见
 - **键盘快捷键**：`Ctrl+Enter` 发送、`Ctrl+Tab` / `Ctrl+1..9` / `Ctrl+W` 管理标签页、`Ctrl+F` 搜索消息、`Ctrl+N` 新建连接、`Ctrl+K` 聚焦消息输入框，任何焦点状态下均生效
-
-![UDP 手动添加客户端截图](../../assets/screenshots/zh/screenshot_udp_add_client.png)
 
 ## 技术亮点
 

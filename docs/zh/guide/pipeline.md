@@ -15,6 +15,8 @@ description: NetAssistant 消息展示管道的使用步骤：打开编辑器、
 在连接上打开管道编辑入口（消息工具栏的管道按钮），编辑器分为左右两栏：左侧写步骤，
 右侧是函数、密钥与文档工具。
 
+![管道编辑器截图](../../../assets/screenshots/zh/screenshot_pipeline_editor.png)
+
 ## 编写步骤
 
 一行一个步骤。不带参数的步骤处理**主值**（`self`），主值起点是收到的字节：
@@ -67,6 +69,8 @@ sm4_decrypt(key: hex_decode(secret.pk), mode: "cbc", iv_hex: "000000000000000000
 
 图表轴同样使用管道表达式：在图表配置里填 `x`（时间或序号）与 `y`（数值），选择显示模式，
 再打开图表窗口即可看到选中序列的时序折线。取到的值与消息列表里的管道结果同源。
+
+![图表对话框截图](../../../assets/screenshots/zh/screenshot_chart_dialog.png)
 
 两栏都可以不手写：
 

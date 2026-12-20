@@ -74,7 +74,6 @@ head:
 
 > [下载 NetAssistant](/zh/download) · [TCP 调试工具](/zh/tcp-debug-tool) · [全部功能](/zh/features)
 
-![十六进制收发](../../assets/screenshots/zh/screenshot_hex.png)
 
 ## 适合谁
 
@@ -130,7 +129,6 @@ head:
 4. 需要周期轮询时开启周期发送，把请求间隔设为采集周期
 5. 需要模拟从站时，新建 TCP 服务端监听 502，并用回复规则按请求字节自动返回响应
 
-![文本与 Hex 互转](../../assets/screenshots/zh/screenshot_text_hex_convert.png)
 
 ## CRC16-Modbus 用在哪
 

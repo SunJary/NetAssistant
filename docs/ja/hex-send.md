@@ -100,8 +100,6 @@ head:
 - 印字できないバイトは `\xNN` としてエスケープされ、往復変換はバイト単位で一致します
 - 選択範囲またはメッセージ全体に 6 種のチェックサムを適用できます: XOR / Sum8 / LRC / CRC16-Modbus / CRC16-CCITT-FALSE / CRC32
 
-![テキストと HEX の変換](../../assets/screenshots/en/screenshot_text_hex_convert.png)
-
 ## 完全な送信ワークフロー
 
 独自フレーム `AA 55 | length | command | data | CRC16` を例にします:

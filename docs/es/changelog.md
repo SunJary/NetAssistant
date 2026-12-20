@@ -18,8 +18,22 @@ Todas las notas de versión oficiales se publican en la página de [GitHub Relea
   - Se guardan como texto sin formato y nunca se escriben en el pipeline; se usa el Administrador de credenciales de Windows y el Llavero de macOS cuando están disponibles y, si no, un archivo local con aviso de que no está cifrado
   - Las vistas previas muestran `***` y un pipeline no puede devolver una clave como resultado
 - **Modos de visualización y estado**: la lista de mensajes alterna entre la trama bruta y el resultado del pipeline; cada mensaje lleva una insignia de éxito o error, y el error indica el paso y el motivo
-- **Gráficos**: configura x e y con expresiones del pipeline y dibuja la serie seleccionada como línea temporal en la ventana de gráficos
-- **Documentación**: [referencia del lenguaje](/es/pipeline-language) y un [recetario](/es/pipeline-cookbook) con 9 ejemplos ejecutables protegidos por pruebas
+- **Gráficos**: convierte los valores del pipeline en una serie temporal en vivo
+  - **Ventana de gráfico**: elige x e y con expresiones del pipeline y pruébalas sobre el último mensaje recibido antes de guardar; un error se señala por eje y columna, no por paso del pipeline
+  - **Selección de campos y plantillas**: se listan los campos del último mensaje recibido (hojas JSON hasta tres niveles, como máximo 20 por eje) y se insertan como `float(json_parse["a"]["b"])` con un clic; cuatro plantillas y la prueba en vivo evitan escribir ambos ejes
+  - **Gráfico desde un mensaje**: el menú contextual de la burbuja permite fijar cualquier campo del mensaje como eje y
+  - **Acoplado del gráfico**: permanece bajo la lista de mensajes (240px por defecto), se redimensiona arrastrando el borde superior, se restablece con doble clic y se pliega en una fila de 36px que conserva el sparkline, las estadísticas de tráfico y la insignia de fallo; el eje x muestra los últimos 50 (por defecto), 100, 500 o 2000 puntos
+- **Barra lateral de conexiones**: reconstruida con una lista con búsqueda y una barra de información plegable
+  - **Búsqueda**: filtra conexiones por nombre, dirección o puerto, con chips de protocolo (Todos más cada protocolo con su recuento) y un estado explícito de «sin conexiones coincidentes»
+  - **Barra plegada**: el panel de información se pliega en una barra de iconos de 28px que conserva la insignia del protocolo, el punto de estado de tres estados, los interruptores de registro y respuesta automática, edición, la lista de clientes y las suscripciones; al pasar el cursor el icono explica su estado y el modo plegado se recuerda
+  - **Panel de información**: propiedades, tráfico y funciones se separan en filas etiquetadas; enviado / recibido / total se muestran en números grandes, una conexión activa indica también tiempo conectado y reconexiones, y los tres últimos errores permanecen visibles
+- **Enlace al changelog**: el aviso de nueva versión abre las notas de la versión en el idioma actual de la interfaz antes de instalar
+- **Documentación**: [referencia del lenguaje](/es/pipeline-language) y un [recetario](/es/pipeline-cookbook) con 8 recetas y una introducción de cinco minutos, todo protegido por pruebas
+
+Correcciones y mejoras:
+
+- El botón del changelog en el diálogo de actualización ya no desaparece mientras se descarga manualmente
+- El renderizado pasa a gpui-kit 1.0 y al backend oficial de GPUI
 
 ## v1.5.2 <Badge type="tip" text="2026-12-05" />
 

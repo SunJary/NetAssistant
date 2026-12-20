@@ -76,7 +76,7 @@ HMI、IoT 製品、組み込みデバイスを作るとき、まず LAN 上に�
 
 > [NetAssistant をダウンロード](/ja/download) · [TCP/UDP ガイド](/ja/guide/tcp-udp) · [すべての機能](/ja/features)
 
-![UDP クライアントの手動追加](../../assets/screenshots/en/screenshot_udp_add_client.png)
+![複数デバイスからの UDP ブロードキャスト返信](../../assets/screenshots/en/screenshot_udp_broadcast.png)
 
 ## UDP ブロードキャスト探索の仕組み
 
@@ -110,8 +110,6 @@ UDP はコネクションレスです。ブロードキャストは同じサブ�
 
 NetAssistant は対象アドレスで返信をフィルタリングしません。すべてのデバイスの応答が受信ビューに表示されます。想定外の送信元アドレスからの返信は**薄い赤**でハイライトされ、ホバーで「unexpected address reply」のツールチップを表示します。
 
-![UDP ブロードキャストの返信](../../assets/screenshots/en/screenshot_udp_client_dark.png)
-
 これにより、他のデバイスの応答を見逃すことも、入力した対象アドレスと混同することもありません。
 
 ### 4. デバイスアドレスをコピーする
@@ -121,6 +119,8 @@ NetAssistant は対象アドレスで返信をフィルタリングしません�
 ### 5. UDP サーバーモードでクライアントを手動追加する
 
 UDP はコネクションレスなため、UDP サーバーはクライアントを自動検出できません。サーバーモードでは `[+ Add client]` をクリックし、対象の IP とポートを入力して、そのデバイスへ能動的に送信します。
+
+![サーバーモードで UDP クライアントを手動追加](../../assets/screenshots/en/screenshot_udp_add_client.png)
 
 ## 返信がない場合のトラブルシューティング
 

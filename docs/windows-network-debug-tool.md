@@ -84,7 +84,6 @@ NetAssistant is a free, open-source Windows network debugging tool for Windows 1
 
 > [Download for Windows](/download) · [All features](/features) · [Getting started](/guide/)
 
-![NetAssistant client interface](../assets/screenshots/en/screenshot_client.png)
 
 ## Why Windows users choose NetAssistant
 
@@ -130,7 +129,6 @@ Create TCP client, TCP server, UDP client and UDP server connections in one inte
 
 TCP is a byte stream, so sticky and split packets are unavoidable. NetAssistant provides raw, line-delimited, length-prefix and JSON decoders so the receiver can split messages by protocol boundary instead of counting bytes manually.
 
-![TCP decoder settings](../assets/screenshots/en/screenshot_tcp_decoder.png)
 
 ### Built-in stress testing
 

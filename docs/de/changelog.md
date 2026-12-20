@@ -18,8 +18,22 @@ Alle offiziellen Versionshinweise werden auf der Seite [GitHub Releases](https:/
   - Schlüssel werden als Rohtext gespeichert und nie in die Pipeline geschrieben; genutzt werden die Windows-Anmeldeinformationsverwaltung und der macOS-Schlüsselbund, sonst eine lokale Datei mit Warnung vor fehlender Verschlüsselung
   - Vorschauen zeigen `***`, und eine Pipeline kann keinen Schlüssel selbst ausgeben
 - **Anzeigemodi und Pipeline-Status**: Die Nachrichtenliste wechselt zwischen Rohframe und Pipeline-Ergebnis; jede Nachricht trägt ein Erfolgs- oder Fehler-Badge, ein Fehler nennt den betroffenen Schritt und den Grund
-- **Diagramme**: x und y werden über Pipeline-Ausdrücke konfiguriert, das Diagrammfenster zeichnet die gewählte Reihe als Zeitverlauf
-- **Dokumentation**: [Sprachreferenz](/de/pipeline-language) und ein [Kochbuch](/de/pipeline-cookbook) mit 9 ausführbaren, durch Tests abgesicherten Rezepten
+- **Diagramme**: Pipeline-Werte als Live-Zeitreihe
+  - **Diagrammdialog**: x und y über Pipeline-Ausdrücke festlegen und vor dem Speichern mit der zuletzt empfangenen Nachricht prüfen; ein Fehler wird gegen Achse und Spalte gemeldet, nicht gegen einen Pipeline-Schritt
+  - **Feldauswahl und Vorlagen**: die Felder der zuletzt empfangenen Nachricht werden aufgelistet (JSON-Blätter bis drei Ebenen tief, höchstens 20 pro Achse) und mit einem Klick als `float(json_parse["a"]["b"])` eingefügt; vier Vorlagen und eine Live-Prüfung ersparen das Tippen beider Achsen
+  - **Aus einer Nachricht zeichnen**: Das Kontextmenü der Nachrichtenblase setzt jedes Feld dieser Nachricht direkt als y-Achse
+  - **Diagramm-Dock**: bleibt unter der Nachrichtenliste (standardmäßig 240px), lässt sich über die Oberkante in der Höhe ziehen, per Doppelklick zurücksetzen und auf eine 36px hohe Zeile einklappen, die Sparkline, Verkehrsstatistik und Fehler-Badge behält; die x-Achse zeigt die letzten 50 (Standard), 100, 500 oder 2000 Punkte
+- **Verbindungs-Seitenleiste**: neu aufgebaut mit durchsuchbarer Liste und einklappbarer Info-Leiste
+  - **Suche**: filtert Verbindungen nach Name, Adresse oder Port, mit Protokoll-Chips (Alle plus jede Protokollart mit Anzahl) und einem ausdrücklichen Zustand „Keine passenden Verbindungen“
+  - **Eingeklappte Leiste**: das Infofenster klappt auf eine 28px breite Icon-Leiste zusammen, die Protokoll-Badge, einen dreistufigen Statuspunkt, Log- und Autoantwort-Schalter, Bearbeiten, Client-Liste und Abonnements behält; beim Überfahren erklärt ein Tooltip den Zustand, und der eingeklappte Zustand wird gemerkt
+  - **Infofenster**: Eigenschaften, Verkehr und Funktionen sind in beschriftete Zeilen getrennt; gesendet / empfangen / gesamt erscheinen als große Zahlen, eine aktive Verbindung zeigt zusätzlich Laufzeit und Wiederverbindungen, und die letzten drei Fehler bleiben sichtbar
+- **Changelog-Link**: Der Hinweis auf eine neue Version öffnet die Release-Notes in der aktuellen UI-Sprache, bevor installiert wird
+- **Dokumentation**: [Sprachreferenz](/de/pipeline-language) und ein [Kochbuch](/de/pipeline-cookbook) mit 8 Rezepten und einem Fünf-Minuten-Einstieg, alle durch Tests abgesichert
+
+Fehlerbehebungen und Verbesserungen:
+
+- Die Changelog-Schaltfläche im Update-Dialog verschwindet nicht mehr, während ein manueller Download läuft
+- Das Rendering läuft auf gpui-kit 1.0 und dem offiziellen GPUI-Backend
 
 ## v1.5.2 <Badge type="tip" text="2026-12-05" />
 

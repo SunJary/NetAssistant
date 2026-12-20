@@ -16,6 +16,8 @@ genau wie bisher.
 Öffnen Sie das Kontextmenü der Verbindung und wählen Sie den Pipeline-Eintrag, oder verwenden Sie die Pipeline-Schaltfläche
 in der Symbolleiste der Nachrichtenliste. Der Editor ist zweigeteilt: links die Schritte, rechts die Werkzeuge.
 
+![Screenshot des Pipeline-Editors](../../../assets/screenshots/en/screenshot_pipeline_editor.png)
+
 ## Schritte schreiben
 
 Jede Zeile ist ein Schritt. Ein Schritt ohne Argument arbeitet auf dem **Hauptwert** (`self`),
@@ -76,6 +78,8 @@ Der Rohframe ist immer verfügbar, ein Fehler in der Pipeline führt daher nie z
 Die Achsen von Diagrammen sind ebenfalls Pipeline-Ausdrücke: Legen Sie in der Diagrammkonfiguration `x` (Zeit oder Index)
 und `y` (Wert) fest, wählen Sie den Anzeigemodus und öffnen Sie anschließend das Diagrammfenster, um die ausgewählte Serie
 als Zeitverlauf zu sehen. Die Werte stammen aus derselben Pipeline-Ausgabe, die auch in der Nachrichtenliste angezeigt wird.
+
+![Screenshot des Diagrammfensters](../../../assets/screenshots/en/screenshot_chart_dialog.png)
 
 Keiner der beiden Ausdrücke muss von Hand getippt werden:
 

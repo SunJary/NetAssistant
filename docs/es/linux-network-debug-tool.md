@@ -76,8 +76,6 @@ NetAssistant es una herramienta gráfica de depuración de red para Linux, gratu
 
 > [Descargar para Linux](/es/download) · [Todas las funciones](/es/features) · [Primeros pasos](/es/guide/)
 
-![Interfaz del servidor de NetAssistant](../../assets/screenshots/en/screenshot_server.png)
-
 ## Por qué los usuarios de Linux eligen NetAssistant
 
 - **Depuración gráfica de envío/recepción**: ve el intercambio de paquetes como un chat en lugar de montar argumentos de `nc`
@@ -139,8 +137,6 @@ Crea conexiones cliente TCP, servidor TCP, cliente UDP y servidor UDP con IPv4/I
 ### Paquetes pegados TCP y cuatro decodificadores
 
 Los paquetes pegados TCP son uno de los problemas más comunes al depurar servidores Linux. NetAssistant ofrece decodificadores de datos sin procesar, delimitado por líneas, prefijo de longitud y JSON en el lado de recepción.
-
-![Configuración del decodificador TCP](../../assets/screenshots/en/screenshot_tcp_decoder.png)
 
 ### Pruebas de carga integradas
 

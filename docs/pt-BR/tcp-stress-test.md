@@ -84,8 +84,6 @@ O motor roda de forma independente, usa um token bucket para controlar a taxa de
 
 > [Baixar o NetAssistant](/pt-BR/download) · [Guia de teste de carga](/pt-BR/guide/stress) · [Todos os recursos](/pt-BR/features)
 
-![Configuração do teste de carga](../../assets/screenshots/en/screenshot_udp_stress_dark.png)
-
 ## Quando usar
 
 - **Seu próprio servidor TCP/UDP**: valide vazão e latência sob concorrência

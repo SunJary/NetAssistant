@@ -100,8 +100,6 @@ The most common mistake is writing a frame in hex but forgetting to switch modes
 - Non-printable bytes are escaped as `\xNN`, and round-tripping is byte-for-byte
 - Six checksums can be applied to a selection or a whole message: XOR / Sum8 / LRC / CRC16-Modbus / CRC16-CCITT-FALSE / CRC32
 
-![Text and hex conversion](../assets/screenshots/en/screenshot_text_hex_convert.png)
-
 ## A complete send workflow
 
 Take a custom frame `AA 55 | length | command | data | CRC16`:

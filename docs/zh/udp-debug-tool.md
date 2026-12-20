@@ -74,8 +74,6 @@ UDP 没有握手、没有重传，填好地址就能发。这让它成为设备�
 
 > [下载 NetAssistant](/zh/download) · [TCP/UDP 调试指南](/zh/guide/tcp-udp) · [全部功能](/zh/features)
 
-![UDP 客户端（深色主题）](../../assets/screenshots/zh/screenshot_udp_client_dark.png)
-
 ## 适合谁
 
 - **物联网/嵌入式开发者**：验证设备 UDP 上报、指令下发与心跳
@@ -93,13 +91,15 @@ UDP 没有握手、没有重传，填好地址就能发。这让它成为设备�
 
 UDP 客户端不需要“连接”动作，目标地址就是收件人。服务端只需要监听端口，收到数据报时会显示来源 `ip:port`，双击即可复制。
 
+![UDP 手动添加客户端](../../assets/screenshots/zh/screenshot_udp_add_client.png)
+
 ## 广播与多设备回复
 
 向 `192.168.1.255` 这类子网广播地址发送 discovery 指令时，网内所有设备都可能回复。很多工具只显示目标地址的回复，其余响应会被丢掉；NetAssistant 会全部展示，并把非预期来源用浅红色高亮，避免漏掉设备。
 
-具体广播地址选择、抓包排查与常见失败原因，见 [UDP 广播设备发现](/zh/udp-broadcast-device-discovery)。
+![UDP 广播回复（多设备）](../../assets/screenshots/zh/screenshot_udp_broadcast.png)
 
-![UDP 手动添加客户端](../../assets/screenshots/zh/screenshot_udp_add_client.png)
+具体广播地址选择、抓包排查与常见失败原因，见 [UDP 广播设备发现](/zh/udp-broadcast-device-discovery)。
 
 ## 收发能力
 

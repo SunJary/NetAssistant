@@ -19,6 +19,7 @@ Por plataforma: [Ferramenta de depuração de rede para Windows](/pt-BR/windows-
 - **Log de mensagens estilo chat**: exibição intuitiva das trocas de pacotes, facilitando a depuração e a análise
 - **Configuração persistente**: as configurações de conexão são salvas automaticamente e restauradas na próxima inicialização
 - **Nomes e cópias de conexões**: os diálogos de criar/editar aceitam um nome opcional; a lista de conexões mostra `name @ host:port [PROTOCOL]` e o título da aba mostra o nome, com reticências e tooltip com o nome completo; o menu de contexto oferece "Rename Connection" (limpe para mostrar apenas o endereço) e "Duplicate Connection" (preenche uma nova conexão com a configuração de origem e salva, com um novo Client ID para MQTT, para que dois clientes nunca se desconectem mutuamente do mesmo broker)
+- **Lista de conexões pesquisável**: uma caixa de busca acima da lista filtra por nome, endereço ou porta, chips de protocolo mostram "Tudo" e a contagem de cada protocolo, e quando nada corresponde aparece "Nenhuma conexão correspondente"
 - **Fonte de dados em arquivo**: leia um arquivo local para a caixa de envio como payload, com seleção de codificação UTF-8 / GBK / ANSI e prévia do conteúdo, tamanho de arquivo legível e limite de 1 MiB
 - **Conversão ASCII ↔ Hex**: alternar entre os modos texto e hexadecimal converte o conteúdo como UTF-8; "Convert to Hex / Convert to Text" no menu de contexto mostra o resultado em uma janela da qual você pode copiar; bytes não imprimíveis são escapados como `\xNN`, a conversão de ida e volta é byte a byte e [envio em hexadecimal](/pt-BR/hex-send) cobre o fluxo de trabalho
 
@@ -26,9 +27,7 @@ Para as causas, as quatro soluções de framing e os passos de depuração, veja
 
 ![Captura de tela do decodificador TCP](../../assets/screenshots/en/screenshot_tcp_decoder.png)
 
-![Captura de tela da fonte de dados em arquivo](../../assets/screenshots/en/screenshot_file_source.png)
-
-![Captura de tela da conversão ASCII para hexadecimal](../../assets/screenshots/en/screenshot_text_hex_convert.png)
+![Captura de tela do envio e recebimento hexadecimal](../../assets/screenshots/en/screenshot_hex.png)
 
 ## Gerenciamento de mensagens
 
@@ -43,8 +42,6 @@ Para as causas, as quatro soluções de framing e os passos de depuração, veja
 - **Busca de mensagens**: `Ctrl+F` ou a lupa da barra de ferramentas abre uma sobreposição de busca não modal com contador de correspondências `i/n` em tempo real; navegue circularmente com `Enter` / `Shift+Enter` ou os botões de cima/baixo, com a linha correspondente destacada e rolada para a visualização, e o texto encontrado destacado dentro de cada bolha (até 200 resultados por mensagem)
 - **Limite de mensagens**: configure a opção "Keep last N" mensagens (padrão 10000, `0` = ilimitado); ao ultrapassar, as mensagens mais antigas são descartadas para limitar o uso de memória. Ela está vinculada à rolagem automática, então nada é descartado enquanto a rolagem automática estiver desligada
 
-![Captura de tela de mensagem favorita](../../assets/screenshots/en/screenshot_favorite_message.png)
-
 ![Captura de tela da busca de mensagens](../../assets/screenshots/en/screenshot_search.png)
 
 ## Pipeline de exibição de mensagens e gráficos
@@ -56,6 +53,14 @@ Para as causas, as quatro soluções de framing e os passos de depuração, veja
 - **Modos de exibição e selos de falha**: alterne entre o quadro bruto e o resultado do pipeline; cada mensagem mostra um selo de sucesso ou falha que indica a etapa e o motivo
 - **Gráficos**: escolha x e y com expressões do pipeline e desenhe os valores derivados como série temporal na janela de gráficos — não é preciso escrever nada à mão: campos, modelos e teste rápido substituem a digitação (os campos vêm da última mensagem recebida), e o menu de contexto de uma bolha de mensagem define um de seus campos como eixo Y
 
+- **Dock do gráfico**: o gráfico fica não só na janela, mas também sob a lista de mensagens — 240px por padrão, arraste a borda superior para redimensionar, duplo clique para voltar e recolha para uma linha de 36px que mantém o título, o sparkline, as estatísticas de tráfego e o selo de falha; o eixo x mostra os últimos 50 (padrão), 100, 500 ou 2000 pontos
+
+![Captura de tela do editor de pipeline](../../assets/screenshots/en/screenshot_pipeline_editor.png)
+
+![Captura de tela do menu de visualização de dados](../../assets/screenshots/en/screenshot_view_menu.png)
+
+![Captura de tela da janela do gráfico](../../assets/screenshots/en/screenshot_chart_dialog.png)
+
 Comece pelo [livro de receitas](/pt-BR/pipeline-cookbook), pela [referência da linguagem](/pt-BR/pipeline-language) ou pelo [guia do editor](/pt-BR/guide/pipeline).
 
 ## Testes automatizados
@@ -65,6 +70,8 @@ Comece pelo [livro de receitas](/pt-BR/pipeline-cookbook), pela [referência da 
 - **Tarefas de envio e tarefas agendadas**: envie arquivos importados ou linhas coladas uma por linha (com intervalo, repetição e limite de rodadas); cada conexão pode adicionar uma tarefa agendada para enviar um heartbeat em intervalo fixo — ambas mostram o progresso no painel de tarefas com pausar/retomar/parar
 - **Envio periódico**: repita o conteúdo atual da caixa de envio em um intervalo definido para testes de estabilidade de longa duração ou simulação de heartbeat de dispositivos
 - **Teste de carga**: motor integrado de teste de carga TCP/UDP de alta concorrência; veja [Teste de carga TCP/UDP](/pt-BR/tcp-stress-test) e o [Guia de teste de carga](/pt-BR/guide/stress)
+
+![Captura de tela do teste de carga](../../assets/screenshots/en/screenshot_stress.png)
 
 ## Depuração MQTT
 
@@ -80,10 +87,6 @@ Comece pelo [livro de receitas](/pt-BR/pipeline-cookbook), pela [referência da 
 
 Para os parâmetros completos de conexão, o gerenciamento de assinaturas e os limites de recursos, veja o [Cliente MQTT](/pt-BR/mqtt-client).
 
-![Captura de tela de nova conexão MQTT](../../assets/screenshots/en/screenshot_mqtt_new_client.png)
-
-![Captura de tela do cliente MQTT](../../assets/screenshots/en/screenshot_mqtt_client.png)
-
 ## Caixa de ferramentas integrada
 
 Clique no ícone de chave inglesa à direita da barra de abas para abrir a caixa de ferramentas. É uma aba permanente que não pode ser fechada; os grupos alternam à esquerda, cada um mantém sua própria entrada e os resultados aparecem enquanto você digita:
@@ -96,9 +99,7 @@ Clique no ícone de chave inglesa à direita da barra de abas para abrir a caixa
 - **Codificação**: codificação / decodificação Base64 e codificação / decodificação de URL
 - **Aleatório**: UUID v4 (com ou sem hífens), strings hexadecimais de qualquer comprimento (maiúsculas opcionais), dígitos decimais, senhas com charset personalizado (escolha dígitos / minúsculas / maiúsculas / símbolos, exclua caracteres ambíguos, presets Random password / Letters + digits), além de pares de chaves SM2 e chave + IV SM4; gere de 1 a 100 valores, copie linhas individualmente ou todas de uma vez, e os resultados ficam fixos até você clicar em Generate
 
-![Captura de tela do hash na caixa de ferramentas](../../assets/screenshots/en/screenshot_toolbox_hash.png)
-
-![Captura de tela do tempo na caixa de ferramentas](../../assets/screenshots/en/screenshot_toolbox_time.png)
+![Captura de tela da caixa de ferramentas: hash de arquivo com vários algoritmos e comparação](../../assets/screenshots/en/screenshot_toolbox.png)
 
 ## Interface moderna
 
@@ -106,9 +107,9 @@ Clique no ícone de chave inglesa à direita da barra de abas para abrir a caixa
 - **Gerenciamento de múltiplas abas**: gerencie várias conexões ao mesmo tempo, com facilidade para alternar e comparar
 - **Visão de mensagens por cliente**: no modo servidor, veja as mensagens de um cliente específico
 - **Adição manual de clientes para UDP**: no modo servidor UDP, adicione endereços de cliente manualmente para enviar dados de forma proativa a um endereço específico
+- **Barra de informações recolhível**: o painel de informações recolhe para uma barra de ícones de 28px e mantém o selo do protocolo, o ponto de status de três estados, os botões de log e resposta automática, edição, lista de clientes e assinaturas; o tooltip explica o estado, o modo recolhido é lembrado e os erros aparecem numa sobreposição em vez de se perderem
+- **Painel de informações organizado**: propriedades, tráfego e recursos ficam em linhas rotuladas, enviado / recebido / total aparecem em números grandes, uma conexão ativa mostra tempo conectado e reconexões, e os três últimos erros permanecem visíveis
 - **Atalhos de teclado**: `Ctrl+Enter` para enviar, `Ctrl+Tab` / `Ctrl+1..9` / `Ctrl+W` para gerenciar abas, `Ctrl+F` para buscar mensagens, `Ctrl+N` para uma nova conexão e `Ctrl+K` para focar a entrada de mensagens — todos funcionam independentemente do foco atual
-
-![Captura de tela da adição manual de cliente UDP](../../assets/screenshots/en/screenshot_udp_add_client.png)
 
 ## Destaques técnicos
 

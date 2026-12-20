@@ -68,8 +68,6 @@ Wenn Sie nur gelegentlich eine Verbindung zu einem Broker benötigen, um zu prü
 
 > [NetAssistant herunterladen](/de/download) · [Ausführlicher MQTTX-Vergleich](/de/comparison-mqttx) · [Alle Funktionen](/de/)
 
-![Neue MQTT-Verbindung](../../assets/screenshots/en/screenshot_mqtt_new_client.png)
-
 ## Für wen es gedacht ist
 
 - **IoT- und Embedded-Entwickler**: Gerätemeldungen, Plattformbefehle und Topic-Design überprüfen
@@ -84,6 +82,17 @@ Wenn Sie nur gelegentlich eine Verbindung zu einem Broker benötigen, um zu prü
 ### Verbindungseinstellungen
 
 Erstellen Sie eine MQTT-Verbindung mit Broker-Adresse und Port (Standard 1883), Client-ID, Benutzername/Passwort und Keep-Alive-Intervall; die Protokollversion kann 5.0 (Standard) oder 3.1.1 sein. Die Übertragung bietet vier Optionen: `mqtt://` (Standard 1883), `mqtts://` (8883), `ws://` (8083) und `wss://` (8084); bei ws oder wss erscheint ein Feld für den WebSocket-Pfad mit Standard `/mqtt`, zum Beispiel `ws://broker.emqx.io:8083/mqtt`. Bestehende gespeicherte Verbindungen bleiben kompatibel und müssen nicht migriert werden. Weitere Einstellungen umfassen Clean Session und Last-Will-Nachrichten (Topic / Payload / QoS / retain).
+
+| Feld | Hinweise |
+| --- | --- |
+| Verbindungsname | Optional; die Verbindungsliste und der Tab-Titel zeigen den Namen |
+| Adresse / Port | Host und Port des Brokers (Standard 1883) |
+| Protokollversion | MQTT 5.0 (Standard) oder 3.1.1 |
+| Übertragung | `mqtt://` 1883 · `mqtts://` 8883 · `ws://` 8083 · `wss://` 8084; ws/wss ergänzt ein Feld für den WebSocket-Pfad (Standard `/mqtt`) |
+| Client-ID | Unter 5.0 leer lassen, um Clean Start zu erzwingen |
+| Benutzername / Passwort | Optionale Zugangsdaten des Brokers |
+| KeepAlive | Heartbeat-Intervall in Sekunden |
+| Weitere Einstellungen | Clean Session und Last-Will-Nachrichten (Topic / Payload / QoS / retain); unter 5.0 zusätzlich Sitzungsablauf und Empfangsmaximum |
 
 Der Verbindungsname ist optional: Sobald er gesetzt ist, zeigen Verbindungsliste und Tab-Titel den Namen (die Adresse erscheint weiterhin im Info-Panel und als `Name @ Host:Port [PROTOKOLL]` in der Liste); ein leerer Name fällt auf die Adresse zurück. Ein Rechtsklick auf eine Verbindung bietet „Verbindung umbenennen“ und „Verbindung duplizieren“; beim Duplizieren wird die Quellkonfiguration in eine neue Verbindung übernommen und für MQTT eine neue Client-ID erzeugt, damit sich zwei Clients nicht gegenseitig vom selben Broker verdrängen.
 

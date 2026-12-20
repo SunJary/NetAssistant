@@ -84,8 +84,6 @@ head:
 
 > [Скачать NetAssistant](/ru/download) · [Руководство по нагрузочному тестированию](/ru/guide/stress) · [Все возможности](/ru/features)
 
-![Настройка нагрузочного теста](../../assets/screenshots/en/screenshot_udp_stress_dark.png)
-
 ## Когда использовать
 
 - **Свой TCP/UDP-сервер**: проверить пропускную способность и задержку при конкуренции

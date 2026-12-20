@@ -76,8 +76,6 @@ Se você só precisa conectar a um broker de vez em quando para verificar se um 
 
 > [Baixar o NetAssistant](/pt-BR/download) · [Comparativo detalhado com o MQTTX](/pt-BR/comparison-mqttx) · [Todos os recursos](/pt-BR/)
 
-![Nova conexão MQTT](../../assets/screenshots/en/screenshot_mqtt_new_client.png)
-
 ## Para quem é
 
 - **Desenvolvedores de IoT e embarcados**: verificar o envio de dados do dispositivo, os comandos da plataforma e o design dos tópicos
@@ -92,6 +90,17 @@ Se você só precisa conectar a um broker de vez em quando para verificar se um 
 ### Configurações de conexão
 
 Crie uma conexão MQTT com endereço e porta do broker (padrão 1883), ID do cliente, usuário/senha e keep-alive; a versão do protocolo pode ser 5.0 (padrão) ou 3.1.1. O Transporte oferece quatro opções: `mqtt://` (padrão 1883), `mqtts://` (8883), `ws://` (8083) e `wss://` (8084); ao escolher ws ou wss aparece o campo Caminho WebSocket, com padrão `/mqtt`, por exemplo `ws://broker.emqx.io:8083/mqtt`. As conexões salvas continuam compatíveis e não precisam de migração. Configurações adicionais cobrem sessão limpa e mensagens de última vontade (tópico / payload / QoS / retain).
+
+| Campo | Observações |
+| --- | --- |
+| Nome da conexão | Opcional; a lista de conexões e o título da aba mostram o nome |
+| Endereço / Porta | Host e porta do broker (padrão 1883) |
+| Versão do protocolo | MQTT 5.0 (padrão) ou 3.1.1 |
+| Transporte | `mqtt://` 1883 · `mqtts://` 8883 · `ws://` 8083 · `wss://` 8084; ws/wss adiciona um campo de caminho do WebSocket (padrão `/mqtt`) |
+| ID do cliente | Deixe vazio no 5.0 para forçar Clean Start |
+| Usuário / Senha | Credenciais opcionais do broker |
+| KeepAlive | Intervalo de heartbeat em segundos |
+| Mais configurações | Sessão limpa e última vontade (tópico / payload / QoS / retain); no 5.0 também expiração de sessão e receive maximum |
 
 O nome da conexão é opcional: quando definido, a lista e o título da aba mostram o nome (o endereço continua aparecendo no painel de informações e como `name @ host:port [PROTOCOL]` na lista), e um nome vazio volta a exibir o endereço. Clique com o botão direito em uma conexão para "Renomear conexão" ou "Duplicar conexão"; duplicar preenche a nova conexão com a configuração de origem e gera um ID do cliente novo para MQTT, para que dois clientes nunca derrubem um ao outro no mesmo broker.
 

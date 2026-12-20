@@ -18,8 +18,22 @@ All official release notes are published on the [GitHub Releases](https://github
   - Keys are stored as raw text and never written into the pipeline; Windows Credential Manager and macOS Keychain are used when available, otherwise a local file with an unprotected warning
   - Previews show `***` and a pipeline cannot output a bare key
 - **Display modes and pipeline status**: switch the message list between the raw frame and the pipeline result; every message carries a success or failure badge, and a failure names the step and the reason
-- **Charts**: configure x and y from pipeline expressions, then plot the selected series as a time line in the chart dialog
-- **Docs**: [pipeline language reference](/pipeline-language) and a [cookbook](/pipeline-cookbook) with 9 runnable recipes guarded by tests
+- **Charts**: turn pipeline values into a live time series
+  - **Chart dialog**: choose x and y from pipeline expressions and probe them against the latest received message before saving; a mistake is reported against the axis and column instead of a pipeline step
+  - **Field picker and templates**: the fields of the latest received message are listed (JSON leaves up to three levels deep, at most 20 per axis) and inserted as `float(json_parse["a"]["b"])` in one click; four templates and a live probe mean neither axis has to be typed by hand
+  - **Plot from a message**: the bubble context menu sets any field of that message as the y axis
+  - **Chart dock**: stays pinned under the message list (240px by default), resizes by dragging its top edge, resets on double-click and collapses to a 36px row that keeps a sparkline, the traffic stats and a failure badge; the x axis shows the trailing 50 (default), 100, 500 or 2000 points
+- **Connection sidebar**: rebuilt around a searchable list and a collapsible info rail
+  - **Search**: filter connections by name, address or port, with protocol chips (All plus each protocol with its count) and an explicit "no matching connections" state
+  - **Collapsed rail**: the info panel folds into a 28px icon rail that keeps the protocol badge, a three-state status dot, the log and auto-reply toggles, edit, the client list and subscriptions; hovering an icon explains its state and the collapsed state is remembered
+  - **Info panel**: properties, traffic and features are split into labelled rows; sent / received / total are large figures, a live connection also shows uptime and reconnect count, and the last three errors stay visible
+- **Changelog link**: the new-version prompt opens the release notes in the current UI language before you install
+- **Docs**: [pipeline language reference](/pipeline-language) and a [cookbook](/pipeline-cookbook) with 8 recipes and a five-minute walkthrough, all guarded by tests
+
+Fixes and improvements:
+
+- The changelog button in the update dialog no longer disappears while a manual download is in progress
+- Rendering runs on gpui-kit 1.0 and the official GPUI backend
 
 ## v1.5.2 <Badge type="tip" text="2026-12-05" />
 

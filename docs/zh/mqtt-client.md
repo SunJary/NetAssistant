@@ -68,8 +68,6 @@ head:
 
 > [下载 NetAssistant](/zh/download) · [和 MQTTX 的详细对比](/zh/comparison-mqttx) · [全部功能](/zh/features)
 
-![MQTT 新建连接](../../assets/screenshots/zh/screenshot_mqtt_new_client.png)
-
 ## 适合谁
 
 - **物联网/嵌入式开发者**：验证设备上报、平台下发和 topic 设计
@@ -84,6 +82,17 @@ head:
 ### 连接配置
 
 新建连接选择 MQTT，填写 Broker 地址与端口（默认 1883）、Client ID、用户名/密码与 KeepAlive；协议版本可选 5.0（默认）与 3.1.1。「连接方式」提供四选一：`mqtt://`（默认端口 1883）、`mqtts://`（8883）、`ws://`（8083）与 `wss://`（8084）；选择 ws/wss 时会出现「WebSocket 路径」输入框，默认 `/mqtt`，例如 `ws://broker.emqx.io:8083/mqtt`。旧版本保存的连接配置保持兼容，无需迁移。「更多设置」可配置 Clean Session 与遗嘱消息（topic / payload / QoS / retain）。
+
+| 字段 | 说明 |
+| --- | --- |
+| 连接名称 | 可选；填写后连接列表与标签页标题显示名称 |
+| 地址 / 端口 | Broker 主机与端口（默认 1883） |
+| 协议版本 | MQTT 5.0（默认）或 3.1.1 |
+| 连接方式 | `mqtt://` 1883 · `mqtts://` 8883 · `ws://` 8083 · `wss://` 8084；ws/wss 会出现「WebSocket 路径」（默认 `/mqtt`） |
+| Client ID | 5.0 下留空会强制 Clean Start |
+| 用户名 / 密码 | 可选，Broker 认证凭据 |
+| KeepAlive | 心跳间隔（秒） |
+| 更多设置 | Clean Session 与遗嘱消息（topic / payload / QoS / retain）；5.0 下还有会话过期与接收最大值 |
 
 连接名称可选：填写后连接列表显示「名称 @ 地址 [协议]」、标签页标题显示名称，详情页仍有独立的「地址:」行；留空则列表与标题只显示地址。右键连接可「重命名连接」或「复制连接」，复制会预填源配置并另存为新连接，MQTT 自动生成新的 Client ID，避免同 Broker 上两个连接互踢。
 

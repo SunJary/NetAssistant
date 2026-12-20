@@ -74,8 +74,6 @@ O UDP não tem handshake nem retransmissão: insira um endereço e envie. Isso o
 
 > [Baixar o NetAssistant](/pt-BR/download) · [Guia de depuração TCP/UDP](/pt-BR/guide/tcp-udp) · [Todos os recursos](/pt-BR/features)
 
-![Cliente UDP no tema escuro](../../assets/screenshots/en/screenshot_udp_client_dark.png)
-
 ## Para quem é
 
 - **Desenvolvedores de IoT e embarcados**: verifiquem relatórios, comandos e heartbeats UDP
@@ -93,13 +91,15 @@ O UDP não tem handshake nem retransmissão: insira um endereço e envie. Isso o
 
 Um cliente UDP não se conecta; o endereço de destino é o destino. O servidor apenas escuta, e cada datagrama mostra seu `ip:port` de origem, que pode ser copiado com um clique duplo.
 
+![Adicionando um cliente UDP manualmente](../../assets/screenshots/en/screenshot_udp_add_client.png)
+
 ## Broadcast e múltiplas respostas
 
 Quando você envia um comando de descoberta para um endereço de broadcast de sub-rede como `192.168.1.255`, cada dispositivo na rede pode responder. Muitas ferramentas mostram apenas respostas do destino configurado e descartam silenciosamente o restante. O NetAssistant exibe todas elas e destaca origens inesperadas para que nenhum dispositivo passe despercebido.
 
-Para escolha de endereço de broadcast, captura de pacotes e causas comuns de falha, veja [Descoberta de dispositivos via broadcast UDP](/pt-BR/udp-broadcast-device-discovery).
+![Respostas de broadcast UDP de vários dispositivos](../../assets/screenshots/en/screenshot_udp_broadcast.png)
 
-![Adicionando um cliente UDP manualmente](../../assets/screenshots/en/screenshot_udp_add_client.png)
+Para escolha de endereço de broadcast, captura de pacotes e causas comuns de falha, veja [Descoberta de dispositivos via broadcast UDP](/pt-BR/udp-broadcast-device-discovery).
 
 ## Recursos de envio e recebimento
 

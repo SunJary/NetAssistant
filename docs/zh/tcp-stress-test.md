@@ -84,7 +84,6 @@ head:
 
 > [下载 NetAssistant](/zh/download) · [压测使用指南](/zh/guide/stress) · [全部功能](/zh/features)
 
-![配置压力测试](../../assets/screenshots/zh/screenshot_udp_stress_dark.png)
 
 ## 适合什么场景
 

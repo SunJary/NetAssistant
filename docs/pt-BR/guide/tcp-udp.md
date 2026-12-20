@@ -33,8 +33,6 @@ Como resultado, `Hex → Text → Hex` faz round-trip byte a byte, então dados 
 
 Você também pode **clicar com o botão direito** dentro da entrada e escolher "Convert to Hex / Convert to Text": o texto selecionado (ou o conteúdo inteiro quando nada está selecionado) é convertido e o resultado é mostrado em uma janela somente leitura da qual você pode copiar — a entrada em si **não** é reescrita.
 
-![Captura de tela da conversão ASCII para hexadecimal](../../../assets/screenshots/en/screenshot_text_hex_convert.png)
-
 ### Importando conteúdo de um arquivo
 
 Clique no botão "Open File" da barra de ferramentas para ler um arquivo local na caixa de envio:
@@ -44,8 +42,6 @@ Clique no botão "Open File" da barra de ferramentas para ler um arquivo local n
 3. Faça a prévia do resultado e clique em "OK" para preencher a caixa de envio
 
 No modo hexadecimal, o arquivo é importado como **bytes brutos**, sem codificação envolvida; conteúdo acima de 4096 bytes volta para a edição de texto enquanto o payload permanece completo.
-
-![Captura de tela da fonte de dados em arquivo](../../../assets/screenshots/en/screenshot_file_source.png)
 
 ## Envio periódico e tarefas de envio
 
@@ -63,8 +59,6 @@ Um seletor "Suffix" na área de envio (None / LF / CRLF) se aplica a toda mensag
 2. Cada regra é uma **condição** mais uma **ação**: as condições suportam aninhamento de "all of / any of / not" e predicados como contém bytes, exato fixo/mascarado, prefixo + faixa de comprimento, byte/inteiro em deslocamento, sufixo, regex, endereço de origem e validação de checksum; a ação é o conteúdo de resposta enviado em caso de correspondência e pode usar variáveis de frame recebido como `${rx.*}`
 3. O interruptor "Auto Reply" da página da conexão é o portão mestre único dessa conexão, e as regras só se aplicam dentro da própria conexão (avaliadas de cima para baixo, a primeira que casa vence)
 4. O editor oferece um "teste embutido": insira um frame de teste para ver imediatamente se ele casa, a primeira condição não satisfeita e a resposta renderizada
-
-![Captura de tela das regras de resposta](../../../assets/screenshots/en/screenshot_reply_rule.png)
 
 Adequado para simular respostas de servidor ou cliente e verificar a lógica de tratamento do par.
 
@@ -86,8 +80,6 @@ Pressione `Ctrl+F` ou clique no ícone de lupa da barra de ferramentas para abri
 
 A busca corresponde ao **conteúdo bruto** das mensagens (independentemente do formato de exibição Raw/Prettified/Minified) e cobre apenas as mensagens atualmente mantidas em memória (após a aplicação do filtro por cliente). Ao navegar, a rolagem automática é desligada para que o descarte não faça a posição mudar.
 
-![Captura de tela da busca de mensagens](../../../assets/screenshots/en/screenshot_search.png)
-
 ### Limite de mensagens
 
 O campo "Keep last" ao lado da rolagem automática na barra de ferramentas tem como padrão `10000`:
@@ -101,8 +93,6 @@ O campo "Keep last" ao lado da rolagem automática na barra de ferramentas tem c
 ## Suporte a IPv6
 
 Os endereços suportam IPv4 e IPv6 ao criar uma conexão — insira `::1` ou `fe80::xxxx` para depurar em um ambiente IPv6.
-
-![Captura de tela do IPv6](../../../assets/screenshots/en/screenshot_ipv6.png)
 
 ## Vinculação de porta local
 
@@ -127,8 +117,6 @@ O UDP não tem conexão, então um servidor não consegue detectar seus clientes
 2. Insira o IP e a porta do cliente de destino
 3. Após adicionar, você pode enviar mensagens de forma proativa para esse endereço
 
-![Captura de tela da adição manual de cliente UDP](../../../assets/screenshots/en/screenshot_udp_add_client.png)
-
 ### Descoberta de dispositivos (estação de trabalho / depuração de IoT)
 
 Quando precisar descobrir dispositivos IoT/embarcados na rede local:
@@ -140,8 +128,6 @@ Para escolhas de endereço de broadcast, tratamento de respostas inesperadas e s
 3. Respostas de dispositivos de endereços não alvo são marcadas com um **destaque vermelho claro** no endereço de origem, com um tooltip "Unexpected address reply" ao passar o mouse
 4. Nenhuma resposta importante de dispositivo se perde, enquanto as respostas de broadcast ficam claramente distinguidas das respostas normais ao endereço de destino
 
-![Captura de tela do broadcast UDP no modo escuro](../../../assets/screenshots/en/screenshot_udp_stress_dark.png)
-
 ## Múltiplas conexões e visão por cliente
 
 - **Gerenciamento de múltiplas abas**: alterne entre conexões usando as abas; clique no `×` de uma aba para fechar a conexão; clique com o botão direito em uma conexão para excluir ou editar sua configuração salva
@@ -150,8 +136,6 @@ Para escolhas de endereço de broadcast, tratamento de respostas inesperadas e s
 ## Modo hexadecimal e editor HEX
 
 Para o modo hexadecimal, a conversão de texto e os checksums em profundidade, veja [envio em hexadecimal](/pt-BR/hex-send).
-
-![Captura de tela do modo hexadecimal](../../../assets/screenshots/en/screenshot_hex.png)
 
 ## Atalhos de teclado
 

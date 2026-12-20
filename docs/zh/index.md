@@ -60,15 +60,11 @@ features:
 
 ### 内置工具箱
 
-![工具箱哈希截图](../../assets/screenshots/zh/screenshot_toolbox_hash.png)
+![工具箱截图：文件哈希多算法计算与比对](../../assets/screenshots/zh/screenshot_toolbox.png)
 
 ### 压力测试
 
 ![压力测试截图](../../assets/screenshots/zh/screenshot_stress.png)
-
-### 暗黑模式
-
-![UDP 服务端暗黑模式截图](../../assets/screenshots/zh/screenshot_udp_server_dark.png)
 
 ## 为什么选择 NetAssistant
 

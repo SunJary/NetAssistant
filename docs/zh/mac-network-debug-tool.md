@@ -76,7 +76,6 @@ NetAssistant 是 macOS 原生的网络调试助手，支持 Apple Silicon 与 In
 
 > [下载 macOS 版](/zh/download) · [查看全部功能](/zh/features) · [快速上手](/zh/guide/)
 
-![NetAssistant macOS 客户端界面](../../assets/screenshots/zh/screenshot_client.png)
 
 ## 为什么 Mac 用户需要 NetAssistant
 
@@ -110,7 +109,6 @@ NetAssistant 是 macOS 原生的网络调试助手，支持 Apple Silicon 与 In
 
 接收侧支持原始数据、行分隔、长度前缀、JSON 四种解码器，按协议格式自动拆分粘包；发送与接收均支持文本/十六进制模式。
 
-![TCP 解码器设置](../../assets/screenshots/zh/screenshot_tcp_decoder.png)
 
 ### 内置压力测试
 
@@ -120,7 +118,6 @@ NetAssistant 是 macOS 原生的网络调试助手，支持 Apple Silicon 与 In
 
 内置 MQTT 3.1.1 / 5.0 客户端，支持订阅管理、QoS 0/1/2、retain、遗嘱消息与自动回复，适合物联网设备与 Broker 联调。
 
-![MQTT 客户端](../../assets/screenshots/zh/screenshot_mqtt_client.png)
 
 ### 内置工具箱
 

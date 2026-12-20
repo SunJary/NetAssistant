@@ -84,8 +84,6 @@ El motor se ejecuta de forma independiente, usa un token bucket para controlar l
 
 > [Descargar NetAssistant](/es/download) · [Guía de pruebas de carga](/es/guide/stress) · [Todas las funciones](/es/features)
 
-![Configuración de la prueba de carga](../../assets/screenshots/en/screenshot_udp_stress_dark.png)
-
 ## Cuándo usarlo
 
 - **Tu propio servidor TCP/UDP**: validar el throughput y la latencia bajo concurrencia

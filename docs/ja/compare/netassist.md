@@ -140,21 +140,15 @@ NetAssistant は受信側に 4 種のデコーダーを提供します:
 | 長さプレフィックス | 長さフィールドを持つバイナリプロトコル |
 | JSON | TCP 上の完全な JSON オブジェクト |
 
-![NetAssistant の TCP デコーダー設定](../../../assets/screenshots/en/screenshot_tcp_decoder.png)
-
 根本的な原因と対処は [TCP スティッキーパケット](/ja/tcp-sticky-packet)をご覧ください。
 
 ### 負荷テスト
 
 NetAssist には内蔵の負荷テストがありません。NetAssistant は Ping-Pong モードとスループットモードを備えた TCP/UDP 負荷エンジン、リアルタイム QPS、p50/p95/p99 レイテンシー、失敗の内訳、CSV エクスポートを提供します。
 
-![NetAssistant の負荷テスト結果](../../../assets/screenshots/en/screenshot_stress.png)
-
 ### メッセージ管理とエクスポート
 
 NetAssistant は通信をチャット形式のログとして表示し、検索、お気に入り、メモ、TXT/JSON/CSV エクスポートに対応します。長時間のデバッグでは、生のテキストボックスをスクロールするよりはるかに扱いやすくなります。
-
-![NetAssistant のクライアントメッセージビュー](../../../assets/screenshots/en/screenshot_client.png)
 
 ### MQTT とプロトコルのカバレッジ
 

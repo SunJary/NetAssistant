@@ -57,6 +57,8 @@ head:
 
 公网、云 IoT 平台和多数生产 Broker 都要求加密连接。NetAssistant 的 MQTT 客户端在 3.1.1 与 5.0 下使用同一套 TLS 设置：填好端口、选择校验方式，需要时再补客户端证书即可。证书过期、主机名不匹配、证书链不受信任都会给出可读的握手错误。
 
+![MQTT TLS 设置：证书校验方式与客户端证书](../../assets/screenshots/zh/screenshot_mqtt_advanced.png)
+
 ## 什么时候需要 TLS
 
 - Broker 监听 8883（`mqtts`）或 8084（`wss`），或云平台明确要求 TLS

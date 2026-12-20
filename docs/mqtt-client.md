@@ -68,8 +68,6 @@ If you only need to connect to a broker occasionally to check whether a device i
 
 > [Download NetAssistant](/download) · [Detailed MQTTX comparison](/comparison-mqttx) · [All features](/features)
 
-![New MQTT connection](../assets/screenshots/en/screenshot_mqtt_new_client.png)
-
 ## Who it is for
 
 - **IoT and embedded developers**: verify device reporting, platform commands and topic design
@@ -84,6 +82,17 @@ If you only need to connect to a broker occasionally to check whether a device i
 ### Connection settings
 
 Create an MQTT connection with broker address and port (default 1883), client ID, username/password and keep-alive; the protocol version can be 5.0 (default) or 3.1.1. The transport offers four choices: `mqtt://` (default 1883), `mqtts://` (8883), `ws://` (8083) and `wss://` (8084); choosing ws or wss shows a WebSocket path field that defaults to `/mqtt`, for example `ws://broker.emqx.io:8083/mqtt`. Existing saved connections remain compatible and need no migration. Additional settings cover clean session and last-will messages (topic / payload / QoS / retain).
+
+| Field | Notes |
+| --- | --- |
+| Connection name | Optional; the connection list and tab title show the name |
+| Address / Port | Broker host and port (default 1883) |
+| Protocol version | MQTT 5.0 (default) or 3.1.1 |
+| Transport | `mqtt://` 1883 · `mqtts://` 8883 · `ws://` 8083 · `wss://` 8084; ws/wss adds a WebSocket path field (default `/mqtt`) |
+| Client ID | Leave empty under 5.0 to force Clean Start |
+| Username / Password | Optional broker credentials |
+| KeepAlive | Heartbeat interval in seconds |
+| More settings | Clean Session and last-will (topic / payload / QoS / retain); under 5.0 also session expiry and receive maximum |
 
 The connection name is optional: once set, the connection list and tab title show the name (the address still appears in the info panel and as `name @ host:port [PROTOCOL]` in the list), and an empty name falls back to the address. Right-click a connection to "Rename Connection" or "Duplicate Connection"; duplicating prefills the source config into a new connection and generates a fresh Client ID for MQTT so two clients never kick each other off the same broker.
 

@@ -76,7 +76,7 @@ Den Broadcast zu senden ist einfach. Jede Antwort zu empfangen ist der schwierig
 
 > [NetAssistant herunterladen](/de/download) · [TCP/UDP-Anleitung](/de/guide/tcp-udp) · [Alle Funktionen](/de/features)
 
-![Manuelles Hinzufügen eines UDP-Clients](../../assets/screenshots/en/screenshot_udp_add_client.png)
+![UDP-Broadcast-Antworten mehrerer Geräte](../../assets/screenshots/en/screenshot_udp_broadcast.png)
 
 ## So funktioniert UDP-Broadcast-Erkennung
 
@@ -110,8 +110,6 @@ Geben Sie den vom Gerät erwarteten Payload im Text- oder Hex-Modus ein und send
 
 NetAssistant filtert Antworten nicht nach Zieladresse: Jede Geräteantwort erscheint in der Empfangsansicht. Antworten von unerwarteten Quelladressen werden **hellrot** hervorgehoben, mit einem Tooltip „Antwort von unerwarteter Adresse“ beim Überfahren.
 
-![UDP-Broadcast-Antworten](../../assets/screenshots/en/screenshot_udp_client_dark.png)
-
 So verlieren Sie weder die Antworten anderer Geräte noch verwechseln Sie sie mit der eingegebenen Zieladresse.
 
 ### 4. Geräteadressen kopieren
@@ -121,6 +119,8 @@ Doppelklicken Sie auf die Quelle einer Nachricht, um `ip:port` zu kopieren, was 
 ### 5. Clients im UDP-Server-Modus manuell hinzufügen
 
 UDP ist verbindungslos, daher kann ein UDP-Server Clients nicht automatisch erkennen. Klicken Sie im Server-Modus auf `[+ Client hinzufügen]`, geben Sie die Ziel-IP und den Port ein und senden Sie proaktiv an dieses Gerät.
+
+![Einen UDP-Client im Server-Modus manuell hinzufügen](../../assets/screenshots/en/screenshot_udp_add_client.png)
 
 ## Fehlerbehebung bei fehlenden Antworten
 

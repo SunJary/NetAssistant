@@ -140,7 +140,6 @@ NetAssistant provides four receive-side decoders:
 | Length-prefix | Binary protocols with a length field |
 | JSON | Complete JSON objects over TCP |
 
-![NetAssistant TCP decoder settings](../../assets/screenshots/en/screenshot_tcp_decoder.png)
 
 For the underlying causes and solutions, see [TCP sticky packets](/tcp-sticky-packet).
 
@@ -148,13 +147,11 @@ For the underlying causes and solutions, see [TCP sticky packets](/tcp-sticky-pa
 
 NetAssist has no built-in load testing. NetAssistant includes a TCP/UDP stress engine with Ping-Pong and throughput modes, live QPS, p50/p95/p99 latency, failure breakdown and CSV export.
 
-![NetAssistant stress test results](../../assets/screenshots/en/screenshot_stress.png)
 
 ### Message management and export
 
 NetAssistant presents traffic as a chat-style log with search, favorites, notes and TXT/JSON/CSV export. That is much easier to work with during long debugging sessions than scrolling a raw text box.
 
-![NetAssistant client message view](../../assets/screenshots/en/screenshot_client.png)
 
 ### MQTT and protocol coverage
 

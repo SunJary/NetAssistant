@@ -84,7 +84,6 @@ NetAssistant 是面向 Windows 10/11 的免费开源网络调试助手：原生�
 
 > [下载 Windows 版](/zh/download) · [查看全部功能](/zh/features) · [快速上手](/zh/guide/)
 
-![NetAssistant 客户端界面](../../assets/screenshots/zh/screenshot_client.png)
 
 ## 为什么 Windows 用户选择 NetAssistant
 
@@ -130,7 +129,6 @@ Surface Pro X、骁龙笔记本等 ARM64 设备请下载 `netassistant-windows-a
 
 TCP 是字节流协议，粘包/拆包无法避免。NetAssistant 提供原始数据、行分隔、长度前缀、JSON 四种解码器，接收侧自动按协议边界拆分消息，不用手动数长度。
 
-![TCP 解码器设置](../../assets/screenshots/zh/screenshot_tcp_decoder.png)
 
 ### 内置压力测试
 

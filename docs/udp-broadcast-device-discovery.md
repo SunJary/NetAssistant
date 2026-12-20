@@ -76,7 +76,7 @@ Sending the broadcast is easy. Receiving every reply is the hard part. Many debu
 
 > [Download NetAssistant](/download) · [TCP/UDP guide](/guide/tcp-udp) · [All features](/features)
 
-![Manually add a UDP client](../assets/screenshots/en/screenshot_udp_add_client.png)
+![UDP broadcast replies from multiple devices](../assets/screenshots/en/screenshot_udp_broadcast.png)
 
 ## How UDP broadcast discovery works
 
@@ -110,8 +110,6 @@ Enter the payload expected by the device, in text or hex mode, and send it. Then
 
 NetAssistant does not filter replies by target address: every device response appears in the receive view. Replies from unexpected source addresses are highlighted in **light red**, with an “unexpected address reply” tooltip on hover.
 
-![UDP broadcast replies](../assets/screenshots/en/screenshot_udp_client_dark.png)
-
 That way you neither lose other devices' responses nor confuse them with the target address you entered.
 
 ### 4. Copy device addresses
@@ -121,6 +119,8 @@ Double-click a message source to copy `ip:port`, which makes it easy to paste de
 ### 5. Manually add clients in UDP server mode
 
 UDP is connectionless, so a UDP server cannot detect clients automatically. In server mode, click `[+ Add client]`, enter the target IP and port, and send to that device proactively.
+
+![Manually add a UDP client in server mode](../assets/screenshots/en/screenshot_udp_add_client.png)
 
 ## Troubleshooting missing replies
 

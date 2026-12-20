@@ -74,8 +74,6 @@ UDP hat keinen Handshake und keine Wiederholung: Adresse eingeben und senden. Da
 
 > [NetAssistant herunterladen](/de/download) · [TCP/UDP-Debugging-Anleitung](/de/guide/tcp-udp) · [Alle Funktionen](/de/features)
 
-![UDP-Client im dunklen Theme](../../assets/screenshots/en/screenshot_udp_client_dark.png)
-
 ## Für wen es gedacht ist
 
 - **IoT- und Embedded-Entwickler**: UDP-Meldungen, -Befehle und -Heartbeats prüfen
@@ -93,13 +91,15 @@ UDP hat keinen Handshake und keine Wiederholung: Adresse eingeben und senden. Da
 
 Ein UDP-Client verbindet nicht; die Zieladresse ist das Ziel. Der Server lauscht einfach, und jedes Datagramm zeigt seine Quelle `ip:port`, die sich per Doppelklick kopieren lässt.
 
+![Manuelles Hinzufügen eines UDP-Clients](../../assets/screenshots/en/screenshot_udp_add_client.png)
+
 ## Broadcast und mehrere Antworten
 
 Wenn Sie einen Erkennungsbefehl an eine Subnetz-Broadcast-Adresse wie `192.168.1.255` senden, kann jedes Gerät im Netzwerk antworten. Viele Tools zeigen nur Antworten vom konfigurierten Ziel und verwerfen den Rest stillschweigend. NetAssistant zeigt alle an und hebt unerwartete Quellen hervor, damit kein Gerät übersehen wird.
 
-Zur Auswahl der Broadcast-Adresse, zum Paketmitschnitt und zu häufigen Fehlerursachen siehe [UDP-Broadcast-Geräteerkennung](/de/udp-broadcast-device-discovery).
+![UDP-Broadcast-Antworten mehrerer Geräte](../../assets/screenshots/en/screenshot_udp_broadcast.png)
 
-![Manuelles Hinzufügen eines UDP-Clients](../../assets/screenshots/en/screenshot_udp_add_client.png)
+Zur Auswahl der Broadcast-Adresse, zum Paketmitschnitt und zu häufigen Fehlerursachen siehe [UDP-Broadcast-Geräteerkennung](/de/udp-broadcast-device-discovery).
 
 ## Sende- und Empfangsfunktionen
 

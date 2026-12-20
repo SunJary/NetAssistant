@@ -60,15 +60,11 @@ features:
 
 ### Caja de herramientas integrada
 
-![Captura de pantalla de la herramienta de hash](../../assets/screenshots/en/screenshot_toolbox_hash.png)
+![Captura de pantalla de la caja de herramientas: hash de archivos con varios algoritmos y comparación](../../assets/screenshots/en/screenshot_toolbox.png)
 
 ### Pruebas de carga
 
 ![Captura de pantalla de las pruebas de carga](../../assets/screenshots/en/screenshot_stress.png)
-
-### Modo oscuro
-
-![Captura de pantalla del servidor UDP en modo oscuro](../../assets/screenshots/en/screenshot_udp_server_dark.png)
 
 ## Por qué NetAssistant
 

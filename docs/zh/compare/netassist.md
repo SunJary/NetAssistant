@@ -140,7 +140,6 @@ NetAssistant 在接收侧提供四种解码器：
 | 长度前缀 | 按长度字段分帧，适合二进制协议 |
 | JSON | 按完整 JSON 对象分帧，适合 JSON over TCP |
 
-![NetAssistant TCP 解码器设置](../../../assets/screenshots/zh/screenshot_tcp_decoder.png)
 
 想系统了解粘包的成因和方案，见 [TCP 粘包与拆包](/zh/tcp-sticky-packet)。
 
@@ -148,13 +147,11 @@ NetAssistant 在接收侧提供四种解码器：
 
 NetAssist 不提供内置压测。NetAssistant 内置 TCP/UDP 压测引擎，支持 Ping-Pong 与吞吐模式，实时展示 QPS、p50/p95/p99 延迟、失败原因分类，并可导出 CSV 报告。
 
-![NetAssistant 压力测试结果](../../../assets/screenshots/zh/screenshot_stress.png)
 
 ### 消息管理与导出
 
 NetAssistant 的报文以聊天式记录展示，支持关键字搜索、收藏与备注、实时日志、TXT/JSON/CSV 导出。长时间联调时，比在原始文本框里滚动查找更方便。
 
-![NetAssistant 客户端消息界面](../../../assets/screenshots/zh/screenshot_client.png)
 
 ### MQTT 与多协议
 

@@ -18,8 +18,6 @@ Para conocer la capacidad general, en qué se diferencia de JMeter/wrk y cuándo
 5. Elige el modo de prueba y el modo de conexión
 6. Haz clic en iniciar; la configuración de la prueba de carga se guarda automáticamente y se restaura la próxima vez que la abras
 
-![Configuración de una prueba de carga (modo oscuro)](../../../assets/screenshots/en/screenshot_udp_stress_dark.png)
-
 ## Modos de prueba
 
 | Modo | Descripción | Caso de uso |
@@ -52,8 +50,6 @@ Mientras la prueba se ejecuta, el panel de carga muestra en tiempo real:
 - **Estadísticas de tráfico**: bytes enviados y recibidos
 - **Percentiles de latencia**: p50 / p95 / p99 / media / máx. (solo modo Ping-Pong)
 - **Desglose de fallos**: fallo de conexión / fallo de envío / tiempo de espera de recepción / cierre por el interlocutor / fallo de verificación, para localizar cuellos de botella rápidamente
-
-![Resultados de la prueba de carga](../../../assets/screenshots/en/screenshot_stress.png)
 
 ## Exportación de informes
 

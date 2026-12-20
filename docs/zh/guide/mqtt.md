@@ -80,7 +80,6 @@ head:
 
 「更多设置」里可以配置 Clean Session 与遗嘱消息（topic / payload / QoS / retain）。连接名称可留空，填写后列表与标签页会显示名称，方便区分多个环境。
 
-![新建 MQTT 连接](../../../assets/screenshots/zh/screenshot_mqtt_new_client.png)
 
 ## 第 2 步：连接 Broker
 

@@ -140,21 +140,15 @@ NetAssistant bietet vier empfangsseitige Decoder:
 | Längenpräfix | Binärprotokolle mit einem Längenfeld |
 | JSON | Vollständige JSON-Objekte über TCP |
 
-![TCP-Decoder-Einstellungen in NetAssistant](../../../assets/screenshots/en/screenshot_tcp_decoder.png)
-
 Zu den zugrunde liegenden Ursachen und Lösungen siehe [TCP-Sticky-Packets](/de/tcp-sticky-packet).
 
 ### Lasttests
 
 NetAssist bietet keine integrierten Lasttests. NetAssistant enthält eine TCP/UDP-Last-Engine mit Ping-Pong- und Durchsatzmodus, Live-QPS, p50/p95/p99-Latenz, Fehleraufschlüsselung und CSV-Export.
 
-![Lasttestergebnisse in NetAssistant](../../../assets/screenshots/en/screenshot_stress.png)
-
 ### Nachrichtenverwaltung und Export
 
 NetAssistant stellt den Datenverkehr als chat-artiges Protokoll mit Suche, Favoriten, Anmerkungen und TXT/JSON/CSV-Export dar. Das erleichtert die Arbeit in langen Debugging-Sitzungen erheblich gegenüber dem Scrollen in einem rohen Textfeld.
-
-![Nachrichtenansicht des Clients in NetAssistant](../../../assets/screenshots/en/screenshot_client.png)
 
 ### MQTT und Protokollabdeckung
 

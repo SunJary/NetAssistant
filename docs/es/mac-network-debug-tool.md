@@ -76,8 +76,6 @@ NetAssistant es una herramienta de depuración de red nativa para macOS en Apple
 
 > [Descargar para macOS](/es/download) · [Todas las funciones](/es/features) · [Primeros pasos](/es/guide/)
 
-![Interfaz del cliente de NetAssistant en macOS](../../assets/screenshots/en/screenshot_client.png)
-
 ## Por qué los usuarios de Mac eligen NetAssistant
 
 - **NetAssist no tiene versión para Mac**: continúa con un flujo de trabajo de depuración conocido en macOS
@@ -110,8 +108,6 @@ Crea conexiones cliente TCP, servidor TCP, cliente UDP y servidor UDP en macOS, 
 
 El receptor admite decodificadores de datos sin procesar, delimitado por líneas, prefijo de longitud y JSON, dividiendo los mensajes por el límite del protocolo. Tanto el envío como la recepción admiten los modos texto y hexadecimal.
 
-![Configuración del decodificador TCP](../../assets/screenshots/en/screenshot_tcp_decoder.png)
-
 ### Pruebas de carga integradas
 
 Prueba tu propio servidor sin instalar otra herramienta: QPS en tiempo real, latencia p50/p95/p99, desglose de fallos y exportación CSV. Consulta la [guía de pruebas de carga](/es/guide/stress).
@@ -119,8 +115,6 @@ Prueba tu propio servidor sin instalar otra herramienta: QPS en tiempo real, lat
 ### Depuración MQTT
 
 Un cliente MQTT 3.1.1 / 5.0 con gestión de suscripciones, QoS 0/1/2, retain, mensajes de última voluntad y respuesta automática.
-
-![Cliente MQTT](../../assets/screenshots/en/screenshot_mqtt_client.png)
 
 ### Caja de herramientas integrada
 

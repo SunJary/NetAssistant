@@ -74,7 +74,6 @@ First, the boundary: **NetAssistant is not a Modbus protocol client**. It does n
 
 > [Download NetAssistant](/download) · [TCP debug tool](/tcp-debug-tool) · [All features](/features)
 
-![Hex send and receive](../assets/screenshots/en/screenshot_hex.png)
 
 ## Who it is for
 
@@ -130,7 +129,6 @@ A normal response might be:
 4. For polling, enable periodic send and set the interval to your sampling period
 5. To simulate a slave, create a TCP server on port 502 and use reply rules to return a fixed hex response when request bytes match
 
-![Text and hex conversion](../assets/screenshots/en/screenshot_text_hex_convert.png)
 
 ## Where CRC16-Modbus fits
 

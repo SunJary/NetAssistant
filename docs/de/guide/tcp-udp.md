@@ -33,8 +33,6 @@ Dadurch läuft `Hex → Text → Hex` bytegenau zurück, sodass Binärdaten bei 
 
 Sie können auch **mit der rechten Maustaste** in die Eingabe klicken und „In Hex konvertieren / In Text konvertieren“ wählen: Der ausgewählte Text (oder der gesamte Inhalt, wenn nichts ausgewählt ist) wird konvertiert, und das Ergebnis erscheint in einem schreibgeschützten Fenster, aus dem Sie kopieren können – die Eingabe selbst wird **nicht** umgeschrieben.
 
-![Screenshot der ASCII-nach-Hex-Konvertierung](../../../assets/screenshots/en/screenshot_text_hex_convert.png)
-
 ### Inhalt aus einer Datei importieren
 
 Klicken Sie in der Symbolleiste auf „Datei öffnen“, um eine lokale Datei in das Sendefeld zu laden:
@@ -44,8 +42,6 @@ Klicken Sie in der Symbolleiste auf „Datei öffnen“, um eine lokale Datei in
 3. Sehen Sie sich das Ergebnis in der Vorschau an und klicken Sie auf „OK“, um das Sendefeld zu füllen
 
 Im Hex-Modus wird die Datei als **rohe Bytes** importiert, ohne Kodierung; Inhalte über 4096 Byte fallen auf die Textbearbeitung zurück, während die Payload vollständig bleibt.
-
-![Screenshot der Dateidatenquelle](../../../assets/screenshots/en/screenshot_file_source.png)
 
 ## Periodisches Senden und Sendetasks
 
@@ -63,8 +59,6 @@ Ein „Suffix“-Selektor im Sendebereich (Keine / LF / CRLF) gilt für jede aus
 2. Jede Regel besteht aus einer **Bedingung** und einer **Aktion**: Bedingungen unterstützen die Verschachtelung von „alle / eines / nicht“ und Prädikate wie enthält Bytes, fest exakt/maskiert, Präfix + Längenbereich, Byte/Ganzzahl an Offset, Suffix, Regex, Quelladresse und Prüfsummenvalidierung; die Aktion ist der bei einem Treffer gesendete Antwortinhalt und darf Variablen des empfangenen Frames wie `${rx.*}` verwenden
 3. Der Schalter „Automatische Antwort“ auf der Verbindungsseite ist das einzige Hauptgate dieser Verbindung, und Regeln gelten nur innerhalb ihrer eigenen Verbindung (von oben nach unten ausgewertet, erster Treffer gewinnt)
 4. Der Editor bietet einen „Inline-Testlauf“: Geben Sie ein Testframe ein, um sofort zu sehen, ob es trifft, die erste nicht erfüllte Bedingung und die gerenderte Antwort
-
-![Screenshot der Antwortregeln](../../../assets/screenshots/en/screenshot_reply_rule.png)
 
 Geeignet, um Server- oder Client-Antworten zu simulieren und die Verarbeitungslogik der Gegenstelle zu prüfen.
 
@@ -86,8 +80,6 @@ Drücken Sie `Ctrl+F` oder klicken Sie auf das Lupensymbol in der Symbolleiste, 
 
 Die Suche gleicht den **rohen Inhalt** der Nachrichten ab (unabhängig vom Anzeigeformat Roh/Verschönert/Minimiert) und erfasst nur Nachrichten, die aktuell im Speicher gehalten werden (nach Anwendung des Filters pro Client). Das Springen schaltet Auto-Scroll aus, damit das Verdrängen die Position nicht verschoben lässt.
 
-![Screenshot der Nachrichtensuche](../../../assets/screenshots/en/screenshot_search.png)
-
 ### Begrenzung der Nachrichtenzahl
 
 Das Eingabefeld „Letzte behalten“ neben Auto-Scroll in der Symbolleiste hat standardmäßig den Wert `10000`:
@@ -101,8 +93,6 @@ Das Eingabefeld „Letzte behalten“ neben Auto-Scroll in der Symbolleiste hat 
 ## IPv6-Unterstützung
 
 Adressen unterstützen beim Anlegen einer Verbindung sowohl IPv4 als auch IPv6 – geben Sie `::1` oder `fe80::xxxx` ein, um in einer IPv6-Umgebung zu debuggen.
-
-![IPv6-Screenshot](../../../assets/screenshots/en/screenshot_ipv6.png)
 
 ## Binden des lokalen Ports
 
@@ -127,8 +117,6 @@ UDP ist verbindungslos, daher kann ein Server seine Clients nicht von Natur aus 
 2. Geben Sie IP und Port des Zielclients ein
 3. Nach dem Hinzufügen können Sie proaktiv Nachrichten an diese Adresse senden
 
-![Screenshot des manuellen Hinzufügens von UDP-Clients](../../../assets/screenshots/en/screenshot_udp_add_client.png)
-
 ### Geräteerkennung (Host-Workstation / IoT-Debugging)
 
 Wenn Sie IoT-/Embedded-Geräte im lokalen Netzwerk erkennen müssen:
@@ -140,8 +128,6 @@ Für die Auswahl der Broadcast-Adresse, den Umgang mit unerwarteten Antworten un
 3. Geräteantworten von Nicht-Zieladressen werden mit einer **hellroten Hervorhebung** der Quelladresse markiert, mit einem Tooltip „Antwort von unerwarteter Adresse“ beim Überfahren
 4. Keine wichtige Geräteantwort geht verloren, während Broadcast-Antworten klar von normalen Antworten an die Zieladresse unterschieden bleiben
 
-![Screenshot des UDP-Broadcasts im Dark Mode](../../../assets/screenshots/en/screenshot_udp_stress_dark.png)
-
 ## Mehrere Verbindungen und Client-Ansicht
 
 - **Multi-Tab-Verwaltung**: Wechseln Sie über Tabs zwischen Verbindungen; klicken Sie auf das `×` eines Tabs, um die Verbindung zu schließen; klicken Sie mit der rechten Maustaste auf eine Verbindung, um ihre gespeicherte Konfiguration zu löschen oder zu bearbeiten
@@ -150,8 +136,6 @@ Für die Auswahl der Broadcast-Adresse, den Umgang mit unerwarteten Antworten un
 ## Hex-Modus und HEX-Editor
 
 Für den Hex-Modus, die Textkonvertierung und Prüfsummen im Detail siehe [HEX-Senden](/de/hex-send).
-
-![Screenshot des Hex-Modus](../../../assets/screenshots/en/screenshot_hex.png)
 
 ## Tastaturkürzel
 

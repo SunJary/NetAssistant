@@ -76,7 +76,7 @@ head:
 
 > [下载 NetAssistant](/zh/download) · [TCP/UDP 调试指南](/zh/guide/tcp-udp) · [全部功能](/zh/features)
 
-![UDP 手动添加客户端](../../assets/screenshots/zh/screenshot_udp_add_client.png)
+![UDP 广播回复（多设备）](../../assets/screenshots/zh/screenshot_udp_broadcast.png)
 
 ## 什么是 UDP 广播设备发现
 
@@ -110,8 +110,6 @@ UDP 是无连接协议，广播是把数据报发给同一子网内的所有主�
 
 NetAssistant 不会按目标地址过滤回复：所有设备的响应都会显示在接收区。来自非目标地址的回复会用**浅红色高亮**标识，鼠标悬停显示“非预期地址的回复”提示。
 
-![UDP 广播回复](../../assets/screenshots/zh/screenshot_udp_client_dark.png)
-
 这样既不会丢掉其他设备的响应，也能一眼区分“我填的目标地址”和“广播带来的其他设备”。
 
 ### 4. 复制设备地址
@@ -121,6 +119,8 @@ NetAssistant 不会按目标地址过滤回复：所有设备的响应都会显�
 ### 5. UDP 服务端模式手动添加客户端
 
 UDP 是无连接协议，服务端无法天然感知客户端。在 UDP 服务端模式下，可以点击 `[+添加客户端]`，输入目标 IP 和端口，主动向指定设备发送消息。
+
+![UDP 服务端手动添加客户端](../../assets/screenshots/zh/screenshot_udp_add_client.png)
 
 ## 收不到回复怎么排查
 

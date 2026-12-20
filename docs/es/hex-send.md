@@ -100,8 +100,6 @@ El error más común es escribir una trama en hexadecimal pero olvidar cambiar d
 - Los bytes no imprimibles se escapan como `\xNN`, y la conversión de ida y vuelta es byte a byte
 - Se pueden aplicar seis checksums a una selección o a un mensaje completo: XOR / Sum8 / LRC / CRC16-Modbus / CRC16-CCITT-FALSE / CRC32
 
-![Conversión de texto y hexadecimal](../../assets/screenshots/en/screenshot_text_hex_convert.png)
-
 ## Un flujo de envío completo
 
 Tomemos una trama personalizada `AA 55 | longitud | comando | datos | CRC16`:

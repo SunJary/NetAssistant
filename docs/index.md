@@ -60,15 +60,11 @@ features:
 
 ### Built-in Toolbox
 
-![Toolbox hash screenshot](../assets/screenshots/en/screenshot_toolbox_hash.png)
+![Toolbox screenshot: file hash with multiple algorithms and compare](../assets/screenshots/en/screenshot_toolbox.png)
 
 ### Stress Testing
 
 ![Stress testing screenshot](../assets/screenshots/en/screenshot_stress.png)
-
-### Dark Mode
-
-![UDP server dark mode screenshot](../assets/screenshots/en/screenshot_udp_server_dark.png)
 
 ## Why NetAssistant
 

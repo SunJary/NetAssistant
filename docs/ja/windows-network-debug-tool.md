@@ -84,8 +84,6 @@ NetAssistant は Windows 10/11 向けの無料のオープンソース Windows �
 
 > [Windows 版をダウンロード](/ja/download) · [すべての機能](/ja/features) · [はじめに](/ja/guide/)
 
-![NetAssistant のクライアント画面](../../assets/screenshots/en/screenshot_client.png)
-
 ## Windows ユーザーが NetAssistant を選ぶ理由
 
 - **無料のオープンソース**: Apache-2.0 ライセンスですべての機能を利用でき、ソースは GitHub にあります
@@ -129,8 +127,6 @@ TCP クライアント、TCP サーバー、UDP クライアント、UDP サー�
 ### TCP スティッキーパケットと 4 つのデコーダー
 
 TCP はバイトストリームのため、スティッキーパケットと分割パケットは避けられません。NetAssistant は生データ、行区切り、長さプレフィックス、JSON のデコーダーを提供し、受信側が手作業でバイト数を数える代わりにプロトコルの境界でメッセージを分割できるようにします。
-
-![TCP デコーダー設定](../../assets/screenshots/en/screenshot_tcp_decoder.png)
 
 ### 内蔵の負荷テスト
 

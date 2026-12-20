@@ -76,8 +76,6 @@ NetAssistant は GUI の Linux ネットワーク診断ツールで、無料の�
 
 > [Linux 版をダウンロード](/ja/download) · [すべての機能](/ja/features) · [はじめに](/ja/guide/)
 
-![NetAssistant のサーバー画面](../../assets/screenshots/en/screenshot_server.png)
-
 ## Linux ユーザーが NetAssistant を選ぶ理由
 
 - **GUI での送受信デバッグ**: `nc` の引数を組み立てる代わりに、パケットのやり取りをチャットのように確認できます
@@ -139,8 +137,6 @@ IPv4/IPv6、マルチタブのデバッグ、ローカルアドレス / ポー�
 ### TCP スティッキーパケットと 4 つのデコーダー
 
 TCP スティッキーパケットは Linux サーバーのデバッグで最もよくある問題の 1 つです。NetAssistant は受信側に生データ、行区切り、長さプレフィックス、JSON のデコーダーを提供します。
-
-![TCP デコーダー設定](../../assets/screenshots/en/screenshot_tcp_decoder.png)
 
 ### 内蔵の負荷テスト
 

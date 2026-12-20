@@ -60,15 +60,11 @@ features:
 
 ### Встроенный набор инструментов
 
-![Скриншот хеширования в наборе инструментов](../../assets/screenshots/en/screenshot_toolbox_hash.png)
+![Скриншот набора инструментов: хеширование файлов по нескольким алгоритмам и сравнение](../../assets/screenshots/en/screenshot_toolbox.png)
 
 ### Нагрузочное тестирование
 
 ![Скриншот нагрузочного тестирования](../../assets/screenshots/en/screenshot_stress.png)
-
-### Тёмная тема
-
-![Скриншот UDP-сервера в тёмной теме](../../assets/screenshots/en/screenshot_udp_server_dark.png)
 
 ## Почему NetAssistant
 

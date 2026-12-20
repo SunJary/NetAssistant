@@ -74,8 +74,6 @@ Primeiro, o limite: **o NetAssistant não é um cliente do protocolo Modbus**. E
 
 > [Baixar o NetAssistant](/pt-BR/download) · [Ferramenta de depuração TCP](/pt-BR/tcp-debug-tool) · [Todos os recursos](/pt-BR/features)
 
-![Envio e recebimento hexadecimal](../../assets/screenshots/en/screenshot_hex.png)
-
 ## Para quem é
 
 - **Integração de PLC e gateways**: verificar se a porta 502 responde e se os frames estão estruturados corretamente
@@ -129,8 +127,6 @@ Uma resposta normal pode ser:
 3. Envie e inspecione a resposta; mantenha a exibição hexadecimal ativa para comparação byte a byte
 4. Para polling, habilite o envio periódico e defina o intervalo como o período de amostragem
 5. Para simular um escravo, crie um servidor TCP na porta 502 e use regras de resposta para retornar uma resposta hexadecimal fixa quando os bytes da requisição corresponderem
-
-![Conversão de texto e hexadecimal](../../assets/screenshots/en/screenshot_text_hex_convert.png)
 
 ## Onde o CRC16-Modbus se encaixa
 

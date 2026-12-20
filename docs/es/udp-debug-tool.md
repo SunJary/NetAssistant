@@ -74,8 +74,6 @@ UDP no tiene handshake ni retransmisión: introduces una dirección y envías. E
 
 > [Descargar NetAssistant](/es/download) · [Guía de depuración TCP/UDP](/es/guide/tcp-udp) · [Todas las funciones](/es/features)
 
-![Cliente UDP en tema oscuro](../../assets/screenshots/en/screenshot_udp_client_dark.png)
-
 ## Para quién es
 
 - **Desarrolladores de IoT y sistemas embebidos**: verificar informes, comandos y heartbeats UDP
@@ -93,13 +91,15 @@ UDP no tiene handshake ni retransmisión: introduces una dirección y envías. E
 
 Un cliente UDP no se conecta; la dirección de destino es el destino. El servidor simplemente escucha, y cada datagrama muestra su origen `ip:port`, que se puede copiar con un doble clic.
 
+![Adición manual de un cliente UDP](../../assets/screenshots/en/screenshot_udp_add_client.png)
+
 ## Difusión y múltiples respuestas
 
 Cuando envías un comando de descubrimiento a una dirección de difusión de subred como `192.168.1.255`, todos los dispositivos de la red pueden responder. Muchas herramientas solo muestran las respuestas del destino configurado y descartan el resto en silencio. NetAssistant las muestra todas y resalta los orígenes inesperados para no perder ningún dispositivo.
 
-Para la selección de direcciones de difusión, la captura de paquetes y las causas habituales de fallo, consulta [Descubrimiento de dispositivos por difusión UDP](/es/udp-broadcast-device-discovery).
+![Respuestas de difusión UDP de múltiples dispositivos](../../assets/screenshots/en/screenshot_udp_broadcast.png)
 
-![Adición manual de un cliente UDP](../../assets/screenshots/en/screenshot_udp_add_client.png)
+Para la selección de direcciones de difusión, la captura de paquetes y las causas habituales de fallo, consulta [Descubrimiento de dispositivos por difusión UDP](/es/udp-broadcast-device-discovery).
 
 ## Funciones de envío y recepción
 

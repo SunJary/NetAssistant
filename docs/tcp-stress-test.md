@@ -84,8 +84,6 @@ The engine runs independently, uses a token bucket to control send rate, and sup
 
 > [Download NetAssistant](/download) · [Stress testing guide](/guide/stress) · [All features](/features)
 
-![Stress test configuration](../assets/screenshots/en/screenshot_udp_stress_dark.png)
-
 ## When to use it
 
 - **Your own TCP/UDP server**: validate throughput and latency under concurrency

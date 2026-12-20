@@ -19,6 +19,7 @@ Por plataforma: [herramienta de depuración de red para Windows](/es/windows-net
 - **Registro de mensajes tipo chat**: visualización intuitiva del intercambio de paquetes para facilitar la depuración y el análisis
 - **Configuración persistente**: las configuraciones de conexión se guardan automáticamente y se restauran en el siguiente inicio
 - **Nombres y copias de conexión**: los diálogos de creación y edición aceptan un nombre opcional; la lista de conexiones muestra `name @ host:port [PROTOCOL]` y el título de la pestaña muestra el nombre, con puntos suspensivos y una información emergente con el nombre completo; el menú contextual ofrece «Renombrar conexión» (déjalo vacío para mostrar solo la dirección) y «Duplicar conexión» (rellena previamente la configuración de origen y guarda una conexión nueva, con un ID de cliente nuevo para MQTT para que dos clientes nunca se expulsen mutuamente del mismo broker)
+- **Lista de conexiones con búsqueda**: un cuadro de búsqueda sobre la lista filtra por nombre, dirección o puerto, los chips de protocolo muestran «Todos» y el recuento de cada protocolo, y cuando no hay coincidencias aparece «Sin conexiones coincidentes»
 - **Origen de datos desde archivo**: carga un archivo local en el cuadro de envío como payload, con selección de codificación UTF-8 / GBK / ANSI, vista previa del contenido, tamaño de archivo legible y un límite de 1 MiB
 - **Conversión ASCII ↔ Hex**: al alternar entre modo texto y hexadecimal se convierte el contenido como UTF-8; «Convertir a Hex / Convertir a texto» del menú contextual muestra el resultado en una ventana desde la que puedes copiarlo; los bytes no imprimibles se escapan como `\xNN`, la conversión de ida y vuelta es byte a byte, y el [envío hexadecimal](/es/hex-send) cubre el flujo de trabajo
 
@@ -26,9 +27,7 @@ Para conocer las causas, las cuatro soluciones de delimitación de tramas y los 
 
 ![Captura de pantalla del decodificador TCP](../../assets/screenshots/en/screenshot_tcp_decoder.png)
 
-![Captura de pantalla del origen de datos desde archivo](../../assets/screenshots/en/screenshot_file_source.png)
-
-![Captura de pantalla de la conversión de ASCII a hex](../../assets/screenshots/en/screenshot_text_hex_convert.png)
+![Captura de pantalla del envío y recepción hexadecimal](../../assets/screenshots/en/screenshot_hex.png)
 
 ## Gestión de mensajes
 
@@ -43,8 +42,6 @@ Para conocer las causas, las cuatro soluciones de delimitación de tramas y los 
 - **Búsqueda de mensajes**: `Ctrl+F` o la lupa de la barra de herramientas abre una ventana de búsqueda no modal con un contador de coincidencias `i/n` en vivo; salta en bucle con `Enter` / `Shift+Enter` o los botones arriba/abajo, y la fila coincidente se resalta y se desplaza a la vista, con el texto encontrado resaltado dentro de cada burbuja (hasta 200 coincidencias por mensaje)
 - **Límite de mensajes**: configura «Conservar los últimos N» mensajes (por defecto 10000, `0` = ilimitado); una vez superado, se descartan los mensajes más antiguos para acotar el uso de memoria. Está vinculado al desplazamiento automático, por lo que no se descarta nada mientras el desplazamiento automático está desactivado
 
-![Captura de pantalla de mensaje favorito](../../assets/screenshots/en/screenshot_favorite_message.png)
-
 ![Captura de pantalla de búsqueda de mensajes](../../assets/screenshots/en/screenshot_search.png)
 
 ## Pipeline de visualización de mensajes y gráficos
@@ -56,6 +53,14 @@ Para conocer las causas, las cuatro soluciones de delimitación de tramas y los 
 - **Modos de visualización e insignias de error**: alterna entre la trama bruta y el resultado del pipeline; cada mensaje muestra una insignia de éxito o error que indica el paso y el motivo
 - **Gráficos**: elige x e y con expresiones del pipeline y representa los valores derivados como serie temporal en la ventana de gráficos; «Campos», «Plantillas» y «Prueba de cálculo» permiten configurarlo sin escribir a mano (los campos vienen del último mensaje recibido), y el menú contextual de una burbuja de mensaje puede definir directamente cualquiera de sus campos como eje vertical
 
+- **Acoplado del gráfico**: el gráfico no solo vive en la ventana, también bajo la lista de mensajes: 240px por defecto, arrastra el borde superior para redimensionar, doble clic para restablecer y pliega a una fila de 36px que conserva el título, el sparkline, las estadísticas de tráfico y la insignia de fallo; el eje x muestra los últimos 50 (por defecto), 100, 500 o 2000 puntos
+
+![Captura de pantalla del editor de pipelines](../../assets/screenshots/en/screenshot_pipeline_editor.png)
+
+![Captura de pantalla del menú de vista de datos](../../assets/screenshots/en/screenshot_view_menu.png)
+
+![Captura de pantalla del diálogo de gráficos](../../assets/screenshots/en/screenshot_chart_dialog.png)
+
 Empieza por el [recetario](/es/pipeline-cookbook), la [referencia del lenguaje](/es/pipeline-language) o la [guía del editor](/es/guide/pipeline).
 
 ## Pruebas automatizadas
@@ -65,6 +70,8 @@ Empieza por el [recetario](/es/pipeline-cookbook), la [referencia del lenguaje](
 - **Tareas de envío y tareas programadas**: envía archivos importados o líneas pegadas, una por línea (con intervalo, repetición y límites de rondas); cada conexión puede añadir una tarea programada para enviar un heartbeat a un intervalo fijo — ambas muestran el progreso en el panel de tareas con pausa/reanudación/detención
 - **Envío periódico**: repite el contenido actual del cuadro de envío a un intervalo definido para pruebas de estabilidad de larga duración o simulación de heartbeats de dispositivos
 - **Pruebas de carga**: motor de pruebas de carga TCP/UDP de alta concurrencia integrado, consulta [Pruebas de carga TCP/UDP](/es/tcp-stress-test) y la [Guía de pruebas de carga](/es/guide/stress)
+
+![Captura de pantalla de las pruebas de carga](../../assets/screenshots/en/screenshot_stress.png)
 
 ## Depuración MQTT
 
@@ -80,10 +87,6 @@ Empieza por el [recetario](/es/pipeline-cookbook), la [referencia del lenguaje](
 
 Para ver los parámetros de conexión completos, la gestión de suscripciones y los límites de las funciones, consulta el [cliente MQTT](/es/mqtt-client).
 
-![Captura de pantalla de nueva conexión MQTT](../../assets/screenshots/en/screenshot_mqtt_new_client.png)
-
-![Captura de pantalla del cliente MQTT](../../assets/screenshots/en/screenshot_mqtt_client.png)
-
 ## Caja de herramientas integrada
 
 Haz clic en el icono de llave inglesa a la derecha de la barra de pestañas para abrir la caja de herramientas. Es una pestaña permanente que no se puede cerrar; los grupos se cambian a la izquierda, cada uno conserva su propia entrada y los resultados aparecen mientras escribes:
@@ -96,9 +99,7 @@ Haz clic en el icono de llave inglesa a la derecha de la barra de pestañas para
 - **Codificación**: codificación / decodificación Base64 y codificación / decodificación URL
 - **Aleatorio**: UUID v4 (con o sin guiones), cadenas hexadecimales de cualquier longitud (mayúsculas opcionales), dígitos decimales, contraseñas con conjunto de caracteres personalizado (elige dígitos / minúsculas / mayúsculas / símbolos, excluye caracteres ambiguos, presets Contraseña aleatoria / Letras + dígitos), además de pares de claves SM2 y clave + IV SM4; genera de 1 a 100 valores, copia filas individualmente o todas a la vez, y los resultados se conservan hasta que hagas clic en Generar
 
-![Captura de pantalla de la herramienta de hash](../../assets/screenshots/en/screenshot_toolbox_hash.png)
-
-![Captura de pantalla de la herramienta de tiempo](../../assets/screenshots/en/screenshot_toolbox_time.png)
+![Captura de pantalla de la caja de herramientas: hash de archivos con varios algoritmos y comparación](../../assets/screenshots/en/screenshot_toolbox.png)
 
 ## Interfaz moderna
 
@@ -106,9 +107,9 @@ Haz clic en el icono de llave inglesa a la derecha de la barra de pestañas para
 - **Gestión de múltiples pestañas**: gestiona varias conexiones a la vez, con cambio y comparación sencillos
 - **Vista de mensajes por cliente**: en modo servidor, consulta los mensajes de un cliente concreto
 - **Adición manual de clientes para UDP**: en modo servidor UDP, añade direcciones de cliente manualmente para enviar datos de forma proactiva a una dirección concreta
+- **Barra de información plegable**: el panel de información se pliega en una barra de iconos de 28px que conserva la insignia del protocolo, el punto de estado de tres estados, los interruptores de registro y respuesta automática, edición, la lista de clientes y las suscripciones; el tooltip explica el estado, el modo plegado se recuerda y los errores aparecen en una capa superpuesta en lugar de perderse
+- **Panel de información por bloques**: propiedades, tráfico y funciones se separan en filas etiquetadas, enviado / recibido / total se muestran en números grandes, una conexión activa indica también tiempo conectado y reconexiones, y los tres últimos errores permanecen visibles
 - **Atajos de teclado**: `Ctrl+Enter` para enviar, `Ctrl+Tab` / `Ctrl+1..9` / `Ctrl+W` para gestionar pestañas, `Ctrl+F` para buscar mensajes, `Ctrl+N` para una conexión nueva y `Ctrl+K` para enfocar la entrada de mensajes — todos funcionan independientemente del foco actual
-
-![Captura de pantalla de la adición manual de clientes UDP](../../assets/screenshots/en/screenshot_udp_add_client.png)
 
 ## Aspectos técnicos destacados
 

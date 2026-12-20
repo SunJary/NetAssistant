@@ -57,6 +57,8 @@ head:
 
 Las redes públicas, las plataformas IoT en la nube y la mayoría de los brokers de producción exigen conexiones cifradas. El cliente MQTT de NetAssistant usa los mismos ajustes TLS en 3.1.1 y 5.0: define el puerto, elige un modo de verificación y añade un certificado de cliente cuando sea necesario. Los certificados caducados, los nombres de host que no coinciden y las cadenas no confiables se muestran como errores de handshake legibles.
 
+![Ajustes TLS de MQTT: modos de verificación del certificado y certificado de cliente](../../assets/screenshots/en/screenshot_mqtt_advanced.png)
+
 ## Cuándo necesitas TLS
 
 - El broker escucha en 8883 (`mqtts`) o 8084 (`wss`), o la plataforma en la nube exige TLS explícitamente

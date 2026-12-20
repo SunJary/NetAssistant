@@ -76,7 +76,6 @@ NetAssistant is a graphical Linux network debugging tool, free and open source, 
 
 > [Download for Linux](/download) · [All features](/features) · [Getting started](/guide/)
 
-![NetAssistant server interface](../assets/screenshots/en/screenshot_server.png)
 
 ## Why Linux users choose NetAssistant
 
@@ -140,7 +139,6 @@ Create TCP client, TCP server, UDP client and UDP server connections with IPv4/I
 
 TCP sticky packets are one of the most common issues when debugging Linux servers. NetAssistant provides raw, line-delimited, length-prefix and JSON decoders on the receive side.
 
-![TCP decoder settings](../assets/screenshots/en/screenshot_tcp_decoder.png)
 
 ### Built-in stress testing
 

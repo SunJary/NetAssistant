@@ -60,15 +60,11 @@ features:
 
 ### Integrierte Toolbox
 
-![Screenshot der Toolbox mit Hash-Funktion](../../assets/screenshots/en/screenshot_toolbox_hash.png)
+![Screenshot der Toolbox: Datei-Hash mit mehreren Algorithmen und Vergleich](../../assets/screenshots/en/screenshot_toolbox.png)
 
 ### Lasttests
 
 ![Screenshot der Lasttests](../../assets/screenshots/en/screenshot_stress.png)
-
-### Dark Mode
-
-![Screenshot des UDP-Servers im Dark Mode](../../assets/screenshots/en/screenshot_udp_server_dark.png)
 
 ## Warum NetAssistant
 

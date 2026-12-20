@@ -57,6 +57,8 @@ head:
 
 Public networks, cloud IoT platforms and most production brokers require encrypted connections. NetAssistant's MQTT client uses the same TLS settings under 3.1.1 and 5.0: set the port, choose a verification mode, and add a client certificate when needed. Expired certificates, hostname mismatches and untrusted chains all surface as readable handshake errors.
 
+![MQTT TLS settings: certificate verification modes and client certificate](../assets/screenshots/en/screenshot_mqtt_advanced.png)
+
 ## When you need TLS
 
 - The broker listens on 8883 (`mqtts`) or 8084 (`wss`), or the cloud platform explicitly requires TLS

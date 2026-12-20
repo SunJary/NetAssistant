@@ -16,6 +16,8 @@ exatamente como antes.
 Abra o menu de contexto da conexão e escolha o item de pipeline, ou use o botão de pipeline
 na barra de ferramentas de mensagens. O editor é dividido em dois painéis: passos à esquerda, ferramentas à direita.
 
+![Captura de tela do editor de pipeline](../../../assets/screenshots/en/screenshot_pipeline_editor.png)
+
 ## Escrever passos
 
 Cada linha é um passo. Um passo sem argumento trabalha sobre o **valor principal** (`self`),
@@ -76,6 +78,8 @@ O frame bruto está sempre disponível, então um bug no pipeline nunca perde da
 Os eixos dos gráficos também são expressões de pipeline: defina `x` (tempo ou índice) e `y` (valor) na configuração
 do gráfico, escolha o modo de exibição e abra a janela do gráfico para ver a série selecionada
 como linha do tempo. Os valores vêm da mesma saída de pipeline mostrada na lista de mensagens.
+
+![Captura de tela da janela do gráfico](../../../assets/screenshots/en/screenshot_chart_dialog.png)
 
 Nenhuma das duas expressões precisa ser digitada à mão:
 

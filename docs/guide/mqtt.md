@@ -80,7 +80,6 @@ Click `+ New` on the left, choose **MQTT** as the protocol, then fill in:
 
 Additional settings hold Clean Session and last-will messages (topic / payload / QoS / retain). The connection name is optional; when set, the list and tab title show it, which helps separate environments.
 
-![New MQTT connection](../../assets/screenshots/en/screenshot_mqtt_new_client.png)
 
 ## Step 2: Connect to the broker
 

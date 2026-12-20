@@ -19,6 +19,7 @@ Nach Plattform: [Windows-Netzwerk-Debugging-Tool](/de/windows-network-debug-tool
 - **Chat-artiges Nachrichtenprotokoll**: intuitive Anzeige des Paketaustauschs für einfacheres Debugging und Analysieren
 - **Persistente Konfiguration**: Verbindungskonfigurationen werden automatisch gespeichert und beim nächsten Start wiederhergestellt
 - **Verbindungsnamen und -kopien**: Die Dialoge Neu/Bearbeiten akzeptieren einen optionalen Namen; die Verbindungsliste zeigt `name @ host:port [PROTOKOLL]` und der Tab-Titel den Namen, mit Auslassungspunkten und einem vollständigen Namen als Tooltip; das Kontextmenü bietet „Verbindung umbenennen“ (leeren, um nur die Adresse anzuzeigen) und „Verbindung duplizieren“ (übernimmt die Quellkonfiguration und speichert eine neue Verbindung, mit einer neuen Client-ID für MQTT, damit sich zwei Clients nie gegenseitig vom selben Broker verdrängen)
+- **Durchsuchbare Verbindungsliste**: Ein Suchfeld über der Liste filtert nach Name, Adresse oder Port, Protokoll-Chips zeigen „Alle“ und die Anzahl je Protokoll, und ohne Treffer erscheint ausdrücklich „Keine passenden Verbindungen“
 - **Dateidatenquelle**: liest eine lokale Datei als Payload in das Sendefeld, mit Auswahl der Kodierung UTF-8 / GBK / ANSI und Inhaltsvorschau, lesbarer Dateigröße und einem Limit von 1 MiB
 - **ASCII ↔ Hex-Konvertierung**: Beim Umschalten zwischen Text- und Hex-Modus wird der Inhalt als UTF-8 konvertiert; das Kontextmenü „In Hex konvertieren / In Text konvertieren“ zeigt das Ergebnis in einem Fenster, aus dem Sie kopieren können; nicht druckbare Bytes werden als `\xNN` maskiert, der Roundtrip ist bytegenau, und [HEX-Senden](/de/hex-send) beschreibt den Workflow
 
@@ -26,9 +27,7 @@ Ursachen, vier Framing-Lösungen und Debugging-Schritte finden Sie unter [TCP-St
 
 ![Screenshot des TCP-Decoders](../../assets/screenshots/en/screenshot_tcp_decoder.png)
 
-![Screenshot der Dateidatenquelle](../../assets/screenshots/en/screenshot_file_source.png)
-
-![Screenshot der ASCII-nach-Hex-Konvertierung](../../assets/screenshots/en/screenshot_text_hex_convert.png)
+![Screenshot: Hex-Senden und -Empfangen](../../assets/screenshots/en/screenshot_hex.png)
 
 ## Nachrichtenverwaltung
 
@@ -43,8 +42,6 @@ Ursachen, vier Framing-Lösungen und Debugging-Schritte finden Sie unter [TCP-St
 - **Nachrichtensuche**: `Ctrl+F` oder die Lupe in der Symbolleiste öffnet eine nicht modale Suchüberlagerung mit einem Live-Zähler `i/n`; springen Sie ringförmig mit `Enter` / `Shift+Enter` oder den Auf-/Ab-Schaltflächen, und die passende Zeile wird hervorgehoben und in den Sichtbereich gescrollt, wobei der Treffertext in jeder Blase markiert wird (bis zu 200 Treffer pro Nachricht)
 - **Begrenzung der Nachrichtenzahl**: Konfigurieren Sie „Letzte N behalten“ (Standard 10000, `0` = unbegrenzt); sobald die Grenze überschritten wird, werden die ältesten Nachrichten verworfen, um den Speicherbedarf zu begrenzen. Die Einstellung ist mit Auto-Scroll verknüpft, sodass bei ausgeschaltetem Auto-Scroll nichts verworfen wird
 
-![Screenshot der Nachrichtenfavoriten](../../assets/screenshots/en/screenshot_favorite_message.png)
-
 ![Screenshot der Nachrichtensuche](../../assets/screenshots/en/screenshot_search.png)
 
 ## Nachrichtenanzeige-Pipeline und Diagramme
@@ -56,6 +53,14 @@ Ursachen, vier Framing-Lösungen und Debugging-Schritte finden Sie unter [TCP-St
 - **Anzeigemodi und Fehler-Badges**: Umschalten zwischen Rohframe und Pipeline-Ergebnis; jede Nachricht zeigt ein Erfolgs- oder Fehler-Badge, das den Schritt und den Grund nennt
 - **Diagramme**: x und y aus Pipeline-Ausdrücken wählen und die abgeleiteten Werte im Diagrammfenster als Zeitreihe darstellen – nichts davon muss von Hand getippt werden: eine Feldauswahl, vier Vorlagen und eine Probe gegen die zuletzt empfangene Nachricht liefern die Ausdrücke, deren Felder aus dieser Nachricht stammen, und das Kontextmenü einer Nachrichtenblase kann jedes ihrer Felder direkt als Diagramm-Y-Achse setzen
 
+- **Diagramm-Dock**: Das Diagramm liegt nicht nur im Dialog, sondern auch unter der Nachrichtenliste – standardmäßig 240px, über die Oberkante in der Höhe ziehbar, per Doppelklick zurückgesetzt und auf eine 36px hohe Zeile einklappbar, die Titel, Sparkline, Verkehrsstatistik und Fehler-Badge behält; die x-Achse zeigt die letzten 50 (Standard), 100, 500 oder 2000 Punkte
+
+![Screenshot des Pipeline-Editors](../../assets/screenshots/en/screenshot_pipeline_editor.png)
+
+![Screenshot des Datenansicht-Menüs](../../assets/screenshots/en/screenshot_view_menu.png)
+
+![Screenshot des Diagrammfensters](../../assets/screenshots/en/screenshot_chart_dialog.png)
+
 Einstieg: [Kochbuch](/de/pipeline-cookbook), [Sprachreferenz](/de/pipeline-language) oder [Editor-Anleitung](/de/guide/pipeline).
 
 ## Automatisierte Tests
@@ -65,6 +70,8 @@ Einstieg: [Kochbuch](/de/pipeline-cookbook), [Sprachreferenz](/de/pipeline-langu
 - **Sendetasks und zeitgesteuerte Tasks**: importierte Dateien oder eingefügte Zeilen zeilenweise senden (mit Intervall, Schleife und Rundengrenzen); jede Verbindung kann einen zeitgesteuerten Task hinzufügen, der einen Heartbeat in festem Intervall sendet – beide zeigen den Fortschritt im Task-Panel mit Pause/Fortsetzen/Stopp
 - **Periodisches Senden**: den aktuellen Inhalt des Sendefelds in festem Intervall wiederholen, für Langzeit-Stabilitätstests oder die Simulation von Geräte-Heartbeats
 - **Lasttests**: integrierte TCP/UDP-Hochlast-Engine, siehe [TCP/UDP-Lasttests](/de/tcp-stress-test) und die [Lasttest-Anleitung](/de/guide/stress)
+
+![Screenshot des Lasttests](../../assets/screenshots/en/screenshot_stress.png)
 
 ## MQTT-Debugging
 
@@ -80,10 +87,6 @@ Einstieg: [Kochbuch](/de/pipeline-cookbook), [Sprachreferenz](/de/pipeline-langu
 
 Vollständige Verbindungsparameter, Abonnementverwaltung und die Funktionsgrenze finden Sie beim [MQTT-Client](/de/mqtt-client).
 
-![Screenshot der neuen MQTT-Verbindung](../../assets/screenshots/en/screenshot_mqtt_new_client.png)
-
-![Screenshot des MQTT-Clients](../../assets/screenshots/en/screenshot_mqtt_client.png)
-
 ## Integrierte Toolbox
 
 Klicken Sie auf das Schraubenschlüssel-Symbol rechts in der Tab-Leiste, um die Toolbox zu öffnen. Sie ist ein dauerhafter Tab, der nicht geschlossen werden kann; die Gruppen wechseln links, jede behält ihre eigene Eingabe, und Ergebnisse erscheinen während der Eingabe:
@@ -96,9 +99,7 @@ Klicken Sie auf das Schraubenschlüssel-Symbol rechts in der Tab-Leiste, um die 
 - **Kodierung**: Base64-Kodierung / -Dekodierung und URL-Kodierung / -Dekodierung
 - **Zufall**: UUID v4 (mit oder ohne Bindestriche), Hex-Zeichenketten beliebiger Länge (Großbuchstaben optional), Dezimalziffern, Passwörter mit benutzerdefiniertem Zeichensatz (Ziffern / Kleinbuchstaben / Großbuchstaben / Symbole wählen, mehrdeutige Zeichen ausschließen, Voreinstellungen Zufälliges Passwort / Buchstaben + Ziffern) sowie SM2-Schlüsselpaare und SM4-Schlüssel + IV; erzeugen Sie 1–100 Werte, kopieren Sie Zeilen einzeln oder alle auf einmal, und Ergebnisse werden als Momentaufnahme festgehalten, bis Sie auf Erzeugen klicken
 
-![Screenshot der Toolbox-Hash-Funktion](../../assets/screenshots/en/screenshot_toolbox_hash.png)
-
-![Screenshot der Toolbox-Zeitfunktion](../../assets/screenshots/en/screenshot_toolbox_time.png)
+![Screenshot der Toolbox: Datei-Hash mit mehreren Algorithmen und Vergleich](../../assets/screenshots/en/screenshot_toolbox.png)
 
 ## Moderne Oberfläche
 
@@ -106,9 +107,9 @@ Klicken Sie auf das Schraubenschlüssel-Symbol rechts in der Tab-Leiste, um die 
 - **Multi-Tab-Verwaltung**: mehrere Verbindungen gleichzeitig verwalten, einfach wechseln und vergleichen
 - **Nachrichtenansicht pro Client**: im Server-Modus die Nachrichten eines bestimmten Clients anzeigen
 - **Manuelles Hinzufügen von Clients für UDP**: im UDP-Server-Modus Client-Adressen manuell hinzufügen, um proaktiv Daten an eine bestimmte Adresse zu senden
+- **Einklappbare Info-Leiste**: Das Infofenster klappt auf eine 28px breite Icon-Leiste zusammen und behält Protokoll-Badge, dreistufigen Statuspunkt, Log- und Autoantwort-Schalter, Bearbeiten, Client-Liste und Abonnements; ein Tooltip erklärt den Zustand, der eingeklappte Zustand wird gemerkt, und Fehler erscheinen in einem Overlay statt verloren zu gehen
+- **Gegliedertes Infofenster**: Eigenschaften, Verkehr und Funktionen sind in beschriftete Zeilen getrennt, gesendet / empfangen / gesamt erscheinen als große Zahlen, eine aktive Verbindung zeigt zusätzlich Laufzeit und Wiederverbindungen, und die letzten drei Fehler bleiben sichtbar
 - **Tastaturkürzel**: `Ctrl+Enter` zum Senden, `Ctrl+Tab` / `Ctrl+1..9` / `Ctrl+W` zum Verwalten der Tabs, `Ctrl+F` zur Nachrichtensuche, `Ctrl+N` für eine neue Verbindung und `Ctrl+K` zum Fokussieren der Nachrichteneingabe – alles unabhängig vom aktuellen Fokus
-
-![Screenshot des manuellen Hinzufügens von UDP-Clients](../../assets/screenshots/en/screenshot_udp_add_client.png)
 
 ## Technische Highlights
 

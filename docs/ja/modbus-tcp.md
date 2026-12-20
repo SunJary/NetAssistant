@@ -74,8 +74,6 @@ head:
 
 > [NetAssistant をダウンロード](/ja/download) · [TCP デバッグツール](/ja/tcp-debug-tool) · [すべての機能](/ja/features)
 
-![HEX 送受信](../../assets/screenshots/en/screenshot_hex.png)
-
 ## 対象ユーザー
 
 - **PLC やゲートウェイの連携**: ポート 502 が応答するか、フレームが正しく構成されているかを確認
@@ -129,8 +127,6 @@ Modbus TCP フレームは MBAP ヘッダーと PDU で構成されます:
 3. 送信して応答を確認します。バイトレベルの比較のため HEX 表示をオンにしておきます
 4. ポーリングする場合は定期送信を有効にし、間隔をサンプリング周期に合わせます
 5. スレーブを模擬する場合は、TCP サーバーをポート 502 で作成し、返信ルールでリクエストのバイトが一致したときに固定の HEX を返します
-
-![テキストと HEX の変換](../../assets/screenshots/en/screenshot_text_hex_convert.png)
 
 ## CRC16-Modbus の使いどころ
 

@@ -74,8 +74,6 @@ UDP has no handshake and no retransmission: enter an address and send. That make
 
 > [Download NetAssistant](/download) · [TCP/UDP debugging guide](/guide/tcp-udp) · [All features](/features)
 
-![UDP client in dark theme](../assets/screenshots/en/screenshot_udp_client_dark.png)
-
 ## Who it is for
 
 - **IoT and embedded developers**: verify UDP reporting, commands and heartbeats
@@ -93,13 +91,15 @@ UDP has no handshake and no retransmission: enter an address and send. That make
 
 A UDP client does not connect; the target address is the destination. The server simply listens, and each datagram shows its source `ip:port`, which can be copied with a double-click.
 
+![Adding a UDP client manually](../assets/screenshots/en/screenshot_udp_add_client.png)
+
 ## Broadcast and multiple replies
 
 When you send a discovery command to a subnet broadcast address such as `192.168.1.255`, every device on the network may reply. Many tools show only replies from the configured target and silently drop the rest. NetAssistant displays all of them and highlights unexpected sources so no device is missed.
 
-For broadcast address selection, packet capture and common failure causes, see [UDP broadcast device discovery](/udp-broadcast-device-discovery).
+![UDP broadcast replies from multiple devices](../assets/screenshots/en/screenshot_udp_broadcast.png)
 
-![Adding a UDP client manually](../assets/screenshots/en/screenshot_udp_add_client.png)
+For broadcast address selection, packet capture and common failure causes, see [UDP broadcast device discovery](/udp-broadcast-device-discovery).
 
 ## Send and receive features
 

@@ -33,8 +33,6 @@ Como resultado, `Hex → Texto → Hex` es byte a byte, de modo que los datos bi
 
 También puedes **hacer clic derecho** dentro de la entrada y elegir «Convertir a Hex / Convertir a texto»: el texto seleccionado (o todo el contenido cuando no hay selección) se convierte y el resultado se muestra en una ventana de solo lectura desde la que puedes copiar — la entrada en sí **no** se reescribe.
 
-![Captura de pantalla de la conversión de ASCII a hex](../../../assets/screenshots/en/screenshot_text_hex_convert.png)
-
 ### Importar contenido desde un archivo
 
 Haz clic en el botón «Abrir archivo» de la barra de herramientas para cargar un archivo local en el cuadro de envío:
@@ -44,8 +42,6 @@ Haz clic en el botón «Abrir archivo» de la barra de herramientas para cargar 
 3. Previsualiza el resultado y haz clic en «Aceptar» para rellenar el cuadro de envío
 
 En modo hexadecimal el archivo se importa como **bytes sin procesar** sin intervención de codificación; el contenido de más de 4096 bytes recurre a la edición de texto mientras el payload sigue completo.
-
-![Captura de pantalla del origen de datos desde archivo](../../../assets/screenshots/en/screenshot_file_source.png)
 
 ## Envío periódico y tareas de envío
 
@@ -63,8 +59,6 @@ Un selector de «Sufijo» en el área de envío (Ninguno / LF / CRLF) se aplica 
 2. Cada regla es una **condición** más una **acción**: las condiciones admiten el anidamiento de «todas / alguna / ninguna» y predicados como contiene bytes, exacto fijo/enmascarado, prefijo + rango de longitud, byte/entero en desplazamiento, sufijo, regex, dirección de origen y validación de checksum; la acción es el contenido de respuesta enviado al coincidir, y puede usar variables de trama recibida como `${rx.*}`
 3. El conmutador «Respuesta automática» de la página de la conexión es la puerta maestra de esa conexión, y las reglas solo se aplican dentro de su propia conexión (se evalúan de arriba a abajo, gana la primera coincidencia)
 4. El editor ofrece una «ejecución de prueba en línea»: introduce una trama de prueba para ver al instante si coincide, la primera condición no cumplida y la respuesta generada
-
-![Captura de pantalla de las reglas de respuesta](../../../assets/screenshots/en/screenshot_reply_rule.png)
 
 Adecuado para simular respuestas de servidor o cliente y verificar la lógica de manejo del interlocutor.
 
@@ -86,8 +80,6 @@ Pulsa `Ctrl+F` o haz clic en el icono de lupa de la barra de herramientas para a
 
 La búsqueda coincide con el **contenido sin procesar** de los mensajes (independientemente del formato de visualización Sin procesar/Embellecido/Minificado) y solo cubre los mensajes que se conservan actualmente en memoria (tras aplicar el filtro por cliente). Al saltar se desactiva el desplazamiento automático para que la expulsión no haga derivar la posición.
 
-![Captura de pantalla de búsqueda de mensajes](../../../assets/screenshots/en/screenshot_search.png)
-
 ### Límite de mensajes
 
 El campo «Conservar los últimos» junto al desplazamiento automático en la barra de herramientas vale `10000` por defecto:
@@ -101,8 +93,6 @@ El campo «Conservar los últimos» junto al desplazamiento automático en la ba
 ## Compatibilidad con IPv6
 
 Las direcciones admiten tanto IPv4 como IPv6 al crear una conexión — introduce `::1` o `fe80::xxxx` para depurar en un entorno IPv6.
-
-![Captura de pantalla de IPv6](../../../assets/screenshots/en/screenshot_ipv6.png)
 
 ## Vinculación de puerto local
 
@@ -127,8 +117,6 @@ UDP no tiene conexión, así que un servidor no puede detectar inherentemente a 
 2. Introduce la IP y el puerto del cliente de destino
 3. Una vez añadido, puedes enviar mensajes de forma proactiva a esa dirección
 
-![Captura de pantalla de la adición manual de clientes UDP](../../../assets/screenshots/en/screenshot_udp_add_client.png)
-
 ### Descubrimiento de dispositivos (depuración de estaciones de trabajo / IoT)
 
 Cuando necesitas descubrir dispositivos IoT/embebidos en la red local:
@@ -140,8 +128,6 @@ Para conocer las opciones de dirección de difusión, el tratamiento de respuest
 3. Las respuestas de dispositivos desde direcciones no objetivo se marcan con un **resaltado rojo claro** en la dirección de origen, con una información emergente «Respuesta de dirección inesperada» al pasar el cursor
 4. No se pierde ninguna respuesta importante de un dispositivo, mientras que las respuestas de difusión siguen claramente diferenciadas de las respuestas normales a la dirección de destino
 
-![Captura de pantalla de difusión UDP en modo oscuro](../../../assets/screenshots/en/screenshot_udp_stress_dark.png)
-
 ## Múltiples conexiones y vista por cliente
 
 - **Gestión de múltiples pestañas**: cambia entre conexiones usando las pestañas; haz clic en la `×` de una pestaña para cerrar la conexión; haz clic derecho en una conexión para eliminar o editar su configuración guardada
@@ -150,8 +136,6 @@ Para conocer las opciones de dirección de difusión, el tratamiento de respuest
 ## Modo hexadecimal y editor HEX
 
 Para profundizar en el modo hexadecimal, la conversión de texto y los checksums, consulta [envío hexadecimal](/es/hex-send).
-
-![Captura de pantalla del modo hexadecimal](../../../assets/screenshots/en/screenshot_hex.png)
 
 ## Atajos de teclado
 

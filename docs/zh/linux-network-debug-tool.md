@@ -76,7 +76,6 @@ NetAssistant 是 Linux 上的图形化网络调试助手，免费开源，提供
 
 > [下载 Linux 版](/zh/download) · [查看全部功能](/zh/features) · [快速上手](/zh/guide/)
 
-![NetAssistant 服务端界面](../../assets/screenshots/zh/screenshot_server.png)
 
 ## 为什么 Linux 用户需要 NetAssistant
 
@@ -140,7 +139,6 @@ sudo apt install libgtk-3-0
 
 Linux 服务端最常见的问题之一就是 TCP 粘包。NetAssistant 在接收侧提供原始数据、行分隔、长度前缀、JSON 四种解码器，按协议格式自动拆分消息。
 
-![TCP 解码器设置](../../assets/screenshots/zh/screenshot_tcp_decoder.png)
 
 ### 内置压力测试
 

@@ -60,15 +60,11 @@ features:
 
 ### 内蔵ツールボックス
 
-![ツールボックス（ハッシュ）のスクリーンショット](../../assets/screenshots/en/screenshot_toolbox_hash.png)
+![ツールボックスのスクリーンショット: 複数アルゴリズムのファイルハッシュと比較](../../assets/screenshots/en/screenshot_toolbox.png)
 
 ### 負荷テスト
 
 ![負荷テストのスクリーンショット](../../assets/screenshots/en/screenshot_stress.png)
-
-### ダークモード
-
-![UDP サーバーのダークモードのスクリーンショット](../../assets/screenshots/en/screenshot_udp_server_dark.png)
 
 ## NetAssistant を選ぶ理由
 

@@ -18,8 +18,6 @@ Für die Gesamtfähigkeit, den Unterschied zu JMeter/wrk und den passenden Einsa
 5. Wählen Sie Testmodus und Verbindungsmodus
 6. Klicken Sie auf Start; die Lasttest-Konfiguration wird automatisch gespeichert und beim nächsten Öffnen wiederhergestellt
 
-![Lasttest konfigurieren (Dark Mode)](../../../assets/screenshots/en/screenshot_udp_stress_dark.png)
-
 ## Testmodi
 
 | Modus | Beschreibung | Anwendungsfall |
@@ -52,8 +50,6 @@ Während der Test läuft, zeigt das Lasttest-Panel in Echtzeit:
 - **Verkehrsstatistik**: gesendete und empfangene Bytes
 - **Latenz-Perzentile**: p50 / p95 / p99 / Durchschnitt / Maximum (nur Ping-Pong-Modus)
 - **Fehleraufschlüsselung**: Verbindungsfehler / Sendefehler / Empfangs-Timeout / von der Gegenstelle geschlossen / Prüfsummenfehler, um Engpässe schnell zu lokalisieren
-
-![Lasttestergebnisse](../../../assets/screenshots/en/screenshot_stress.png)
 
 ## Berichtsexport
 

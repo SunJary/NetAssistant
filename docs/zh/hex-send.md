@@ -100,7 +100,6 @@ head:
 - 不可打印字节以 `\xNN` 转义，往返转换字节级一致，不会因为显示而丢失数据
 - 对选中内容（未选中时对整条消息）可执行六种校验：XOR / Sum8 / LRC / CRC16-Modbus / CRC16-CCITT-FALSE / CRC32
 
-![文本与 Hex 互转](../../assets/screenshots/zh/screenshot_text_hex_convert.png)
 
 ## 一个完整的发送流程
 

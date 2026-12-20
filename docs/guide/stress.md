@@ -18,7 +18,6 @@ For the overall capability, how it differs from JMeter/wrk and when to use it, s
 5. Choose the test mode and connection mode
 6. Click start; the stress test config is saved automatically and restored the next time you open it
 
-![Configuring a stress test (dark mode)](../../assets/screenshots/en/screenshot_udp_stress_dark.png)
 
 ## Test Modes
 
@@ -53,7 +52,6 @@ While the test is running, the stress panel shows in real time:
 - **Latency percentiles**: p50 / p95 / p99 / avg / max (Ping-Pong mode only)
 - **Failure breakdown**: connection failure / send failure / receive timeout / closed by peer / verification failure, to help locate bottlenecks quickly
 
-![Stress test results](../../assets/screenshots/en/screenshot_stress.png)
 
 ## Report Export
 

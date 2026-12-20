@@ -80,8 +80,6 @@ Clique em `+ Novo` à esquerda, escolha **MQTT** como protocolo e preencha:
 
 Os ajustes adicionais reúnem a sessão limpa e as mensagens de última vontade (tópico / payload / QoS / retain). O nome da conexão é opcional; quando definido, a lista e o título da aba o exibem, o que ajuda a separar ambientes.
 
-![Nova conexão MQTT](../../../assets/screenshots/en/screenshot_mqtt_new_client.png)
-
 ## Passo 2: conecte ao broker
 
 Clique em `Conectar`. Em caso de sucesso, a página de detalhes mostra o broker, a versão do protocolo e o estado da conexão; em caso de falha, um motivo legível aparece no canto superior direito:

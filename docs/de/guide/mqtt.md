@@ -80,8 +80,6 @@ Klicken Sie links auf **Neue Verbindung**, wählen Sie **MQTT** als Protokoll un
 
 Unter **Weitere Einstellungen** finden Sie Clean Session und Last-Will-Nachrichten (Topic / Payload / QoS / retain). Der Verbindungsname ist optional; wenn er gesetzt ist, zeigen Liste und Tab-Titel ihn an, was die Trennung von Umgebungen erleichtert.
 
-![Neue MQTT-Verbindung](../../../assets/screenshots/en/screenshot_mqtt_new_client.png)
-
 ## Schritt 2: Mit dem Broker verbinden
 
 Klicken Sie auf `Verbinden`. Bei Erfolg zeigt die Detailseite Broker, Protokollversion und Verbindungsstatus; bei einem Fehler erscheint oben rechts eine lesbare Begründung:

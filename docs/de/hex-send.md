@@ -100,8 +100,6 @@ Der häufigste Fehler ist, einen Frame in Hex zu schreiben, aber zu vergessen, d
 - Nicht druckbare Bytes werden als `\xNN` maskiert, und der Roundtrip ist bytegenau
 - Sechs Prüfsummen können auf eine Auswahl oder eine ganze Nachricht angewendet werden: XOR / Sum8 / LRC / CRC16-Modbus / CRC16-CCITT-FALSE / CRC32
 
-![Text- und Hex-Konvertierung](../../assets/screenshots/en/screenshot_text_hex_convert.png)
-
 ## Ein vollständiger Sendeworkflow
 
 Nehmen wir einen benutzerdefinierten Frame `AA 55 | Länge | Befehl | Daten | CRC16`:

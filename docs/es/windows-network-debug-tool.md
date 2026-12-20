@@ -84,8 +84,6 @@ NetAssistant es una herramienta de depuración de red para Windows gratuita y de
 
 > [Descargar para Windows](/es/download) · [Todas las funciones](/es/features) · [Primeros pasos](/es/guide/)
 
-![Interfaz del cliente de NetAssistant](../../assets/screenshots/en/screenshot_client.png)
-
 ## Por qué los usuarios de Windows eligen NetAssistant
 
 - **Gratuita y de código abierto**: licencia Apache-2.0, todas las funciones disponibles, código fuente en GitHub
@@ -129,8 +127,6 @@ Crea conexiones cliente TCP, servidor TCP, cliente UDP y servidor UDP en una sol
 ### Paquetes pegados TCP y cuatro decodificadores
 
 TCP es un flujo de bytes, por lo que los paquetes pegados y divididos son inevitables. NetAssistant ofrece decodificadores de datos sin procesar, delimitado por líneas, prefijo de longitud y JSON para que el receptor pueda dividir los mensajes por el límite del protocolo en lugar de contar bytes a mano.
-
-![Configuración del decodificador TCP](../../assets/screenshots/en/screenshot_tcp_decoder.png)
 
 ### Pruebas de carga integradas
 

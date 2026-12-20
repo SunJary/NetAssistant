@@ -74,8 +74,6 @@ Zuerst die Abgrenzung: **NetAssistant ist kein Modbus-Protokoll-Client**. Es ver
 
 > [NetAssistant herunterladen](/de/download) · [TCP-Debug-Tool](/de/tcp-debug-tool) · [Alle Funktionen](/de/features)
 
-![Hex-Senden und -Empfangen](../../assets/screenshots/en/screenshot_hex.png)
-
 ## Für wen es gedacht ist
 
 - **PLC- und Gateway-Integration**: prüfen, ob Port 502 antwortet und Frames korrekt strukturiert sind
@@ -129,8 +127,6 @@ Eine normale Antwort könnte sein:
 3. Senden Sie und prüfen Sie die Antwort; lassen Sie die Hex-Anzeige für den Byte-Vergleich aktiv
 4. Aktivieren Sie zum Polling das periodische Senden und setzen Sie das Intervall auf Ihre Abtastperiode
 5. Um einen Slave zu simulieren, legen Sie einen TCP-Server auf Port 502 an und verwenden Antwortregeln, um eine feste Hex-Antwort zurückzugeben, wenn die Anfrage-Bytes passen
-
-![Text- und Hex-Konvertierung](../../assets/screenshots/en/screenshot_text_hex_convert.png)
 
 ## Wohin CRC16-Modbus gehört
 

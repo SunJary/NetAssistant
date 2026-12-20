@@ -16,6 +16,8 @@ exactly as before.
 Open the connection's context menu and choose the pipeline entry, or use the pipeline button
 in the message toolbar. The editor is split in two panes: steps on the left, tools on the right.
 
+![Pipeline editor screenshot](../../assets/screenshots/en/screenshot_pipeline_editor.png)
+
 ## Write steps
 
 Each line is one step. A step without an argument works on the **main value** (`self`),
@@ -76,6 +78,8 @@ The raw frame is always available, so a bug in the pipeline never loses data.
 Chart axes are pipeline expressions too: set `x` (time or index) and `y` (value) in the chart
 configuration, choose the display mode, then open the chart window to see the selected series
 as a time line. Values come from the same pipeline output shown in the message list.
+
+![Chart dialog screenshot](../../assets/screenshots/en/screenshot_chart_dialog.png)
 
 Neither expression has to be typed by hand:
 

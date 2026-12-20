@@ -76,8 +76,6 @@ NetAssistant は Apple Silicon と Intel 向けのネイティブ macOS ネッ�
 
 > [macOS 版をダウンロード](/ja/download) · [すべての機能](/ja/features) · [はじめに](/ja/guide/)
 
-![macOS 上の NetAssistant のクライアント画面](../../assets/screenshots/en/screenshot_client.png)
-
 ## Mac ユーザーが NetAssistant を選ぶ理由
 
 - **NetAssist には Mac 版がない**: macOS で慣れたデバッグワークフローを続けられます
@@ -110,8 +108,6 @@ macOS で TCP クライアント、TCP サーバー、UDP クライアント、U
 
 受信側は生データ、行区切り、長さプレフィックス、JSON のデコーダーに対応し、プロトコルの境界でメッセージを分割します。送受信の両方がテキストと HEX モードに対応します。
 
-![TCP デコーダー設定](../../assets/screenshots/en/screenshot_tcp_decoder.png)
-
 ### 内蔵の負荷テスト
 
 別のツールをインストールせずに自前のサーバーをテストできます。リアルタイム QPS、p50/p95/p99 レイテンシー、失敗の内訳、CSV 出力に対応します。詳しくは[負荷テストガイド](/ja/guide/stress)をご覧ください。
@@ -119,8 +115,6 @@ macOS で TCP クライアント、TCP サーバー、UDP クライアント、U
 ### MQTT デバッグ
 
 サブスクリプション管理、QoS 0/1/2、retain、遺言メッセージ、自動返信を備えた MQTT 3.1.1 / 5.0 クライアントです。
-
-![MQTT クライアント](../../assets/screenshots/en/screenshot_mqtt_client.png)
 
 ### 内蔵ツールボックス
 

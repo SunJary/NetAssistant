@@ -76,8 +76,6 @@ Si solo necesitas conectarte a un broker de vez en cuando para comprobar si un d
 
 > [Descargar NetAssistant](/es/download) · [Comparación detallada con MQTTX](/es/comparison-mqttx) · [Todas las funciones](/es/)
 
-![Nueva conexión MQTT](../../assets/screenshots/en/screenshot_mqtt_new_client.png)
-
 ## Para quién es
 
 - **Desarrolladores de IoT y sistemas embebidos**: verificar el reporte de dispositivos, los comandos de plataforma y el diseño de temas
@@ -92,6 +90,17 @@ Si solo necesitas conectarte a un broker de vez en cuando para comprobar si un d
 ### Ajustes de conexión
 
 Crea una conexión MQTT con la dirección y el puerto del broker (1883 por defecto), el ID de cliente, el usuario y la contraseña, y el Keep-alive; la versión del protocolo puede ser 5.0 (por defecto) o 3.1.1. El Transporte ofrece cuatro opciones: `mqtt://` (1883 por defecto), `mqtts://` (8883), `ws://` (8083) y `wss://` (8084); al elegir ws o wss aparece un campo Ruta WebSocket que por defecto es `/mqtt`, por ejemplo `ws://broker.emqx.io:8083/mqtt`. Las conexiones guardadas existentes siguen siendo compatibles y no necesitan migración. Otros ajustes cubren la sesión limpia y los mensajes de última voluntad (tema / payload / QoS / retain).
+
+| Campo | Notas |
+| --- | --- |
+| Nombre de la conexión | Opcional; la lista de conexiones y el título de la pestaña muestran el nombre |
+| Dirección / Puerto | Host y puerto del broker (1883 por defecto) |
+| Versión del protocolo | MQTT 5.0 (por defecto) o 3.1.1 |
+| Transporte | `mqtt://` 1883 · `mqtts://` 8883 · `ws://` 8083 · `wss://` 8084; ws/wss añade un campo Ruta WebSocket (por defecto `/mqtt`) |
+| ID de cliente | Déjalo vacío en 5.0 para forzar Clean Start |
+| Usuario / Contraseña | Credenciales opcionales del broker |
+| KeepAlive | Intervalo de heartbeat en segundos |
+| Más ajustes | Sesión limpia y última voluntad (tema / payload / QoS / retain); en 5.0 también caducidad de sesión y receive maximum |
 
 El nombre de la conexión es opcional: una vez definido, la lista de conexiones y el título de la pestaña muestran el nombre (la dirección sigue apareciendo en el panel de información y como `name @ host:port [PROTOCOL]` en la lista), y un nombre vacío vuelve a mostrar la dirección. Haz clic derecho en una conexión para «Renombrar conexión» o «Duplicar conexión»; duplicar rellena la nueva conexión con la configuración de origen y genera un ID de cliente nuevo para MQTT, de modo que dos clientes nunca se expulsen mutuamente del mismo broker.
 

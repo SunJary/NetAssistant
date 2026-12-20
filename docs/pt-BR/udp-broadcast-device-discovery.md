@@ -76,7 +76,7 @@ Enviar o broadcast é fácil. Receber todas as respostas é a parte difícil. Mu
 
 > [Baixar o NetAssistant](/pt-BR/download) · [Guia TCP/UDP](/pt-BR/guide/tcp-udp) · [Todos os recursos](/pt-BR/features)
 
-![Adicionar manualmente um cliente UDP](../../assets/screenshots/en/screenshot_udp_add_client.png)
+![Respostas de broadcast UDP de vários dispositivos](../../assets/screenshots/en/screenshot_udp_broadcast.png)
 
 ## Como funciona a descoberta via broadcast UDP
 
@@ -110,8 +110,6 @@ Insira o payload esperado pelo dispositivo, no modo texto ou hexadecimal, e envi
 
 O NetAssistant não filtra respostas por endereço de destino: cada resposta de dispositivo aparece na visão de recebimento. Respostas de endereços de origem inesperados são destacadas em **vermelho claro**, com um tooltip "unexpected address reply" ao passar o mouse.
 
-![Respostas de broadcast UDP](../../assets/screenshots/en/screenshot_udp_client_dark.png)
-
 Assim você não perde as respostas de outros dispositivos nem as confunde com o endereço de destino que você inseriu.
 
 ### 4. Copie os endereços dos dispositivos
@@ -121,6 +119,8 @@ Dê um clique duplo na origem de uma mensagem para copiar `ip:port`, o que facil
 ### 5. Adicione clientes manualmente no modo servidor UDP
 
 O UDP não tem conexão, então um servidor UDP não consegue detectar clientes automaticamente. No modo servidor, clique em `[+ Add client]`, insira o IP e a porta de destino e envie para esse dispositivo de forma proativa.
+
+![Adicionar manualmente um cliente UDP no modo servidor](../../assets/screenshots/en/screenshot_udp_add_client.png)
 
 ## Solução de problemas de respostas ausentes
 

@@ -18,8 +18,22 @@ Todas as notas de versão oficiais são publicadas na página [GitHub Releases](
   - As chaves são salvas como texto puro e nunca entram no pipeline; usa-se o Gerenciador de Credenciais do Windows e o Keychain do macOS quando disponíveis, senão um arquivo local com aviso de que não está criptografado
   - As prévias mostram `***` e um pipeline não pode devolver uma chave como resultado
 - **Modos de exibição e status**: a lista alterna entre o quadro bruto e o resultado do pipeline; cada mensagem traz um selo de sucesso ou falha, e a falha indica a etapa e o motivo
-- **Gráficos**: configure x e y com expressões do pipeline e desenhe a série escolhida como linha do tempo na janela de gráficos
-- **Documentação**: [referência da linguagem](/pt-BR/pipeline-language) e um [livro de receitas](/pt-BR/pipeline-cookbook) com 9 exemplos executáveis protegidos por testes
+- **Gráficos**: transforme valores do pipeline em uma série temporal ao vivo
+  - **Janela de gráfico**: escolha x e y com expressões do pipeline e teste-as na última mensagem recebida antes de salvar; um erro é apontado por eixo e coluna, não por etapa do pipeline
+  - **Seleção de campos e modelos**: os campos da última mensagem recebida são listados (folhas JSON até três níveis, no máximo 20 por eixo) e inseridos como `float(json_parse["a"]["b"])` com um clique; quatro modelos e o teste ao vivo dispensam digitar os dois eixos
+  - **Gráfico a partir da mensagem**: o menu de contexto do balão define qualquer campo da mensagem como eixo y
+  - **Dock do gráfico**: fica fixo abaixo da lista de mensagens (240px por padrão), redimensiona arrastando a borda superior, volta ao padrão com duplo clique e recolhe para uma linha de 36px que mantém o sparkline, as estatísticas de tráfego e o selo de falha; o eixo x mostra os últimos 50 (padrão), 100, 500 ou 2000 pontos
+- **Barra lateral de conexões**: reconstruída em torno de uma lista pesquisável e de uma barra de informações recolhível
+  - **Busca**: filtra conexões por nome, endereço ou porta, com chips de protocolo (Tudo mais cada protocolo com sua contagem) e um estado explícito de "nenhuma conexão correspondente"
+  - **Barra recolhida**: o painel de informações recolhe para uma barra de ícones de 28px que mantém o selo do protocolo, o ponto de status de três estados, os botões de log e resposta automática, edição, lista de clientes e assinaturas; ao passar o mouse o ícone explica o estado, e o modo recolhido é lembrado
+  - **Painel de informações**: propriedades, tráfego e recursos ficam em linhas rotuladas; enviado / recebido / total aparecem em números grandes, uma conexão ativa também mostra tempo conectado e reconexões, e os três últimos erros permanecem visíveis
+- **Link do changelog**: o aviso de nova versão abre as notas da versão no idioma atual da interface antes de instalar
+- **Documentação**: [referência da linguagem](/pt-BR/pipeline-language) e um [livro de receitas](/pt-BR/pipeline-cookbook) com 8 receitas e uma introdução de cinco minutos, tudo protegido por testes
+
+Correções e melhorias:
+
+- O botão do changelog no diálogo de atualização não desaparece mais durante um download manual
+- A renderização passou para gpui-kit 1.0 e o backend oficial do GPUI
 
 ## v1.5.2 <Badge type="tip" text="2026-12-05" />
 

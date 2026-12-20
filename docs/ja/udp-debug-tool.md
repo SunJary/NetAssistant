@@ -74,8 +74,6 @@ UDP にはハンドシェイクも再送もありません。アドレスを入�
 
 > [NetAssistant をダウンロード](/ja/download) · [TCP/UDP デバッグガイド](/ja/guide/tcp-udp) · [すべての機能](/ja/features)
 
-![ダークテーマの UDP クライアント](../../assets/screenshots/en/screenshot_udp_client_dark.png)
-
 ## 対象ユーザー
 
 - **IoT・組み込み開発者**: UDP のレポート、コマンド、ハートビートを確認
@@ -93,13 +91,15 @@ UDP にはハンドシェイクも再送もありません。アドレスを入�
 
 UDP クライアントは「接続」しません。対象アドレスがそのまま送信先になります。サーバーは単に待ち受けるだけで、各データグラムの送信元 `ip:port` が表示され、ダブルクリックでコピーできます。
 
+![UDP クライアントの手動追加](../../assets/screenshots/en/screenshot_udp_add_client.png)
+
 ## ブロードキャストと複数の返信
 
 `192.168.1.255` のようなサブネットのブロードキャストアドレスに探索コマンドを送ると、ネットワーク上のすべてのデバイスが応答する可能性があります。多くのツールは設定した送信先からの返信だけを表示し、それ以外を黙って破棄します。NetAssistant はすべてを表示し、想定外の送信元を強調表示するため、デバイスを見逃しません。
 
-ブロードキャストアドレスの選び方、パケットキャプチャ、よくある失敗原因は [UDP ブロードキャストによるデバイス探索](/ja/udp-broadcast-device-discovery)をご覧ください。
+![複数デバイスからの UDP ブロードキャスト返信](../../assets/screenshots/en/screenshot_udp_broadcast.png)
 
-![UDP クライアントの手動追加](../../assets/screenshots/en/screenshot_udp_add_client.png)
+ブロードキャストアドレスの選び方、パケットキャプチャ、よくある失敗原因は [UDP ブロードキャストによるデバイス探索](/ja/udp-broadcast-device-discovery)をご覧ください。
 
 ## 送受信の機能
 

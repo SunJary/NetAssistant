@@ -84,8 +84,6 @@ NetAssistant ist ein kostenloses, quelloffenes Windows-Netzwerk-Debugging-Tool f
 
 > [Download für Windows](/de/download) · [Alle Funktionen](/de/features) · [Erste Schritte](/de/guide/)
 
-![NetAssistant-Client-Oberfläche](../../assets/screenshots/en/screenshot_client.png)
-
 ## Warum Windows-Nutzer NetAssistant wählen
 
 - **Kostenlos und quelloffen**: Apache-2.0-lizenziert, alle Funktionen verfügbar, Quellcode auf GitHub
@@ -129,8 +127,6 @@ Legen Sie TCP-Client-, TCP-Server-, UDP-Client- und UDP-Server-Verbindungen in e
 ### TCP-Sticky-Packets und vier Decoder
 
 TCP ist ein Byte-Stream, daher sind Sticky- und Split-Packets unvermeidlich. NetAssistant bietet Roh-, zeilengetrennte, Längenpräfix- und JSON-Decoder, damit der Empfänger Nachrichten anhand der Protokollgrenze aufteilen kann, statt Bytes von Hand zu zählen.
-
-![TCP-Decoder-Einstellungen](../../assets/screenshots/en/screenshot_tcp_decoder.png)
 
 ### Integrierte Lasttests
 

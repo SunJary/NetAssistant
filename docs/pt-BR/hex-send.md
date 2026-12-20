@@ -100,8 +100,6 @@ O erro mais comum é escrever um frame em hexadecimal mas esquecer de trocar o m
 - Bytes não imprimíveis são escapados como `\xNN`, e a conversão de ida e volta é byte a byte
 - Seis checksums podem ser aplicados a uma seleção ou a uma mensagem inteira: XOR / Sum8 / LRC / CRC16-Modbus / CRC16-CCITT-FALSE / CRC32
 
-![Conversão de texto e hexadecimal](../../assets/screenshots/en/screenshot_text_hex_convert.png)
-
 ## Um fluxo de envio completo
 
 Tome um frame personalizado `AA 55 | comprimento | comando | dados | CRC16`:

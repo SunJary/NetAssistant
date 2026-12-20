@@ -84,8 +84,6 @@ head:
 
 > [NetAssistant をダウンロード](/ja/download) · [負荷テストガイド](/ja/guide/stress) · [すべての機能](/ja/features)
 
-![負荷テストの設定](../../assets/screenshots/en/screenshot_udp_stress_dark.png)
-
 ## 使いどころ
 
 - **自前の TCP/UDP サーバー**: 並列時のスループットとレイテンシーを検証

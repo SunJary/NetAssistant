@@ -33,7 +33,6 @@ As a result, `Hex → Text → Hex` round-trips byte-for-byte, so binary data is
 
 You can also **right-click** inside the input and pick "Convert to Hex / Convert to Text": the selected text (or the whole content when nothing is selected) is converted and the result is shown in a read-only window you can copy from — the input itself is **not** rewritten.
 
-![ASCII to hex conversion screenshot](../../assets/screenshots/en/screenshot_text_hex_convert.png)
 
 ### Importing Content from a File
 
@@ -45,7 +44,6 @@ Click the "Open File" button in the toolbar to read a local file into the send b
 
 In hex mode the file is imported as **raw bytes** with no encoding involved; content over 4096 bytes falls back to text editing while the payload stays complete.
 
-![File data source screenshot](../../assets/screenshots/en/screenshot_file_source.png)
 
 ## Periodic Send and Send Tasks
 
@@ -64,7 +62,6 @@ A "Suffix" selector in the send area (None / LF / CRLF) applies to every outgoin
 3. The connection page's "Auto Reply" switch is that connection's single master gate, and rules only apply within their own connection (evaluated top to bottom, first hit wins)
 4. The editor offers an "inline test run": enter a test frame to immediately see whether it hits, the first unmet condition, and the rendered reply
 
-![Reply rules screenshot](../../assets/screenshots/en/screenshot_reply_rule.png)
 
 Suitable for simulating server or client responses and verifying the peer's handling logic.
 
@@ -86,7 +83,6 @@ Press `Ctrl+F` or click the magnifier icon in the toolbar to open the search ove
 
 Search matches the **raw content** of messages (independent of the Raw/Prettified/Minified display format) and only covers messages currently held in memory (after the per-client filter is applied). Jumping turns auto-scroll off so that eviction cannot make the position drift.
 
-![Message search screenshot](../../assets/screenshots/en/screenshot_search.png)
 
 ### Message Count Cap
 
@@ -102,7 +98,6 @@ The "Keep last" input next to auto-scroll in the toolbar defaults to `10000`:
 
 Addresses support both IPv4 and IPv6 when creating a connection — enter `::1` or `fe80::xxxx` to debug in an IPv6 environment.
 
-![IPv6 screenshot](../../assets/screenshots/en/screenshot_ipv6.png)
 
 ## Local Port Binding
 
@@ -127,7 +122,6 @@ UDP is connectionless, so a server cannot inherently detect its clients. In UDP 
 2. Enter the target client's IP and port
 3. Once added, you can proactively send messages to that address
 
-![UDP manual client addition screenshot](../../assets/screenshots/en/screenshot_udp_add_client.png)
 
 ### Device Discovery (Host Workstation / IoT Debugging)
 
@@ -140,7 +134,6 @@ For broadcast address choices, handling unexpected replies and troubleshooting m
 3. Device replies from non-target addresses are marked with a **light-red highlight** on the source address, with an "Unexpected address reply" tooltip on hover
 4. No important device response is lost, while broadcast replies stay clearly distinguished from normal replies to the target address
 
-![UDP broadcast dark mode screenshot](../../assets/screenshots/en/screenshot_udp_stress_dark.png)
 
 ## Multiple Connections & Client View
 
@@ -151,7 +144,6 @@ For broadcast address choices, handling unexpected replies and troubleshooting m
 
 For hex mode, text conversion and checksums in depth, see [hex send](/hex-send).
 
-![Hex mode screenshot](../../assets/screenshots/en/screenshot_hex.png)
 
 ## Keyboard Shortcuts
 

@@ -84,8 +84,6 @@ Die Engine läuft eigenständig, verwendet einen Token-Bucket zur Steuerung der 
 
 > [NetAssistant herunterladen](/de/download) · [Lasttest-Anleitung](/de/guide/stress) · [Alle Funktionen](/de/features)
 
-![Lasttest-Konfiguration](../../assets/screenshots/en/screenshot_udp_stress_dark.png)
-
 ## Wann es sinnvoll ist
 
 - **Ihr eigener TCP/UDP-Server**: Durchsatz und Latenz unter Parallelität validieren
