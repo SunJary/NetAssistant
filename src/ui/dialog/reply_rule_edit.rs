@@ -51,8 +51,9 @@ use crate::core::checksum::ChecksumAlgorithm;
 use crate::reply::matcher::PredicateResult;
 use crate::reply::model::{
     ByteOp, BytePattern, ChecksumAt, Cmp, Constraint, Endian, JsonCmp, MatchNode, ReplyPayload,
-    ReplyRule, ReplyRulesConfig, RuleCodec, Severity, Width, format_matcher_summary, validate_rule,
+    ReplyRule, ReplyRulesConfig, RuleCodec, Severity, Width, validate_rule,
 };
+use crate::reply::summary::{json_cmp_text, matcher_summary};
 use crate::ui::components::hex_editor::{HexEditorState, adapter as hex_adapter};
 use crate::ui::components::input_with_mode::InputWithMode;
 use crate::ui::dialog::variable_picker::{
@@ -1755,7 +1756,7 @@ fn render_conditions(
             );
         }
         MatchMode::Custom => {
-            let summary = format_matcher_summary(&s.draft.matcher).join(" 且 ");
+            let summary = matcher_summary(&s.draft.matcher);
             let mut list = div().flex().flex_col().gap_1();
             for row in &rows {
                 list = list.child(render_cond_row(app, s, row, issues, theme, window, cx));
@@ -2508,15 +2509,16 @@ fn cmp_options() -> [(Cmp, String); 6] {
 /// JSON 比较运算符候选(JsonEq 用, 符号与摘要文案一致)
 fn json_cmp_options() -> [(JsonCmp, String); 8] {
     [
-        (JsonCmp::Eq, "==".to_string()),
-        (JsonCmp::Ne, "!=".to_string()),
-        (JsonCmp::Gt, ">".to_string()),
-        (JsonCmp::Ge, ">=".to_string()),
-        (JsonCmp::Lt, "<".to_string()),
-        (JsonCmp::Le, "<=".to_string()),
-        (JsonCmp::Contains, JsonCmp::Contains.symbol().to_string()),
-        (JsonCmp::Exists, JsonCmp::Exists.symbol().to_string()),
+        JsonCmp::Eq,
+        JsonCmp::Ne,
+        JsonCmp::Gt,
+        JsonCmp::Ge,
+        JsonCmp::Lt,
+        JsonCmp::Le,
+        JsonCmp::Contains,
+        JsonCmp::Exists,
     ]
+    .map(|cmp| (cmp, json_cmp_text(cmp)))
 }
 
 /// 一组枚举 chip(单选): 宽度 / 字节序 / 比较符 / 算法 / 校验位位置

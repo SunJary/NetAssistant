@@ -3283,6 +3283,12 @@ pipeline_editor:
   preview_no_message:
     zh-CN: 当前没有接收消息可预览
     en: No received message to preview
+  steps_main:
+    zh-CN: 主值
+    en: main value
+  preview_result:
+    zh-CN: "── 结果 ──"
+    en: "── Result ──"
   new:
     zh-CN: + 新建管道
     en: + New pipeline
@@ -3522,3 +3528,15 @@ pipeline_keys:
   unprotected:
     zh-CN: "当前后端：%{backend}（密钥未受系统保护）"
     en: "Backend: %{backend} (keys are not protected by the OS)"
+
+# 消息正文占位文案（Hex/管道状态等）
+message:
+  non_utf8:
+    zh-CN: "[非UTF-8数据]"
+    en: "[non-UTF-8 data]"
+  pipe_failed_inline:
+    zh-CN: "[管道失败：第 %{step} 步]"
+    en: "[Pipeline failed at step %{step}]"
+  pipe_skipped_inline:
+    zh-CN: "[管道未处理]"
+    en: "[Pipeline skipped]"

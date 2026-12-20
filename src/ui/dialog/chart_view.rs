@@ -9,11 +9,11 @@
 
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::ElementExt as _;
+use gpui_kit::component::Theme;
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::dialog::{DialogClose, DialogFooter};
 use gpui_kit::component::input::{Input, InputState};
-use gpui_kit::component::Theme;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -134,11 +134,8 @@ pub fn open_chart_dialog(app: WeakEntity<NetAssistantApp>, window: &mut Window, 
                                 .text_xs()
                                 .text_color(theme.danger)
                                 .child(
-                                    t!(
-                                        "chart_view.probe_fail",
-                                        reason = reason.as_str()
-                                    )
-                                    .to_string(),
+                                    t!("chart_view.probe_fail", reason = reason.as_str())
+                                        .to_string(),
                                 )
                                 .into_any_element(),
                         },
@@ -333,9 +330,9 @@ pub fn open_chart_dialog(app: WeakEntity<NetAssistantApp>, window: &mut Window, 
 
                     // 表单变高后要能滚动：max_h 放外层、滚动放内层（见 dialog_content_max_height 文档）
                     content.child(
-                        div().max_h(dialog_content_max_height(window)).child(
-                            div().overflow_y_scrollbar().child(root),
-                        ),
+                        div()
+                            .max_h(dialog_content_max_height(window))
+                            .child(div().overflow_y_scrollbar().child(root)),
                     )
                 }
             })

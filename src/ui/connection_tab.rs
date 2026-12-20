@@ -4593,7 +4593,11 @@ impl<'a> ConnectionTab<'a> {
     ///
     /// 展开态 = grip + 头部（统计 / 显示档位 / 失败徽标 / 操作）+ 曲线区；
     /// 折叠态 = 36px 摘要行。没有点时不画空坐标轴，只给等待文案。
-    fn render_chart_dock(&self, theme: &Theme, cx: &mut Context<NetAssistantApp>) -> Option<AnyElement> {
+    fn render_chart_dock(
+        &self,
+        theme: &Theme,
+        cx: &mut Context<NetAssistantApp>,
+    ) -> Option<AnyElement> {
         let tab_id = self.tab_id.clone();
         let view = self.app.pipeline_views.get(&tab_id)?;
         let dock = &view.chart_dock;
@@ -4604,11 +4608,7 @@ impl<'a> ConnectionTab<'a> {
         if !view.chart_configured {
             return None;
         }
-        let display = view
-            .chart
-            .as_ref()
-            .map(|chart| chart.display)
-            .unwrap_or(50);
+        let display = view.chart.as_ref().map(|chart| chart.display).unwrap_or(50);
         let points = visible_points(view.series.points(), display);
         let stats = chart_stats(&points);
         let chart_error = view.chart_error.clone();

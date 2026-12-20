@@ -10,7 +10,9 @@
 use crate::reply::frame::{RxContext, RxFrame};
 use crate::reply::model::{ByteOp, Constraint, MatchNode};
 use crate::reply::store::RuleRuntime;
+use crate::reply::summary::{atomic_label, node_kind_label};
 use log::warn;
+use rust_i18n::t;
 use std::net::IpAddr;
 use std::sync::Arc;
 
@@ -203,18 +205,17 @@ fn match_node(
             if record {
                 if let Some(items) = trace.as_deref_mut() {
                     items.push(PredicateTrace::new(
-                        format!("非({})", node_kind_label(child)),
+                        t!("reply_summary.not", inner = node_kind_label(child)).to_string(),
                         if inner {
                             PredicateResult::Fail
                         } else {
                             PredicateResult::Pass
                         },
                         if inner {
-                            "子条件成立"
+                            t!("reply_summary.label_not_pass").to_string()
                         } else {
-                            "子条件不成立"
-                        }
-                        .to_string(),
+                            t!("reply_summary.label_not_fail").to_string()
+                        },
                     ));
                 }
             }
@@ -247,7 +248,7 @@ fn mark_skipped(node: &MatchNode, items: &mut Vec<PredicateTrace>) {
             items.push(PredicateTrace::new(
                 node_kind_label(node),
                 PredicateResult::Skipped,
-                "未求值".to_string(),
+                t!("reply_summary.label_skipped").to_string(),
             ));
             for child in children {
                 mark_skipped(child, items);
@@ -257,14 +258,14 @@ fn mark_skipped(node: &MatchNode, items: &mut Vec<PredicateTrace>) {
             items.push(PredicateTrace::new(
                 node_kind_label(node),
                 PredicateResult::Skipped,
-                "未求值".to_string(),
+                t!("reply_summary.label_skipped").to_string(),
             ));
             mark_skipped(child, items);
         }
         atomic => items.push(PredicateTrace::new(
             atomic_label(atomic),
             PredicateResult::Skipped,
-            "未求值".to_string(),
+            t!("reply_summary.label_skipped").to_string(),
         )),
     }
 }
@@ -604,81 +605,6 @@ fn contains_subslice(haystack: &[u8], needle: &[u8]) -> bool {
         return false;
     }
     haystack.windows(needle.len()).any(|w| w == needle)
-}
-
-/// 原子谓词的人可读标签（含参数值 —— 调试面板需要看到"期望什么"）
-pub fn atomic_label(node: &MatchNode) -> String {
-    match node {
-        MatchNode::All { .. } => "全部满足".to_string(),
-        MatchNode::Any { .. } => "任一满足".to_string(),
-        MatchNode::Not { .. } => "非".to_string(),
-        MatchNode::Contains { bytes } => format!("包含 {}", bytes.display()),
-        MatchNode::FixedExact { len, bytes } => {
-            format!("定长精确 {} 字节 = {}", len, bytes.display())
-        }
-        MatchNode::FixedMask { len, bytes, mask } => format!(
-            "定长模糊 {} 字节 ≈ {} 掩码 {}",
-            len,
-            bytes.display(),
-            crate::reply::frame::format_hex(mask, true)
-        ),
-        MatchNode::PrefixRange {
-            prefix,
-            min_len,
-            max_len,
-            constraints,
-        } => format!(
-            "前缀 {} 长度 {}..{} 约束 {}",
-            prefix.display(),
-            min_len,
-            max_len,
-            constraints.len()
-        ),
-        MatchNode::Length { min, max } => format!("长度 {}..{}", min, max),
-        MatchNode::ByteAt { offset, op } => format!("字节[{}] {}", offset, op.summary()),
-        MatchNode::ScalarAt {
-            offset,
-            width,
-            endian,
-            signed,
-            cmp,
-            value,
-        } => format!(
-            "{}({}) {} {}",
-            scalar_accessor(*width, *endian, *signed),
-            offset,
-            cmp.symbol(),
-            value
-        ),
-        MatchNode::Suffix { bytes } => format!("帧尾 {}", bytes.display()),
-        MatchNode::Regex { pattern } => format!("正则 /{}/", pattern),
-        MatchNode::From { addrs } => format!("来源 ∈ [{}]", addrs.join(", ")),
-        MatchNode::FieldEq {
-            accessor,
-            offset,
-            cmp,
-            value,
-        } => format!("{}({}) {} {}", accessor, offset, cmp.symbol(), value),
-        MatchNode::JsonEq { path, cmp, value } => {
-            if matches!(cmp, crate::reply::model::JsonCmp::Exists) {
-                format!("JSON($.{}) 存在", path)
-            } else {
-                format!("JSON($.{}) {} {}", path, cmp.symbol(), value)
-            }
-        }
-        MatchNode::ChecksumValid { algorithm, at, .. } => {
-            format!("{} 校验有效（{}）", algorithm.name(), at.summary())
-        }
-    }
-}
-
-fn node_kind_label(node: &MatchNode) -> String {
-    match node {
-        MatchNode::All { .. } => "全部满足".to_string(),
-        MatchNode::Any { .. } => "任一满足".to_string(),
-        MatchNode::Not { .. } => "非".to_string(),
-        other => atomic_label(other),
-    }
 }
 
 /// 文本预览（正则匹配轨迹里展示帧内容，截断避免撑爆列表）

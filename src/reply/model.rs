@@ -59,34 +59,13 @@ impl BytePattern {
             BytePattern::Text(s) => s.is_empty(),
         }
     }
-
-    /// 可读展示（规则列表的摘要用）
-    pub fn display(&self) -> String {
-        match self {
-            BytePattern::Hex(s) => {
-                let compact = normalize_hex_text(s);
-                if compact.is_empty() {
-                    "(空)".to_string()
-                } else {
-                    compact.to_uppercase()
-                }
-            }
-            BytePattern::Text(s) => {
-                if s.is_empty() {
-                    "(空)".to_string()
-                } else {
-                    format!("\"{}\"", s)
-                }
-            }
-        }
-    }
 }
 
 /// 归一化 hex 文本：去掉空白与常见分隔符（`0x` / 逗号 / 冒号 / 连字符）。
 ///
 /// 归一化后的字符串既是"字符级校验"的对象，也是 `hex_to_bytes` 的输入 ——
 /// 两者用同一个字符串，保证"校验通过"与"解析结果"永远一致。
-fn normalize_hex_text(s: &str) -> String {
+pub(crate) fn normalize_hex_text(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut chars = s.chars().peekable();
     while let Some(c) = chars.next() {
@@ -204,20 +183,6 @@ pub enum JsonCmp {
 }
 
 impl JsonCmp {
-    /// 运算符符号（摘要展示用；Contains/Exists 用中文词更直白）
-    pub fn symbol(self) -> &'static str {
-        match self {
-            JsonCmp::Eq => "==",
-            JsonCmp::Ne => "!=",
-            JsonCmp::Gt => ">",
-            JsonCmp::Ge => ">=",
-            JsonCmp::Lt => "<",
-            JsonCmp::Le => "<=",
-            JsonCmp::Contains => "包含",
-            JsonCmp::Exists => "存在",
-        }
-    }
-
     /// 判定"路径取出的 JSON 值"是否满足本运算符（决策 D-6 语义，集中在此一处）
     ///
     /// - number 且期望值是有限数字 → f64 数值比较（六种比较运算符全部生效）；
@@ -338,17 +303,6 @@ impl ChecksumAt {
             ChecksumAt::Fixed { width, .. } | ChecksumAt::Trailing { width, .. } => *width,
         }
     }
-
-    pub fn summary(&self) -> String {
-        match self {
-            ChecksumAt::Fixed { offset, width } => {
-                format!("偏移 {} 宽 {} 字节", offset, width.bytes())
-            }
-            ChecksumAt::Trailing { n, width } => {
-                format!("末尾倒数 {} 起 {} 字节", n, width.bytes())
-            }
-        }
-    }
 }
 
 /// 位置约束（PrefixRange 的 constraints 元素）
@@ -372,39 +326,6 @@ pub enum Constraint {
         endian: Endian,
         base: i64,
     },
-}
-
-impl Constraint {
-    pub fn summary(&self) -> String {
-        match self {
-            Constraint::ByteEq { offset, value } => format!("[{}] == {:02X}", offset, value),
-            Constraint::ByteMaskNonZero { offset, mask } => {
-                format!("[{}] & {:02X} != 0", offset, mask)
-            }
-            Constraint::ByteIn { offset, values } => {
-                let list: Vec<String> = values.iter().map(|v| format!("{:02X}", v)).collect();
-                format!("[{}] ∈ [{}]", offset, list.join(" "))
-            }
-            Constraint::LengthFromByte {
-                len_offset,
-                width,
-                endian,
-                base,
-            } => {
-                let endian = match endian {
-                    Endian::Big => "BE",
-                    Endian::Little => "LE",
-                };
-                format!(
-                    "帧长 = {} + {}([{}] {})",
-                    base,
-                    width.bytes(),
-                    len_offset,
-                    endian
-                )
-            }
-        }
-    }
 }
 
 /// 匹配条件 AST（组合节点 + 原子谓词）
@@ -1065,141 +986,6 @@ pub fn validate_payload(payload: &ReplyPayload, path: &str, issues: &mut Vec<Iss
     }
 }
 
-// ============================================================================
-// 条件摘要（规则列表的「一眼看懂」）
-// ============================================================================
-
-/// 生成条件摘要（返回结构化 token 而非直接拼字符串，便于 i18n 与富文本渲染）。
-///
-/// 这是「零代码可用」的关键：用户扫一眼列表就知道每条规则在做什么。
-pub fn format_matcher_summary(node: &MatchNode) -> Vec<String> {
-    match node {
-        MatchNode::All { children } => {
-            if children.is_empty() {
-                return vec!["匹配全部报文".to_string()];
-            }
-            let mut parts = Vec::new();
-            for child in children {
-                parts.extend(format_matcher_summary(child));
-            }
-            vec![parts.join(" 且 ")]
-        }
-        MatchNode::Any { children } => {
-            let parts: Vec<String> = children
-                .iter()
-                .map(|c| format_matcher_summary(c).join(" 且 "))
-                .collect();
-            vec![parts.join(" 或 ")]
-        }
-        MatchNode::Not { child } => {
-            vec![format!(
-                "非({})",
-                format_matcher_summary(child).join(" 且 ")
-            )]
-        }
-        MatchNode::Contains { bytes } => vec![format!("包含 {}", bytes.display())],
-        MatchNode::FixedExact { len, bytes } => {
-            vec![format!("定长精确 {} 字节 = {}", len, bytes.display())]
-        }
-        MatchNode::FixedMask { len, bytes, .. } => {
-            vec![format!("定长模糊 {} 字节 ≈ {}", len, bytes.display())]
-        }
-        MatchNode::PrefixRange {
-            prefix,
-            min_len,
-            max_len,
-            constraints,
-        } => {
-            let mut parts = vec![format!(
-                "前缀 {} · 长度 {}..{}",
-                prefix.display(),
-                min_len,
-                max_len
-            )];
-            for c in constraints {
-                parts.push(c.summary());
-            }
-            vec![parts.join(" · ")]
-        }
-        MatchNode::Length { min, max } => {
-            if min == max {
-                vec![format!("帧长 = {}", min)]
-            } else {
-                vec![format!("帧长 {}..{}", min, max)]
-            }
-        }
-        MatchNode::ByteAt { offset, op } => {
-            vec![format!("字节[{}] {}", offset, op.summary())]
-        }
-        MatchNode::ScalarAt {
-            offset,
-            width,
-            endian,
-            signed,
-            cmp,
-            value,
-        } => {
-            let sign = if *signed { "i" } else { "u" };
-            let endian = match endian {
-                Endian::Big => "be",
-                Endian::Little => "le",
-            };
-            vec![format!(
-                "{}{}{}[{}] {} {}",
-                sign,
-                width.bytes() * 8,
-                endian,
-                offset,
-                cmp.symbol(),
-                value
-            )]
-        }
-        MatchNode::Suffix { bytes } => vec![format!("帧尾 {}", bytes.display())],
-        MatchNode::Regex { pattern } => vec![format!("正则 /{}/", pattern)],
-        MatchNode::From { addrs } => vec![format!("来源 ∈ [{}]", addrs.join(", "))],
-        MatchNode::FieldEq {
-            accessor,
-            offset,
-            cmp,
-            value,
-        } => vec![format!(
-            "{}({}) {} {}",
-            accessor,
-            offset,
-            cmp.symbol(),
-            value
-        )],
-        MatchNode::JsonEq { path, cmp, value } => {
-            if matches!(cmp, JsonCmp::Exists) {
-                vec![format!("JSON($.{}) 存在", path)]
-            } else {
-                vec![format!("JSON($.{}) {} {}", path, cmp.symbol(), value)]
-            }
-        }
-        MatchNode::ChecksumValid { algorithm, at, .. } => {
-            vec![format!("{} 校验有效（{}）", algorithm.name(), at.summary())]
-        }
-    }
-}
-
-/// 回复内容摘要（规则列表第二行）
-pub fn format_reply_summary(payload: &ReplyPayload) -> String {
-    let mode = if payload.hex_mode { "Hex" } else { "文本" };
-    let codec = match payload.codec {
-        RuleCodec::Inherit => "继承",
-        RuleCodec::Raw => "原样",
-        RuleCodec::Lf => "LF",
-        RuleCodec::Crlf => "CRLF",
-    };
-    let text = if payload.text.chars().count() > 40 {
-        let head: String = payload.text.chars().take(40).collect();
-        format!("{}…", head)
-    } else {
-        payload.text.clone()
-    };
-    format!("回复 {} ({}, {})", text, mode, codec)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1680,162 +1466,6 @@ mod tests {
         assert!(BytePattern::Hex("".to_string()).is_empty());
         assert!(BytePattern::Text("".to_string()).is_empty());
         assert!(!BytePattern::Text("A".to_string()).is_empty());
-        // display：hex 用紧凑大写，text 加引号
-        assert_eq!(BytePattern::Hex("01 0a".to_string()).display(), "010A");
-        assert_eq!(BytePattern::Text("AT".to_string()).display(), "\"AT\"");
-        assert_eq!(BytePattern::Hex("".to_string()).display(), "(空)");
-    }
-
-    /// 条件摘要：15 种节点都要给出非空且可读的文本
-    #[test]
-    fn test_matcher_summary_all_nodes() {
-        let cases: Vec<MatchNode> = vec![
-            MatchNode::All {
-                children: vec![MatchNode::Length { min: 1, max: 8 }],
-            },
-            MatchNode::Any {
-                children: vec![
-                    MatchNode::Length { min: 1, max: 8 },
-                    MatchNode::Length { min: 10, max: 20 },
-                ],
-            },
-            MatchNode::Not {
-                child: Box::new(MatchNode::Length { min: 0, max: 0 }),
-            },
-            MatchNode::Contains {
-                bytes: BytePattern::Hex("01 03".to_string()),
-            },
-            MatchNode::FixedExact {
-                len: 2,
-                bytes: BytePattern::Hex("01 03".to_string()),
-            },
-            MatchNode::FixedMask {
-                len: 2,
-                bytes: BytePattern::Hex("01 03".to_string()),
-                mask: vec![0xFF, 0x00],
-            },
-            MatchNode::PrefixRange {
-                prefix: BytePattern::Hex("01 03".to_string()),
-                min_len: 8,
-                max_len: 8,
-                constraints: vec![Constraint::ByteMaskNonZero {
-                    offset: 1,
-                    mask: 0x03,
-                }],
-            },
-            MatchNode::Length { min: 8, max: 8 },
-            MatchNode::ByteAt {
-                offset: 0,
-                op: ByteOp::Eq { value: 1 },
-            },
-            MatchNode::ScalarAt {
-                offset: 2,
-                width: Width::U16,
-                endian: Endian::Big,
-                signed: false,
-                cmp: Cmp::Eq,
-                value: 2,
-            },
-            MatchNode::Suffix {
-                bytes: BytePattern::Hex("0D 0A".to_string()),
-            },
-            MatchNode::Regex {
-                pattern: "^AT".to_string(),
-            },
-            MatchNode::From {
-                addrs: vec!["127.0.0.1".to_string()],
-            },
-            MatchNode::FieldEq {
-                accessor: "u8".to_string(),
-                offset: 1,
-                cmp: Cmp::Eq,
-                value: 3,
-            },
-            MatchNode::JsonEq {
-                path: "device.tags[0]".to_string(),
-                cmp: JsonCmp::Eq,
-                value: "online".to_string(),
-            },
-            MatchNode::ChecksumValid {
-                algorithm: ChecksumAlgorithm::Crc16Modbus,
-                at: ChecksumAt::Trailing {
-                    n: 2,
-                    width: Width::U16,
-                },
-                range: Some((0, 6)),
-            },
-        ];
-        assert_eq!(cases.len(), 16, "必须覆盖全部 16 种节点");
-        for node in cases {
-            let summary = format_matcher_summary(&node).join(" 且 ");
-            assert!(!summary.trim().is_empty(), "{:?} 的摘要不应为空", node);
-        }
-
-        // JSON 谓词文案锁定
-        assert_eq!(
-            format_matcher_summary(&MatchNode::JsonEq {
-                path: "action".to_string(),
-                cmp: JsonCmp::Eq,
-                value: "login".to_string(),
-            }),
-            vec!["JSON($.action) == login"]
-        );
-        assert_eq!(
-            format_matcher_summary(&MatchNode::JsonEq {
-                path: "data.temp".to_string(),
-                cmp: JsonCmp::Gt,
-                value: "30".to_string(),
-            }),
-            vec!["JSON($.data.temp) > 30"]
-        );
-        assert_eq!(
-            format_matcher_summary(&MatchNode::JsonEq {
-                path: "token".to_string(),
-                cmp: JsonCmp::Exists,
-                value: String::new(),
-            }),
-            vec!["JSON($.token) 存在"]
-        );
-
-        // 具体文案锁定（防止 i18n 改造时丢语义）
-        assert_eq!(
-            format_matcher_summary(&MatchNode::Length { min: 8, max: 8 }),
-            vec!["帧长 = 8"]
-        );
-        assert_eq!(
-            format_matcher_summary(&MatchNode::Length { min: 1, max: 8 }),
-            vec!["帧长 1..8"]
-        );
-        let combo = format_matcher_summary(&MatchNode::All {
-            children: vec![
-                MatchNode::Length { min: 8, max: 8 },
-                MatchNode::ByteAt {
-                    offset: 0,
-                    op: ByteOp::Eq { value: 1 },
-                },
-            ],
-        });
-        assert_eq!(combo, vec!["帧长 = 8 且 字节[0] == 01"]);
-    }
-
-    /// 回复摘要只有一种形态
-    #[test]
-    fn test_reply_summary() {
-        let payload = ReplyPayload {
-            text: "ok".to_string(),
-            hex_mode: false,
-            codec: RuleCodec::Inherit,
-        };
-        assert_eq!(format_reply_summary(&payload), "回复 ok (文本, 继承)");
-
-        // 超长文本截断（列表一行放不下）
-        let long = ReplyPayload {
-            text: "x".repeat(50),
-            hex_mode: true,
-            codec: RuleCodec::Raw,
-        };
-        let summary = format_reply_summary(&long);
-        assert!(summary.ends_with("… (Hex, 原样)"), "实际: {}", summary);
     }
 
     /// 应答载荷直接序列化为 `payload` 字段（不再有动作枚举包装）

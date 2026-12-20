@@ -331,7 +331,11 @@ mod tests {
         };
         let error = compile_chart(&view).unwrap_err();
         assert_eq!(error.axis, ChartAxis::X);
-        assert!(error.describe().starts_with("横轴 "), "{}", error.describe());
+        assert!(
+            error.describe().starts_with("横轴 "),
+            "{}",
+            error.describe()
+        );
     }
 
     /// 图表与管道同一套语言：取字段写法必须能编译

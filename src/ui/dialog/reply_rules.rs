@@ -34,9 +34,8 @@ use rust_i18n::t;
 use std::collections::HashSet;
 
 use crate::app::NetAssistantApp;
-use crate::reply::model::{
-    ReplyRule, Severity, format_matcher_summary, format_reply_summary, validate_rule,
-};
+use crate::reply::model::{ReplyRule, Severity, validate_rule};
+use crate::reply::summary::{matcher_summary, reply_summary};
 
 use super::{
     dialog_content_max_height, dialog_height, open_reply_rule_copy_dialog,
@@ -557,8 +556,8 @@ fn render_rule_row(
     theme: &Theme,
 ) -> Div {
     let rule_id = rule.id.clone();
-    let summary = format_matcher_summary(&rule.matcher).join(" 且 ");
-    let action = format_reply_summary(&rule.payload);
+    let summary = matcher_summary(&rule.matcher);
+    let action = reply_summary(&rule.payload);
     let enabled = rule.enabled;
 
     // ===== 中间: 标题 + 条件 + 动作 + 错误 =====

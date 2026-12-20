@@ -832,8 +832,8 @@ fn cookbook_cases() {
 /// `float(json_parse["a"])` 对 `{"a":67}` 取到 67 —— 图表对话框生成的正是这个写法。
 #[test]
 fn cookbook_chart_json_field() {
-    let expr = super::store::compile_chart_expr(r#"float(json_parse["a"])"#)
-        .expect("图表表达式应可编译");
+    let expr =
+        super::store::compile_chart_expr(r#"float(json_parse["a"])"#).expect("图表表达式应可编译");
     let keys: HashMap<String, Arc<str>> = HashMap::new();
     let at: DateTime<Utc> = DateTime::from_timestamp(RX_AT, 0).expect("固定时间");
     let input = eval::EvalInput {

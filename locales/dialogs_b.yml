@@ -2734,3 +2734,271 @@ rename_connection:
     ru: "Отмена"
     pt-BR: "Cancelar"
     es: "Cancelar"
+
+# 回复规则的人可读文案（条件摘要 / 应答摘要 / 调试面板谓词标签）
+# 数据层（reply/model.rs、reply/matcher.rs）不产出自然语言，全部走这里。
+reply_summary:
+  match_all:
+    zh-CN: 匹配全部报文
+    en: Any message
+    ja: "すべてのメッセージに一致"
+    de: "Alle Nachrichten"
+    ru: "Любое сообщение"
+    pt-BR: "Qualquer mensagem"
+    es: "Cualquier mensaje"
+  join_and:
+    zh-CN: " 且 "
+    en: " and "
+    ja: " かつ "
+    de: " und "
+    ru: " и "
+    pt-BR: " e "
+    es: " y "
+  join_or:
+    zh-CN: " 或 "
+    en: " or "
+    ja: " または "
+    de: " oder "
+    ru: " или "
+    pt-BR: " ou "
+    es: " o "
+  not:
+    zh-CN: "非(%{inner})"
+    en: "NOT (%{inner})"
+    ja: "否定(%{inner})"
+    de: "NICHT (%{inner})"
+    ru: "НЕ (%{inner})"
+    pt-BR: "NÃO (%{inner})"
+    es: "NO (%{inner})"
+  contains:
+    zh-CN: "包含 %{pattern}"
+    en: "contains %{pattern}"
+    ja: "%{pattern} を含む"
+    de: "enthält %{pattern}"
+    ru: "содержит %{pattern}"
+    pt-BR: "contém %{pattern}"
+    es: "contiene %{pattern}"
+  fixed_exact:
+    zh-CN: "定长精确 %{len} 字节 = %{pattern}"
+    en: "fixed exact %{len} bytes = %{pattern}"
+    ja: "固定長完全一致 %{len} バイト = %{pattern}"
+    de: "exakt %{len} Bytes = %{pattern}"
+    ru: "точно %{len} байт = %{pattern}"
+    pt-BR: "exato %{len} bytes = %{pattern}"
+    es: "exacto %{len} bytes = %{pattern}"
+  fixed_mask:
+    zh-CN: "定长模糊 %{len} 字节 ≈ %{pattern}"
+    en: "fixed masked %{len} bytes ≈ %{pattern}"
+    ja: "固定長マスク %{len} バイト ≈ %{pattern}"
+    de: "maskiert %{len} Bytes ≈ %{pattern}"
+    ru: "маска %{len} байт ≈ %{pattern}"
+    pt-BR: "mascarado %{len} bytes ≈ %{pattern}"
+    es: "enmascarado %{len} bytes ≈ %{pattern}"
+  prefix_range:
+    zh-CN: "前缀 %{prefix} · 长度 %{min}..%{max}"
+    en: "prefix %{prefix} · length %{min}..%{max}"
+    ja: "プレフィックス %{prefix} · 長さ %{min}..%{max}"
+    de: "Präfix %{prefix} · Länge %{min}..%{max}"
+    ru: "префикс %{prefix} · длина %{min}..%{max}"
+    pt-BR: "prefixo %{prefix} · comprimento %{min}..%{max}"
+    es: "prefijo %{prefix} · longitud %{min}..%{max}"
+  frame_len_eq:
+    zh-CN: "帧长 = %{len}"
+    en: "frame length = %{len}"
+    ja: "フレーム長 = %{len}"
+    de: "Frame-Länge = %{len}"
+    ru: "длина кадра = %{len}"
+    pt-BR: "comprimento do quadro = %{len}"
+    es: "longitud de trama = %{len}"
+  frame_len_range:
+    zh-CN: "帧长 %{min}..%{max}"
+    en: "frame length %{min}..%{max}"
+    ja: "フレーム長 %{min}..%{max}"
+    de: "Frame-Länge %{min}..%{max}"
+    ru: "длина кадра %{min}..%{max}"
+    pt-BR: "comprimento do quadro %{min}..%{max}"
+    es: "longitud de trama %{min}..%{max}"
+  byte_at:
+    zh-CN: "字节[%{offset}] %{op}"
+    en: "byte[%{offset}] %{op}"
+    ja: "バイト[%{offset}] %{op}"
+    de: "Byte[%{offset}] %{op}"
+    ru: "байт[%{offset}] %{op}"
+    pt-BR: "byte[%{offset}] %{op}"
+    es: "byte[%{offset}] %{op}"
+  suffix:
+    zh-CN: "帧尾 %{pattern}"
+    en: "suffix %{pattern}"
+    ja: "末尾 %{pattern}"
+    de: "Suffix %{pattern}"
+    ru: "суффикс %{pattern}"
+    pt-BR: "sufixo %{pattern}"
+    es: "sufijo %{pattern}"
+  regex:
+    zh-CN: "正则 /%{pattern}/"
+    en: "regex /%{pattern}/"
+    ja: "正規表現 /%{pattern}/"
+    de: "Regex /%{pattern}/"
+    ru: "регулярное выражение /%{pattern}/"
+    pt-BR: "regex /%{pattern}/"
+    es: "regex /%{pattern}/"
+  from:
+    zh-CN: "来源 ∈ [%{addrs}]"
+    en: "from ∈ [%{addrs}]"
+    ja: "送信元 ∈ [%{addrs}]"
+    de: "Quelle ∈ [%{addrs}]"
+    ru: "источник ∈ [%{addrs}]"
+    pt-BR: "origem ∈ [%{addrs}]"
+    es: "origen ∈ [%{addrs}]"
+  json_exists:
+    zh-CN: "JSON($.%{path}) 存在"
+    en: "JSON($.%{path}) exists"
+    ja: "JSON($.%{path}) が存在"
+    de: "JSON($.%{path}) vorhanden"
+    ru: "JSON($.%{path}) существует"
+    pt-BR: "JSON($.%{path}) existe"
+    es: "JSON($.%{path}) existe"
+  json_cmp:
+    zh-CN: "JSON($.%{path}) %{op} %{value}"
+    en: "JSON($.%{path}) %{op} %{value}"
+    ja: "JSON($.%{path}) %{op} %{value}"
+    de: "JSON($.%{path}) %{op} %{value}"
+    ru: "JSON($.%{path}) %{op} %{value}"
+    pt-BR: "JSON($.%{path}) %{op} %{value}"
+    es: "JSON($.%{path}) %{op} %{value}"
+  checksum_valid:
+    zh-CN: "%{algorithm} 校验有效（%{at}）"
+    en: "%{algorithm} checksum valid (%{at})"
+    ja: "%{algorithm} チェックサム有効（%{at}）"
+    de: "%{algorithm} Prüfsumme gültig (%{at})"
+    ru: "%{algorithm} контрольная сумма верна (%{at})"
+    pt-BR: "%{algorithm} checksum válido (%{at})"
+    es: "%{algorithm} suma de verificación válida (%{at})"
+  empty_pattern:
+    zh-CN: "(空)"
+    en: "(empty)"
+    ja: "（空）"
+    de: "(leer)"
+    ru: "(пусто)"
+    pt-BR: "(vazio)"
+    es: "(vacío)"
+  reply:
+    zh-CN: "回复 %{text} (%{mode}, %{codec})"
+    en: "Reply %{text} (%{mode}, %{codec})"
+    ja: "応答 %{text} (%{mode}, %{codec})"
+    de: "Antwort %{text} (%{mode}, %{codec})"
+    ru: "Ответ %{text} (%{mode}, %{codec})"
+    pt-BR: "Resposta %{text} (%{mode}, %{codec})"
+    es: "Respuesta %{text} (%{mode}, %{codec})"
+  checksum_at_fixed:
+    zh-CN: "偏移 %{offset} 宽 %{width} 字节"
+    en: "offset %{offset}, width %{width} bytes"
+    ja: "オフセット %{offset} 幅 %{width} バイト"
+    de: "Offset %{offset}, Breite %{width} Bytes"
+    ru: "смещение %{offset}, ширина %{width} байт"
+    pt-BR: "deslocamento %{offset}, largura %{width} bytes"
+    es: "desplazamiento %{offset}, ancho %{width} bytes"
+  checksum_at_trailing:
+    zh-CN: "末尾倒数 %{n} 起 %{width} 字节"
+    en: "%{width} bytes ending %{n} before the tail"
+    ja: "末尾から %{n} 番目から %{width} バイト"
+    de: "%{width} Bytes ab %{n}. von hinten"
+    ru: "%{width} байт с %{n}-го с конца"
+    pt-BR: "%{width} bytes a partir de %{n} do fim"
+    es: "%{width} bytes desde %{n} del final"
+  frame_len_from_byte:
+    zh-CN: "帧长 = %{base} + %{width}([%{offset}] %{endian})"
+    en: "frame length = %{base} + %{width}([%{offset}] %{endian})"
+    ja: "フレーム長 = %{base} + %{width}([%{offset}] %{endian})"
+    de: "Frame-Länge = %{base} + %{width}([%{offset}] %{endian})"
+    ru: "длина кадра = %{base} + %{width}([%{offset}] %{endian})"
+    pt-BR: "comprimento do quadro = %{base} + %{width}([%{offset}] %{endian})"
+    es: "longitud de trama = %{base} + %{width}([%{offset}] %{endian})"
+  json_op_contains:
+    zh-CN: 包含
+    en: contains
+    ja: "含む"
+    de: "enthält"
+    ru: "содержит"
+    pt-BR: "contém"
+    es: "contiene"
+  json_op_exists:
+    zh-CN: 存在
+    en: exists
+    ja: "存在"
+    de: "vorhanden"
+    ru: "существует"
+    pt-BR: "existe"
+    es: "existe"
+  label_all:
+    zh-CN: 全部满足
+    en: all of
+    ja: "すべて満たす"
+    de: "alle erfüllt"
+    ru: "все условия"
+    pt-BR: "todos"
+    es: "todos"
+  label_any:
+    zh-CN: 任一满足
+    en: any of
+    ja: "いずれかを満たす"
+    de: "eines erfüllt"
+    ru: "любое условие"
+    pt-BR: "qualquer"
+    es: "cualquiera"
+  label_not:
+    zh-CN: 非
+    en: NOT
+    ja: "否定"
+    de: "NICHT"
+    ru: "НЕ"
+    pt-BR: "NÃO"
+    es: "NO"
+  label_fixed_mask:
+    zh-CN: "定长模糊 %{len} 字节 ≈ %{pattern} 掩码 %{mask}"
+    en: "fixed masked %{len} bytes ≈ %{pattern} mask %{mask}"
+    ja: "固定長マスク %{len} バイト ≈ %{pattern} マスク %{mask}"
+    de: "maskiert %{len} Bytes ≈ %{pattern} Maske %{mask}"
+    ru: "маска %{len} байт ≈ %{pattern} маска %{mask}"
+    pt-BR: "mascarado %{len} bytes ≈ %{pattern} máscara %{mask}"
+    es: "enmascarado %{len} bytes ≈ %{pattern} máscara %{mask}"
+  label_prefix_range:
+    zh-CN: "前缀 %{prefix} 长度 %{min}..%{max} 约束 %{n}"
+    en: "prefix %{prefix} length %{min}..%{max} constraints %{n}"
+    ja: "プレフィックス %{prefix} 長さ %{min}..%{max} 制約 %{n}"
+    de: "Präfix %{prefix} Länge %{min}..%{max} Bedingungen %{n}"
+    ru: "префикс %{prefix} длина %{min}..%{max} условий %{n}"
+    pt-BR: "prefixo %{prefix} comprimento %{min}..%{max} restrições %{n}"
+    es: "prefijo %{prefix} longitud %{min}..%{max} restricciones %{n}"
+  label_length:
+    zh-CN: "长度 %{min}..%{max}"
+    en: "length %{min}..%{max}"
+    ja: "長さ %{min}..%{max}"
+    de: "Länge %{min}..%{max}"
+    ru: "длина %{min}..%{max}"
+    pt-BR: "comprimento %{min}..%{max}"
+    es: "longitud %{min}..%{max}"
+  label_skipped:
+    zh-CN: 未求值
+    en: not evaluated
+    ja: "未評価"
+    de: "nicht ausgewertet"
+    ru: "не вычислялось"
+    pt-BR: "não avaliado"
+    es: "no evaluado"
+  label_not_pass:
+    zh-CN: 子条件成立
+    en: sub-condition true
+    ja: "子条件が成立"
+    de: "Teilbedingung erfüllt"
+    ru: "под-условие истинно"
+    pt-BR: "subcondição verdadeira"
+    es: "subcondición verdadera"
+  label_not_fail:
+    zh-CN: 子条件不成立
+    en: sub-condition false
+    ja: "子条件が不成立"
+    de: "Teilbedingung nicht erfüllt"
+    ru: "под-условие ложно"
+    pt-BR: "subcondição falsa"
+    es: "subcondición falsa"

@@ -6430,7 +6430,8 @@ impl NetAssistantApp {
                                         step.step, step.label, step.type_name, step.text
                                     ));
                                 }
-                                text.push_str("── 结果 ──\n");
+                                text.push_str(&t!("pipeline_editor.preview_result"));
+                                text.push('\n');
                                 text.push_str(&out.value.to_text());
                                 text
                             }
@@ -6715,7 +6716,9 @@ impl NetAssistantApp {
                 main: None,
                 keys: &pipeline.keys,
             };
-            eval::run(&pipeline.program, &input).ok().map(|out| out.value)
+            eval::run(&pipeline.program, &input)
+                .ok()
+                .map(|out| out.value)
         });
         let (keys, source) = match compiled {
             Some(pipeline) => (
@@ -6726,7 +6729,10 @@ impl NetAssistantApp {
                 )
                 .to_string(),
             ),
-            None => (HashMap::new(), t!("chart_view.probe_source_raw").to_string()),
+            None => (
+                HashMap::new(),
+                t!("chart_view.probe_source_raw").to_string(),
+            ),
         };
         Some(ChartContext {
             pipeline_failed: compiled.is_some() && pipeline_main.is_none(),
@@ -7215,6 +7221,15 @@ impl NetAssistantApp {
 
         // 刷新常驻输入框（连接对话框 / 工具箱）的 placeholder
         self.refresh_placeholders(window, cx);
+
+        // 刷新侧栏连接列表搜索框的 placeholder（它不属于任何 tab，需单独刷新）
+        self.connection_search_input.update(cx, |input, cx| {
+            input.set_placeholder(
+                t!("connection_panel.search_placeholder").to_string(),
+                window,
+                cx,
+            )
+        });
 
         // 刷新各 tab 常驻输入框的 placeholder（搜索框 / 消息输入框 / MQTT 发布主题）
         for tab in self.connection_tabs.values_mut() {

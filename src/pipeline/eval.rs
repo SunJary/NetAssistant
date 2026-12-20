@@ -8,6 +8,7 @@ use super::codec::{digest, encoding, sym};
 use super::parse::{Arg, BinaryOp, Expr, Stmt, StmtKind, UnaryOp};
 use super::value::Value;
 use chrono::{DateTime, Local, TimeZone, Utc};
+use rust_i18n::t;
 use serde_json::Value as Json;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -94,7 +95,7 @@ pub fn run(program: &[Stmt], input: &EvalInput<'_>) -> Result<RunOutput, StepFai
                 let value = eval_expr(expr, &mut ctx, 0).map_err(fail)?;
                 trace.push(StepTrace {
                     step: stmt.step,
-                    label: "主值".to_string(),
+                    label: t!("pipeline_editor.steps_main").to_string(),
                     type_name: value.type_name(),
                     text: preview(&value),
                 });

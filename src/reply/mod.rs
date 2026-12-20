@@ -6,6 +6,7 @@
 //   matcher.rs  evaluate() 纯函数匹配器 + MatchTrace 匹配轨迹
 //   store.rs    ReplyRulesStore 运行期状态（无锁快速路径 + 原子命中计数）
 //   exec.rs     handle_frame() / render_reply()：副作用在此收口
+//   summary.rs  人可读文案（条件摘要 / 应答摘要 / 调试面板谓词标签，随界面语言）
 //   expr.rs     单表达式引擎（`${= ... }`）
 //
 // **本模块不 `use gpui`**：规则模型、匹配器、求值器全部可无头单测。
@@ -17,6 +18,7 @@ pub mod frame;
 pub mod matcher;
 pub mod model;
 pub mod store;
+pub mod summary;
 pub mod transfer;
 
 /// 精简的再导出面：只暴露"跨模块确实会用到"的少数类型。

@@ -225,7 +225,7 @@ impl Message {
         match message_type {
             MessageType::Text => match std::str::from_utf8(raw_data) {
                 Ok(text) => text.to_string(),
-                Err(_) => "[非UTF-8数据]".to_string(),
+                Err(_) => t!("message.non_utf8").to_string(),
             },
             MessageType::Hex => raw_data
                 .iter()
@@ -261,7 +261,7 @@ impl Message {
         match self.message_type {
             MessageType::Text => match std::str::from_utf8(&self.raw_data) {
                 Ok(text) => Cow::Borrowed(text),
-                Err(_) => Cow::Borrowed("[非UTF-8数据]"),
+                Err(_) => Cow::Owned(t!("message.non_utf8").to_string()),
             },
             MessageType::Hex => Cow::Owned(Self::compute_content(&self.raw_data, MessageType::Hex)),
         }
@@ -347,8 +347,10 @@ impl Message {
     /// 失败/未处理时的占位文本（不泄漏原始密文，避免误以为是明文）
     fn status_text(&self, status: PipeStatus) -> Arc<str> {
         match status {
-            PipeStatus::Failed { step } => Arc::from(format!("[管道失败：第 {} 步]", step)),
-            PipeStatus::Skipped => Arc::from("[管道未处理]"),
+            PipeStatus::Failed { step } => {
+                Arc::from(t!("message.pipe_failed_inline", step = step).to_string())
+            }
+            PipeStatus::Skipped => Arc::from(t!("message.pipe_skipped_inline").to_string()),
             PipeStatus::Ok => self.raw_text(),
         }
     }
@@ -639,6 +641,7 @@ impl MessageListState {
 #[cfg(test)]
 mod tests {
     use super::{Message, MessageDirection, MessageDisplayMode, MessageListState, MessageType};
+    use rust_i18n::t;
     use std::sync::Arc;
 
     #[test]
@@ -831,8 +834,11 @@ mod tests {
             vec![0xff, 0xfe],
             MessageType::Text,
         );
-        assert_eq!(bad.raw_text_transient().as_ref(), "[非UTF-8数据]");
-        assert_eq!(&*bad.raw_text(), "[非UTF-8数据]");
+        assert_eq!(
+            bad.raw_text_transient().as_ref(),
+            t!("message.non_utf8").to_string()
+        );
+        assert_eq!(&*bad.raw_text(), t!("message.non_utf8").to_string());
     }
 
     /// A1：Raw 槽常驻，交替取 raw_text 与格式化文本不再互相踢槽。
@@ -888,7 +894,10 @@ mod tests {
             status: super::PipeStatus::Failed { step: 2 },
         });
         let text = message.pipeline_text(7, MessageDisplayMode::Normal, || None);
-        assert_eq!(&*text, "[管道失败：第 2 步]");
+        assert_eq!(
+            &*text,
+            t!("message.pipe_failed_inline", step = 2).to_string()
+        );
         assert_eq!(
             super::PipeStatus::Failed { step: 2 }.badge().as_deref(),
             Some("管道失败 · 第 2 步")
