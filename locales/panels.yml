@@ -3211,332 +3211,972 @@ pipeline_editor:
   title:
     zh-CN: 展示管道
     en: Display pipelines
+    ja: "表示パイプライン"
+    de: "Anzeige-Pipelines"
+    ru: "Пайплайны отображения"
+    pt-BR: "Pipelines de exibição"
+    es: "Pipelines de visualización"
   name_label:
     zh-CN: 管道名称
     en: Pipeline name
+    ja: "パイプライン名"
+    de: "Pipeline-Name"
+    ru: "Название пайплайна"
+    pt-BR: "Nome do pipeline"
+    es: "Nombre del pipeline"
   name_placeholder:
     zh-CN: 例如：设备上报 + 入库延迟
     en: e.g. device telemetry + ingest delay
+    ja: "例：デバイス報告 + 取り込み遅延"
+    de: "z. B. Geräte-Telemetrie + Erfassungslatenz"
+    ru: "например: телеметрия устройства + задержка приёма"
+    pt-BR: "ex.: telemetria do dispositivo + atraso de ingestão"
+    es: "p. ej. telemetría del dispositivo + latencia de ingesta"
   name_required:
     zh-CN: 管道名称不能为空
     en: Pipeline name is required
+    ja: "パイプライン名を入力してください"
+    de: "Pipeline-Name darf nicht leer sein"
+    ru: "Название пайплайна не может быть пустым"
+    pt-BR: "O nome do pipeline é obrigatório"
+    es: "El nombre del pipeline es obligatorio"
   steps_label:
     zh-CN: 步骤（一行一步；用 let 绑定变量，用 set 写回 JSON）
     en: Steps (one per line; let binds a variable, set writes back JSON)
+    ja: "ステップ（1 行に 1 ステップ。let で変数をバインドし、set で JSON に書き戻します）"
+    de: "Schritte (einer pro Zeile; let bindet eine Variable, set schreibt in JSON zurück)"
+    ru: "Шаги (по одному в строке; let привязывает переменную, set записывает обратно в JSON)"
+    pt-BR: "Passos (um por linha; let vincula uma variável, set grava de volta no JSON)"
+    es: "Pasos (uno por línea; let vincula una variable y set la escribe de vuelta en el JSON)"
   steps_placeholder:
     zh-CN: "base64_decode\naes_decrypt(key: hex_decode(secret.device_key), mode: \"cbc\", iv_hex: \"000102030405060708090a0b0c0d0e0f\", padding: \"pkcs7\")\njson_parse\nset(\"/delay_s\", seconds_between(rx.received_at, parse_time(get(\"/ts\"), \"%Y-%m-%d %H:%M:%S\")))"
     en: "base64_decode\naes_decrypt(key: hex_decode(secret.device_key), mode: \"cbc\", iv_hex: \"000102030405060708090a0b0c0d0e0f\", padding: \"pkcs7\")\njson_parse\nset(\"/delay_s\", seconds_between(rx.received_at, parse_time(get(\"/ts\"), \"%Y-%m-%d %H:%M:%S\")))"
+    ja: "base64_decode\naes_decrypt(key: hex_decode(secret.device_key), mode: \"cbc\", iv_hex: \"000102030405060708090a0b0c0d0e0f\", padding: \"pkcs7\")\njson_parse\nset(\"/delay_s\", seconds_between(rx.received_at, parse_time(get(\"/ts\"), \"%Y-%m-%d %H:%M:%S\")))"
+    de: "base64_decode\naes_decrypt(key: hex_decode(secret.device_key), mode: \"cbc\", iv_hex: \"000102030405060708090a0b0c0d0e0f\", padding: \"pkcs7\")\njson_parse\nset(\"/delay_s\", seconds_between(rx.received_at, parse_time(get(\"/ts\"), \"%Y-%m-%d %H:%M:%S\")))"
+    ru: "base64_decode\naes_decrypt(key: hex_decode(secret.device_key), mode: \"cbc\", iv_hex: \"000102030405060708090a0b0c0d0e0f\", padding: \"pkcs7\")\njson_parse\nset(\"/delay_s\", seconds_between(rx.received_at, parse_time(get(\"/ts\"), \"%Y-%m-%d %H:%M:%S\")))"
+    pt-BR: "base64_decode\naes_decrypt(key: hex_decode(secret.device_key), mode: \"cbc\", iv_hex: \"000102030405060708090a0b0c0d0e0f\", padding: \"pkcs7\")\njson_parse\nset(\"/delay_s\", seconds_between(rx.received_at, parse_time(get(\"/ts\"), \"%Y-%m-%d %H:%M:%S\")))"
+    es: "base64_decode\naes_decrypt(key: hex_decode(secret.device_key), mode: \"cbc\", iv_hex: \"000102030405060708090a0b0c0d0e0f\", padding: \"pkcs7\")\njson_parse\nset(\"/delay_s\", seconds_between(rx.received_at, parse_time(get(\"/ts\"), \"%Y-%m-%d %H:%M:%S\")))"
   key_label:
     zh-CN: 密钥（保存到系统钥匙串；配置只记录名称）
     en: Key (stored in the system keychain; config only keeps the name)
+    ja: "鍵（システムキーチェーンに保存。設定には名前のみを記録します）"
+    de: "Schlüssel (im System-Schlüsselbund gespeichert; die Konfiguration speichert nur den Namen)"
+    ru: "Ключ (хранится в системной связке ключей; в конфигурации указывается только название)"
+    pt-BR: "Chave (armazenada no chaveiro do sistema; a configuração guarda apenas o nome)"
+    es: "Clave (se guarda en el llavero del sistema; la configuración solo guarda el nombre)"
   key_name_placeholder:
     zh-CN: 密钥名称
     en: Key name
+    ja: "鍵の名前"
+    de: "Schlüsselname"
+    ru: "Название ключа"
+    pt-BR: "Nome da chave"
+    es: "Nombre de la clave"
   key_value_placeholder:
     zh-CN: "密钥内容（原样保存，使用时用 hex_decode 解析）"
     en: "Key value (stored as-is; decode with hex_decode when used)"
+    ja: "鍵の内容（そのまま保存。使用時は hex_decode で解析）"
+    de: "Schlüsselwert (unverändert gespeichert; bei Verwendung mit hex_decode dekodieren)"
+    ru: "Значение ключа (сохраняется как есть; при использовании декодируйте через hex_decode)"
+    pt-BR: "Valor da chave (armazenado como está; decodifique com hex_decode ao usar)"
+    es: "Valor de la clave (se guarda tal cual; al usarla, decodifícala con hex_decode)"
   key_required:
     zh-CN: 密钥名称与内容都不能为空
     en: Key name and value are required
+    ja: "鍵の名前と内容はどちらも空にできません"
+    de: "Schlüsselname und -wert dürfen nicht leer sein"
+    ru: "Название и значение ключа не могут быть пустыми"
+    pt-BR: "O nome e o valor da chave são obrigatórios"
+    es: "El nombre y el valor de la clave son obligatorios"
   key_saved:
     zh-CN: 密钥已保存
     en: Key saved
+    ja: "鍵を保存しました"
+    de: "Schlüssel gespeichert"
+    ru: "Ключ сохранён"
+    pt-BR: "Chave salva"
+    es: "Clave guardada"
   save_key:
     zh-CN: 保存密钥
     en: Save key
+    ja: "鍵を保存"
+    de: "Schlüssel speichern"
+    ru: "Сохранить ключ"
+    pt-BR: "Salvar chave"
+    es: "Guardar clave"
   key_deleted:
     zh-CN: 已删除密钥 %{name}
     en: Deleted key %{name}
+    ja: "鍵 %{name} を削除しました"
+    de: "Schlüssel %{name} gelöscht"
+    ru: "Ключ %{name} удалён"
+    pt-BR: "Chave %{name} excluída"
+    es: "Clave %{name} eliminada"
   tab_functions:
     zh-CN: 函数
     en: Functions
+    ja: "関数"
+    de: "Funktionen"
+    ru: "Функции"
+    pt-BR: "Funções"
+    es: "Funciones"
   tab_keys:
     zh-CN: 密钥
     en: Keys
+    ja: "鍵"
+    de: "Schlüssel"
+    ru: "Ключи"
+    pt-BR: "Chaves"
+    es: "Claves"
   tab_doc:
     zh-CN: 文档
     en: Docs
+    ja: "ドキュメント"
+    de: "Dokumentation"
+    ru: "Документация"
+    pt-BR: "Documentação"
+    es: "Documentación"
   view_doc:
     zh-CN: 文档
     en: Docs
+    ja: "ドキュメント"
+    de: "Dokumentation"
+    ru: "Документация"
+    pt-BR: "Documentação"
+    es: "Documentación"
   doc_online:
     zh-CN: 在官网查看
     en: View online
+    ja: "公式サイトで見る"
+    de: "Online ansehen"
+    ru: "Открыть на сайте"
+    pt-BR: "Ver online"
+    es: "Ver en línea"
   doc_window:
     zh-CN: 大窗查看
     en: Larger view
+    ja: "大ウィンドウで見る"
+    de: "In großem Fenster ansehen"
+    ru: "Открыть в большом окне"
+    pt-BR: "Ver em janela maior"
+    es: "Ver en ventana grande"
   function_search_placeholder:
     zh-CN: 搜索函数…
     en: Search functions…
+    ja: "関数を検索…"
+    de: "Funktionen suchen…"
+    ru: "Поиск функций…"
+    pt-BR: "Pesquisar funções…"
+    es: "Buscar funciones…"
   function_empty:
     zh-CN: 没有匹配的函数
     en: No matching function
+    ja: "一致する関数がありません"
+    de: "Keine passende Funktion"
+    ru: "Нет подходящих функций"
+    pt-BR: "Nenhuma função correspondente"
+    es: "No hay funciones coincidentes"
   function_clear:
     zh-CN: 清除筛选
     en: Clear filters
+    ja: "フィルターをクリア"
+    de: "Filter zurücksetzen"
+    ru: "Сбросить фильтры"
+    pt-BR: "Limpar filtros"
+    es: "Borrar filtros"
   preview_label:
     zh-CN: 预览（改动后自动刷新，取最近一条接收消息）
     en: Preview (auto-refreshes after edits, last received message)
+    ja: "プレビュー（編集後に自動更新、最後の受信メッセージを使用）"
+    de: "Vorschau (aktualisiert automatisch nach Änderungen, letzte Empfangsnachricht)"
+    ru: "Предпросмотр (обновляется автоматически после изменений, последнее принятое сообщение)"
+    pt-BR: "Prévia (atualiza automaticamente após edições, última mensagem recebida)"
+    es: "Vista previa (se actualiza automáticamente al editar, último mensaje recibido)"
   preview_empty:
     zh-CN: 改动步骤后自动运行预览
     en: Edit the steps to run the preview
+    ja: "ステップを編集すると自動的にプレビューが実行されます"
+    de: "Schritte bearbeiten, um die Vorschau auszuführen"
+    ru: "Измените шаги, чтобы запустить предпросмотр"
+    pt-BR: "Edite os passos para executar a prévia"
+    es: "Edita los pasos para ejecutar la vista previa"
   preview_no_message:
     zh-CN: 当前没有接收消息可预览
     en: No received message to preview
+    ja: "プレビューできる受信メッセージがありません"
+    de: "Keine Empfangsnachricht zur Vorschau vorhanden"
+    ru: "Нет принятого сообщения для предпросмотра"
+    pt-BR: "Nenhuma mensagem recebida para pré-visualizar"
+    es: "No hay ningún mensaje recibido para previsualizar"
   steps_main:
     zh-CN: 主值
     en: main value
+    ja: "主値"
+    de: "Hauptwert"
+    ru: "Основное значение"
+    pt-BR: "Valor principal"
+    es: "Valor principal"
   preview_result:
     zh-CN: "── 结果 ──"
     en: "── Result ──"
+    ja: "── 結果 ──"
+    de: "── Ergebnis ──"
+    ru: "── Результат ──"
+    pt-BR: "── Resultado ──"
+    es: "── Resultado ──"
   new:
     zh-CN: + 新建管道
     en: + New pipeline
+    ja: "+ 新規パイプライン"
+    de: "+ Neue Pipeline"
+    ru: "+ Новый пайплайн"
+    pt-BR: "+ Novo pipeline"
+    es: "+ Nuevo pipeline"
   save:
     zh-CN: 保存
     en: Save
+    ja: "保存"
+    de: "Speichern"
+    ru: "Сохранить"
+    pt-BR: "Salvar"
+    es: "Guardar"
   saved:
     zh-CN: 已保存
     en: Saved
+    ja: "保存しました"
+    de: "Gespeichert"
+    ru: "Сохранено"
+    pt-BR: "Salvo"
+    es: "Guardado"
   delete:
     zh-CN: 删除
     en: Delete
+    ja: "削除"
+    de: "Löschen"
+    ru: "Удалить"
+    pt-BR: "Excluir"
+    es: "Eliminar"
   deleted:
     zh-CN: 已删除
     en: Deleted
+    ja: "削除しました"
+    de: "Gelöscht"
+    ru: "Удалено"
+    pt-BR: "Excluído"
+    es: "Eliminado"
   close:
     zh-CN: 关闭
     en: Close
+    ja: "閉じる"
+    de: "Schließen"
+    ru: "Закрыть"
+    pt-BR: "Fechar"
+    es: "Cerrar"
   help:
     zh-CN: 语法帮助
     en: Syntax help
+    ja: "構文ヘルプ"
+    de: "Syntaxhilfe"
+    ru: "Справка по синтаксису"
+    pt-BR: "Ajuda de sintaxe"
+    es: "Ayuda de sintaxis"
+  tag_decrypt:
+    zh-CN: 解密
+    en: Decrypt
+    ja: "復号"
+    de: "Entschlüsseln"
+    ru: "Расшифровка"
+    pt-BR: "Descriptografar"
+    es: "Descifrar"
+  tag_encrypt:
+    zh-CN: 加密
+    en: Encrypt
+    ja: "暗号化"
+    de: "Verschlüsseln"
+    ru: "Шифрование"
+    pt-BR: "Criptografar"
+    es: "Cifrar"
+  tag_compress:
+    zh-CN: 压缩
+    en: Compress
+    ja: "圧縮"
+    de: "Komprimieren"
+    ru: "Сжатие"
+    pt-BR: "Compactar"
+    es: "Comprimir"
+  tag_checksum:
+    zh-CN: 校验和
+    en: Checksum
+    ja: "チェックサム"
+    de: "Prüfsumme"
+    ru: "Контрольная сумма"
+    pt-BR: "Checksum"
+    es: "Suma de verificación"
+  tag_json:
+    zh-CN: JSON
+    en: JSON
+    ja: "JSON"
+    de: "JSON"
+    ru: "JSON"
+    pt-BR: "JSON"
+    es: "JSON"
+  tag_regex:
+    zh-CN: 正则
+    en: Regex
+    ja: "正規表現"
+    de: "Regex"
+    ru: "Регулярные выражения"
+    pt-BR: "Regex"
+    es: "Regex"
+  tag_time:
+    zh-CN: 时间
+    en: Time
+    ja: "時間"
+    de: "Zeit"
+    ru: "Время"
+    pt-BR: "Tempo"
+    es: "Tiempo"
+  tag_binary:
+    zh-CN: 取字节
+    en: Bytes
+    ja: "バイト取得"
+    de: "Bytes"
+    ru: "Байты"
+    pt-BR: "Bytes"
+    es: "Bytes"
 
 pipeline_help:
   title:
     zh-CN: 管道语法帮助
     en: Pipeline syntax help
+    ja: "パイプライン構文ヘルプ"
+    de: "Pipeline-Syntaxhilfe"
+    ru: "Справка по синтаксису пайплайнов"
+    pt-BR: "Ajuda de sintaxe do pipeline"
+    es: "Ayuda de sintaxis del pipeline"
   online:
     zh-CN: 在官网查看
     en: View online
+    ja: "公式サイトで見る"
+    de: "Online ansehen"
+    ru: "Открыть на сайте"
+    pt-BR: "Ver online"
+    es: "Ver en línea"
   close:
     zh-CN: 关闭
     en: Close
+    ja: "閉じる"
+    de: "Schließen"
+    ru: "Закрыть"
+    pt-BR: "Fechar"
+    es: "Cerrar"
 
 chart_view:
   title:
     zh-CN: 图表
     en: Chart
+    ja: "グラフ"
+    de: "Diagramm"
+    ru: "График"
+    pt-BR: "Gráfico"
+    es: "Gráfico"
   x_label:
     zh-CN: 横轴表达式
     en: X expression
+    ja: "横軸の式"
+    de: "X-Ausdruck"
+    ru: "Выражение оси X"
+    pt-BR: "Expressão do eixo X"
+    es: "Expresión del eje X"
   y_label:
     zh-CN: 纵轴表达式
     en: Y expression
+    ja: "縦軸の式"
+    de: "Y-Ausdruck"
+    ru: "Выражение оси Y"
+    pt-BR: "Expressão do eixo Y"
+    es: "Expresión del eje Y"
   display_label:
     zh-CN: 显示最近
     en: Show last
+    ja: "直近の表示"
+    de: "Letzte anzeigen"
+    ru: "Показать последние"
+    pt-BR: "Mostrar últimos"
+    es: "Mostrar últimos"
   display_choice:
     zh-CN: "%{n} 点"
     en: "%{n} pts"
+    ja: "%{n} 点"
+    de: "%{n} Punkte"
+    ru: "%{n} точек"
+    pt-BR: "%{n} pontos"
+    es: "%{n} puntos"
   x_placeholder:
     zh-CN: rx.received_at
     en: rx.received_at
+    ja: "rx.received_at"
+    de: "rx.received_at"
+    ru: "rx.received_at"
+    pt-BR: "rx.received_at"
+    es: "rx.received_at"
   y_placeholder:
     zh-CN: float(self)
     en: float(self)
+    ja: "float(self)"
+    de: "float(self)"
+    ru: "float(self)"
+    pt-BR: "float(self)"
+    es: "float(self)"
   pick_button:
     zh-CN: 取字段
     en: Fields
+    ja: "フィールド"
+    de: "Felder"
+    ru: "Поля"
+    pt-BR: "Campos"
+    es: "Campos"
   picker_title:
     zh-CN: 取字段
     en: Pick a field
+    ja: "フィールドを選択"
+    de: "Feld auswählen"
+    ru: "Выберите поле"
+    pt-BR: "Selecionar um campo"
+    es: "Elegir un campo"
   picker_hint:
     zh-CN: 点击插入到光标处；字段来自最近一条接收消息
     en: Click to insert at the cursor; fields come from the latest received message
+    ja: "クリックするとカーソル位置に挿入されます。フィールドは最後の受信メッセージから取得します"
+    de: "Klicken, um an der Cursorposition einzufügen; Felder stammen aus der letzten Empfangsnachricht"
+    ru: "Нажмите, чтобы вставить в позицию курсора; поля берутся из последнего принятого сообщения"
+    pt-BR: "Clique para inserir na posição do cursor; os campos vêm da última mensagem recebida"
+    es: "Haz clic para insertar en el cursor; los campos provienen del último mensaje recibido"
   picker_no_message:
     zh-CN: 没有可用的字段（还没有接收消息，或当前管道执行失败）
     en: No fields available (no message received yet, or the pipeline failed)
+    ja: "利用できるフィールドがありません（受信メッセージがない、または現在のパイプラインの実行に失敗しました）"
+    de: "Keine Felder verfügbar (noch keine Nachricht empfangen oder die aktuelle Pipeline schlägt fehl)"
+    ru: "Нет доступных полей (сообщение ещё не получено или текущий пайплайн завершился с ошибкой)"
+    pt-BR: "Nenhum campo disponível (nenhuma mensagem recebida ainda ou o pipeline atual falhou)"
+    es: "No hay campos disponibles (aún no se ha recibido ningún mensaje o el pipeline actual falló)"
   picker_no_json:
     zh-CN: 没有可选的字段（不是 JSON 对象或只含数组）
     en: No fields available (not a JSON object, or arrays only)
+    ja: "選択できるフィールドがありません（JSON オブジェクトではない、または配列のみです）"
+    de: "Keine Felder verfügbar (kein JSON-Objekt oder nur Arrays)"
+    ru: "Нет доступных полей (не JSON-объект или только массивы)"
+    pt-BR: "Nenhum campo disponível (não é um objeto JSON ou contém apenas arrays)"
+    es: "No hay campos disponibles (no es un objeto JSON o solo contiene matrices)"
   group_time:
     zh-CN: 时间与索引
     en: Time & index
+    ja: "時間とインデックス"
+    de: "Zeit & Index"
+    ru: "Время и индекс"
+    pt-BR: "Tempo e índice"
+    es: "Tiempo e índice"
   group_value:
     zh-CN: 主值
     en: Main value
+    ja: "主値"
+    de: "Hauptwert"
+    ru: "Основное значение"
+    pt-BR: "Valor principal"
+    es: "Valor principal"
   group_bytes:
     zh-CN: 原始字节（偏移）
     en: Raw bytes (offset)
+    ja: "元のバイト（オフセット）"
+    de: "Rohbytes (Offset)"
+    ru: "Исходные байты (смещение)"
+    pt-BR: "Bytes brutos (deslocamento)"
+    es: "Bytes sin procesar (desplazamiento)"
   group_json:
     zh-CN: JSON 字段
     en: JSON fields
+    ja: "JSON フィールド"
+    de: "JSON-Felder"
+    ru: "Поля JSON"
+    pt-BR: "Campos JSON"
+    es: "Campos JSON"
   desc_received_at:
     zh-CN: 接收时刻（epoch 秒），横轴默认
     en: Receive time (epoch seconds), default X
+    ja: "受信時刻（epoch 秒）、横軸の既定値"
+    de: "Empfangszeit (Epoch-Sekunden), Standard-X-Achse"
+    ru: "Время приёма (секунды epoch), ось X по умолчанию"
+    pt-BR: "Hora de recebimento (segundos epoch), padrão do eixo X"
+    es: "Hora de recepción (segundos epoch), eje X predeterminado"
   desc_rx_len:
     zh-CN: 原始帧字节数
     en: Raw frame length in bytes
+    ja: "元のフレームのバイト数"
+    de: "Länge des Rohframes in Bytes"
+    ru: "Длина исходного кадра в байтах"
+    pt-BR: "Tamanho do frame bruto em bytes"
+    es: "Longitud de la trama original en bytes"
   desc_float_self:
     zh-CN: 当前主值转数值
     en: Convert the main value to a number
+    ja: "現在の主値を数値に変換"
+    de: "Aktuellen Hauptwert in eine Zahl umwandeln"
+    ru: "Преобразовать текущее основное значение в число"
+    pt-BR: "Converter o valor principal atual em número"
+    es: "Convertir el valor principal actual en número"
   desc_json_parse:
     zh-CN: 把主值解析为 JSON
     en: Parse the main value as JSON
+    ja: "主値を JSON として解析"
+    de: "Hauptwert als JSON parsen"
+    ru: "Разобрать основное значение как JSON"
+    pt-BR: "Interpretar o valor principal como JSON"
+    es: "Analizar el valor principal como JSON"
   desc_u8:
     zh-CN: 偏移 0 处的 1 字节
     en: 1 byte at offset 0
+    ja: "オフセット 0 の 1 バイト"
+    de: "1 Byte bei Offset 0"
+    ru: "1 байт по смещению 0"
+    pt-BR: "1 byte no deslocamento 0"
+    es: "1 byte en el desplazamiento 0"
   desc_u16be:
     zh-CN: 偏移 0 处的 2 字节（大端）
     en: 2 bytes at offset 0 (big endian)
+    ja: "オフセット 0 の 2 バイト（ビッグエンディアン）"
+    de: "2 Bytes bei Offset 0 (Big Endian)"
+    ru: "2 байта по смещению 0 (big endian)"
+    pt-BR: "2 bytes no deslocamento 0 (big endian)"
+    es: "2 bytes en el desplazamiento 0 (big endian)"
   desc_u16le:
     zh-CN: 偏移 0 处的 2 字节（小端）
     en: 2 bytes at offset 0 (little endian)
+    ja: "オフセット 0 の 2 バイト（リトルエンディアン）"
+    de: "2 Bytes bei Offset 0 (Little Endian)"
+    ru: "2 байта по смещению 0 (little endian)"
+    pt-BR: "2 bytes no deslocamento 0 (little endian)"
+    es: "2 bytes en el desplazamiento 0 (little endian)"
   desc_u32be:
     zh-CN: 偏移 0 处的 4 字节（大端）
     en: 4 bytes at offset 0 (big endian)
+    ja: "オフセット 0 の 4 バイト（ビッグエンディアン）"
+    de: "4 Bytes bei Offset 0 (Big Endian)"
+    ru: "4 байта по смещению 0 (big endian)"
+    pt-BR: "4 bytes no deslocamento 0 (big endian)"
+    es: "4 bytes en el desplazamiento 0 (big endian)"
   desc_i32be:
     zh-CN: 偏移 0 处的有符号 4 字节（大端）
     en: Signed 4 bytes at offset 0 (big endian)
+    ja: "オフセット 0 の符号付き 4 バイト（ビッグエンディアン）"
+    de: "Vorzeichenbehaftete 4 Bytes bei Offset 0 (Big Endian)"
+    ru: "Знаковые 4 байта по смещению 0 (big endian)"
+    pt-BR: "4 bytes com sinal no deslocamento 0 (big endian)"
+    es: "4 bytes con signo en el desplazamiento 0 (big endian)"
   desc_f32be:
     zh-CN: 偏移 0 处的 32 位浮点（大端）
     en: 32-bit float at offset 0 (big endian)
+    ja: "オフセット 0 の 32 ビット浮動小数（ビッグエンディアン）"
+    de: "32-Bit-Gleitkommazahl bei Offset 0 (Big Endian)"
+    ru: "32-битное число с плавающей точкой по смещению 0 (big endian)"
+    pt-BR: "Float de 32 bits no deslocamento 0 (big endian)"
+    es: "Flotante de 32 bits en el desplazamiento 0 (big endian)"
   desc_bit:
     zh-CN: 第 0 位（0/1）
     en: Bit 0 (0/1)
+    ja: "ビット 0（0/1）"
+    de: "Bit 0 (0/1)"
+    ru: "Бит 0 (0/1)"
+    pt-BR: "Bit 0 (0/1)"
+    es: "Bit 0 (0/1)"
   desc_bits:
     zh-CN: 从第 0 位起取 4 位
     en: 4 bits starting at bit 0
+    ja: "ビット 0 から 4 ビット"
+    de: "4 Bits ab Bit 0"
+    ru: "4 бита начиная с бита 0"
+    pt-BR: "4 bits a partir do bit 0"
+    es: "4 bits desde el bit 0"
   template:
     zh-CN: 模板
     en: Templates
+    ja: "テンプレート"
+    de: "Vorlagen"
+    ru: "Шаблоны"
+    pt-BR: "Modelos"
+    es: "Plantillas"
   template_value:
     zh-CN: 单值报文
     en: Single value
+    ja: "単一値メッセージ"
+    de: "Einzelwert-Nachricht"
+    ru: "Сообщение с одним значением"
+    pt-BR: "Valor único"
+    es: "Valor único"
   template_json:
     zh-CN: JSON 字段
     en: JSON field
+    ja: "JSON フィールド"
+    de: "JSON-Feld"
+    ru: "Поле JSON"
+    pt-BR: "Campo JSON"
+    es: "Campo JSON"
   template_u16:
     zh-CN: 二进制 16 位（大端）
     en: Binary 16-bit (big endian)
+    ja: "バイナリ 16 ビット（ビッグエンディアン）"
+    de: "Binär 16 Bit (Big Endian)"
+    ru: "Двоичное 16-битное (big endian)"
+    pt-BR: "Binário 16 bits (big endian)"
+    es: "Binario de 16 bits (big endian)"
   template_len:
     zh-CN: 报文长度
     en: Frame length
+    ja: "メッセージ長"
+    de: "Nachrichtenlänge"
+    ru: "Длина сообщения"
+    pt-BR: "Tamanho da mensagem"
+    es: "Longitud del mensaje"
   help:
     zh-CN: 语法帮助
     en: Syntax help
+    ja: "構文ヘルプ"
+    de: "Syntaxhilfe"
+    ru: "Справка по синтаксису"
+    pt-BR: "Ajuda de sintaxe"
+    es: "Ayuda de sintaxis"
   copy:
     zh-CN: 复制表达式
     en: Copy expressions
+    ja: "式をコピー"
+    de: "Ausdrücke kopieren"
+    ru: "Копировать выражения"
+    pt-BR: "Copiar expressões"
+    es: "Copiar expresiones"
   probe_ok:
     zh-CN: "命中 %{value} · %{time}（%{source}）"
     en: "%{value} at %{time} (%{source})"
+    ja: "%{value} でヒット · %{time}（%{source}）"
+    de: "%{value} bei %{time} (%{source})"
+    ru: "%{value} в %{time} (%{source})"
+    pt-BR: "%{value} em %{time} (%{source})"
+    es: "%{value} en %{time} (%{source})"
   probe_fail:
     zh-CN: "试算失败：%{reason}"
     en: "Probe failed: %{reason}"
+    ja: "試算に失敗：%{reason}"
+    de: "Test fehlgeschlagen: %{reason}"
+    ru: "Ошибка расчёта: %{reason}"
+    pt-BR: "Falha na sondagem: %{reason}"
+    es: "Error de sondeo: %{reason}"
   probe_waiting:
     zh-CN: 收到一条接收消息后自动试算
     en: Probing starts once a message is received
+    ja: "受信メッセージが 1 件届くと自動的に試算します"
+    de: "Die Berechnung startet automatisch, sobald eine Empfangsnachricht eingeht"
+    ru: "Расчёт выполнится автоматически после получения сообщения"
+    pt-BR: "A sondagem começa automaticamente quando uma mensagem é recebida"
+    es: "El sondeo comienza automáticamente al recibir un mensaje"
   probe_not_number:
     zh-CN: 结果不是数值
     en: Result is not a number
+    ja: "結果が数値ではありません"
+    de: "Ergebnis ist keine Zahl"
+    ru: "Результат не является числом"
+    pt-BR: "O resultado não é um número"
+    es: "El resultado no es un número"
   probe_source_raw:
     zh-CN: 原始帧
     en: raw frame
+    ja: "元のフレーム"
+    de: "Rohframe"
+    ru: "исходный кадр"
+    pt-BR: "frame bruto"
+    es: "trama original"
   probe_source_pipeline:
     zh-CN: 管道「%{name}」
     en: pipeline "%{name}"
+    ja: "パイプライン「%{name}」"
+    de: "Pipeline „%{name}“"
+    ru: "пайплайн «%{name}»"
+    pt-BR: "pipeline \"%{name}\""
+    es: "pipeline «%{name}»"
   probe_pipeline_failed:
     zh-CN: 管道执行失败，本条不参与图表
     en: Pipeline failed, this message is not plotted
+    ja: "パイプラインの実行に失敗したため、このメッセージはグラフに含まれません"
+    de: "Pipeline-Ausführung fehlgeschlagen, diese Nachricht wird nicht dargestellt"
+    ru: "Пайплайн завершился с ошибкой, сообщение не участвует в графике"
+    pt-BR: "O pipeline falhou; esta mensagem não é plotada"
+    es: "El pipeline falló; este mensaje no se representa"
   empty:
     zh-CN: 还没有数据点（收到消息后自动累积）
     en: No data points yet (accumulates as messages arrive)
+    ja: "まだデータ点がありません（メッセージを受信すると自動的に蓄積されます）"
+    de: "Noch keine Datenpunkte (sammelt sich beim Empfang von Nachrichten automatisch an)"
+    ru: "Точек данных пока нет (накапливаются по мере поступления сообщений)"
+    pt-BR: "Ainda não há pontos de dados (acumulam conforme as mensagens chegam)"
+    es: "Aún no hay puntos de datos (se acumulan a medida que llegan mensajes)"
   summary:
     zh-CN: "共 %{points} 个点 · 均值 %{mean} · 最高 %{max}"
     en: "%{points} points · mean %{mean} · max %{max}"
+    ja: "計 %{points} 点 · 平均 %{mean} · 最大 %{max}"
+    de: "%{points} Punkte · Mittel %{mean} · Max %{max}"
+    ru: "%{points} точек · среднее %{mean} · максимум %{max}"
+    pt-BR: "%{points} pontos · média %{mean} · máx %{max}"
+    es: "%{points} puntos · media %{mean} · máx %{max}"
   save:
     zh-CN: 保存并刷新
     en: Save and refresh
+    ja: "保存して更新"
+    de: "Speichern & aktualisieren"
+    ru: "Сохранить и обновить"
+    pt-BR: "Salvar e atualizar"
+    es: "Guardar y actualizar"
   close:
     zh-CN: 关闭
     en: Close
+    ja: "閉じる"
+    de: "Schließen"
+    ru: "Закрыть"
+    pt-BR: "Fechar"
+    es: "Cerrar"
 
 chart_dock:
   title:
     zh-CN: 图表
     en: Chart
+    ja: "グラフ"
+    de: "Diagramm"
+    ru: "График"
+    pt-BR: "Gráfico"
+    es: "Gráfico"
   stats:
     zh-CN: "%{points} 点 · 均值 %{mean} · 最高 %{max}"
     en: "%{points} pts · mean %{mean} · max %{max}"
+    ja: "%{points} 点 · 平均 %{mean} · 最大 %{max}"
+    de: "%{points} Punkte · Mittel %{mean} · Max %{max}"
+    ru: "%{points} точек · среднее %{mean} · макс. %{max}"
+    pt-BR: "%{points} pontos · média %{mean} · máx %{max}"
+    es: "%{points} puntos · media %{mean} · máx %{max}"
   fail:
     zh-CN: "失败 %{count}"
     en: "%{count} failed"
+    ja: "失敗 %{count}"
+    de: "%{count} fehlgeschlagen"
+    ru: "Ошибок %{count}"
+    pt-BR: "%{count} com falha"
+    es: "%{count} con error"
   fail_tooltip:
     zh-CN: 只看解析失败的消息；再点一次恢复
     en: Show only failed messages; click again to restore
+    ja: "解析に失敗したメッセージのみ表示。もう一度クリックすると元に戻ります"
+    de: "Nur fehlgeschlagene Meldungen anzeigen; erneut klicken zum Zurücksetzen"
+    ru: "Показать только сообщения с ошибкой разбора; нажмите ещё раз для сброса"
+    pt-BR: "Mostrar apenas mensagens com falha de análise; clique novamente para restaurar"
+    es: "Mostrar solo los mensajes con error de análisis; haz clic de nuevo para restaurar"
   edit:
     zh-CN: 编辑图表
     en: Edit chart
+    ja: "グラフを編集"
+    de: "Diagramm bearbeiten"
+    ru: "Настроить график"
+    pt-BR: "Editar gráfico"
+    es: "Editar gráfico"
   collapse:
     zh-CN: 收起图表
     en: Collapse chart
+    ja: "グラフを折りたたむ"
+    de: "Diagramm einklappen"
+    ru: "Свернуть график"
+    pt-BR: "Recolher gráfico"
+    es: "Contraer gráfico"
   expand:
     zh-CN: 展开图表
     en: Expand chart
+    ja: "グラフを展開"
+    de: "Diagramm ausklappen"
+    ru: "Развернуть график"
+    pt-BR: "Expandir gráfico"
+    es: "Expandir gráfico"
   toggle_tooltip:
     zh-CN: 显示 / 隐藏底部图表
     en: Show / hide the bottom chart
+    ja: "下部のグラフを表示 / 非表示"
+    de: "Diagramm unten anzeigen / ausblenden"
+    ru: "Показать / скрыть нижний график"
+    pt-BR: "Mostrar / ocultar o gráfico inferior"
+    es: "Mostrar / ocultar el gráfico inferior"
   configure_tooltip:
     zh-CN: 配置图表表达式
     en: Configure the chart
+    ja: "グラフの式を設定"
+    de: "Diagrammausdruck konfigurieren"
+    ru: "Настроить выражения графика"
+    pt-BR: "Configurar as expressões do gráfico"
+    es: "Configurar la expresión del gráfico"
   grip_tooltip:
     zh-CN: 拖动调整高度，双击复位
     en: Drag to resize, double-click to reset
+    ja: "ドラッグで高さを調整、ダブルクリックでリセット"
+    de: "Ziehen zum Ändern der Höhe, Doppelklick zum Zurücksetzen"
+    ru: "Перетащите, чтобы изменить высоту; двойной клик — сброс"
+    pt-BR: "Arraste para redimensionar, clique duplo para restaurar"
+    es: "Arrastra para cambiar la altura, doble clic para restablecer"
   waiting:
     zh-CN: 等待新数据…
     en: Waiting for data…
+    ja: "新しいデータを待機中…"
+    de: "Warte auf neue Daten…"
+    ru: "Ожидание новых данных…"
+    pt-BR: "Aguardando novos dados…"
+    es: "Esperando nuevos datos…"
 
 pipeline_keys:
   empty:
     zh-CN: 还没有密钥；录入后可在管道里用 hex_decode(secret.名字) 当十六进制，或直接传文本
     en: No keys yet; reference with hex_decode(secret.name) for hex, or pass the text directly
+    ja: "鍵がまだありません。登録後、パイプラインで hex_decode(secret.名前) として 16 進数として使うか、テキストをそのまま渡せます"
+    de: "Noch keine Schlüssel; nach dem Eintragen in einer Pipeline hex_decode(secret.Name) als Hex verwenden oder den Text direkt übergeben"
+    ru: "Ключей пока нет; после добавления используйте в пайплайне hex_decode(secret.имя) как hex или передайте текст напрямую"
+    pt-BR: "Ainda não há chaves; após cadastrar, use hex_decode(secret.nome) como hexadecimal no pipeline ou passe o texto diretamente"
+    es: "Aún no hay claves; tras introducirlas, usa hex_decode(secret.nombre) en el pipeline como hexadecimal o pasa el texto directamente"
   saved_mark:
     zh-CN: 已保存 · ••••••
     en: Saved · ••••••
+    ja: "保存済み · ••••••"
+    de: "Gespeichert · ••••••"
+    ru: "Сохранено · ••••••"
+    pt-BR: "Salvo · ••••••"
+    es: "Guardado · ••••••"
   not_set:
     zh-CN: 未录入内容
     en: No value stored
+    ja: "内容が未登録"
+    de: "Kein Wert hinterlegt"
+    ru: "Значение не задано"
+    pt-BR: "Nenhum valor definido"
+    es: "Sin valor introducido"
   copy:
     zh-CN: 复制
     en: Copy
+    ja: "コピー"
+    de: "Kopieren"
+    ru: "Копировать"
+    pt-BR: "Copiar"
+    es: "Copiar"
   override:
     zh-CN: 覆盖
     en: Replace
+    ja: "上書き"
+    de: "Überschreiben"
+    ru: "Перезаписать"
+    pt-BR: "Substituir"
+    es: "Sobrescribir"
   delete:
     zh-CN: 删除
     en: Delete
+    ja: "削除"
+    de: "Löschen"
+    ru: "Удалить"
+    pt-BR: "Excluir"
+    es: "Eliminar"
   delete_confirm:
     zh-CN: 确认删除
     en: Confirm
+    ja: "削除を確認"
+    de: "Löschen bestätigen"
+    ru: "Подтвердить удаление"
+    pt-BR: "Confirmar exclusão"
+    es: "Confirmar eliminación"
   enter:
     zh-CN: 录入
     en: Set value
+    ja: "登録"
+    de: "Eintragen"
+    ru: "Задать"
+    pt-BR: "Definir"
+    es: "Introducir"
   missing:
     zh-CN: "管道引用了未录入的密钥：%{names}"
     en: "Pipeline references keys without a value: %{names}"
+    ja: "パイプラインが未登録の鍵を参照しています：%{names}"
+    de: "Pipeline verweist auf nicht eingetragene Schlüssel: %{names}"
+    ru: "Пайплайн ссылается на ключи без значения: %{names}"
+    pt-BR: "O pipeline referencia chaves sem valor: %{names}"
+    es: "El pipeline hace referencia a claves sin valor: %{names}"
   unprotected:
     zh-CN: "当前后端：%{backend}（密钥未受系统保护）"
     en: "Backend: %{backend} (keys are not protected by the OS)"
+    ja: "現在のバックエンド：%{backend}（鍵はシステムで保護されていません）"
+    de: "Aktuelles Backend: %{backend} (Schlüssel sind nicht vom System geschützt)"
+    ru: "Текущий бэкенд: %{backend} (ключи не защищены системой)"
+    pt-BR: "Backend atual: %{backend} (as chaves não são protegidas pelo sistema)"
+    es: "Backend actual: %{backend} (las claves no están protegidas por el sistema)"
 
 # 消息正文占位文案（Hex/管道状态等）
 message:
   non_utf8:
     zh-CN: "[非UTF-8数据]"
     en: "[non-UTF-8 data]"
+    ja: "[非 UTF-8 データ]"
+    de: "[Nicht-UTF-8-Daten]"
+    ru: "[данные не в UTF-8]"
+    pt-BR: "[dados não UTF-8]"
+    es: "[datos no UTF-8]"
   pipe_failed_inline:
     zh-CN: "[管道失败：第 %{step} 步]"
     en: "[Pipeline failed at step %{step}]"
+    ja: "[パイプライン失敗：第 %{step} ステップ]"
+    de: "[Pipeline fehlgeschlagen in Schritt %{step}]"
+    ru: "[пайплайн не выполнен: шаг %{step}]"
+    pt-BR: "[pipeline falhou no passo %{step}]"
+    es: "[pipeline falló en el paso %{step}]"
   pipe_skipped_inline:
     zh-CN: "[管道未处理]"
     en: "[Pipeline skipped]"
+    ja: "[パイプライン未処理]"
+    de: "[Pipeline übersprungen]"
+    ru: "[пайплайн пропущен]"
+    pt-BR: "[pipeline ignorado]"
+    es: "[pipeline omitido]"
+
+  direction_sent:
+    zh-CN: "发送"
+    en: "Sent"
+    ja: "送信"
+    de: "Gesendet"
+    ru: "Отправлено"
+    pt-BR: "Enviado"
+    es: "Enviado"
+  direction_received:
+    zh-CN: "接收"
+    en: "Received"
+    ja: "受信"
+    de: "Empfangen"
+    ru: "Получено"
+    pt-BR: "Recebido"
+    es: "Recibido"
+  type_text:
+    zh-CN: "文本"
+    en: "Text"
+    ja: "テキスト"
+    de: "Text"
+    ru: "Текст"
+    pt-BR: "Texto"
+    es: "Texto"
+  type_hex:
+    zh-CN: "十六进制"
+    en: "Hex"
+    ja: "16 進数"
+    de: "Hexadezimal"
+    ru: "Шестнадцатеричный"
+    pt-BR: "Hexadecimal"
+    es: "Hexadecimal"
+  pipe_failed_badge:
+    zh-CN: "管道失败 · 第 %{step} 步"
+    en: "Pipeline failed · step %{step}"
+    ja: "パイプライン失敗 · ステップ %{step}"
+    de: "Pipeline fehlgeschlagen · Schritt %{step}"
+    ru: "Пайплайн не выполнен · шаг %{step}"
+    pt-BR: "Pipeline falhou · passo %{step}"
+    es: "Pipeline falló · paso %{step}"

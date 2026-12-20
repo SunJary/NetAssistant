@@ -171,7 +171,7 @@ E. 工具箱哈希
 zh 与 en 两套共用**同一份全英文数据**，中文图里也不出现中文数据名（否则连拍时切语言还得改数据）：
 
 - 连接名：`Sensor Demo`、`UDP Discovery`、`Local Echo Server`、`MQTT Sensor`
-- 管道名：`Temp`（英文视图 chip 一长就把工具栏右端挤出屏幕）；回复规则：`High Temp Alarm`
+- 管道名：`Temp`（说明：视图 chip 已限宽省略，长名不会再把工具栏右端挤出屏幕）；回复规则：`High Temp Alarm`
 
 消息内容、端口、topic 两套完全一致，差异只允许出现在界面文案。
 
@@ -195,7 +195,7 @@ zh 与 en 两套共用**同一份全英文数据**，中文图里也不出现中
 | 滚动后坐标失效 | 同一组坐标上一秒能点中、下一秒点进输入框 | 每次滚动后重新抓图量坐标；**只滚不点**时用 `-MoveX/-MoveY -Wheel`，不要带 `-CX/-CY` |
 | TLS 段找不到 | 编辑连接里看不到证书/校验模式 | TLS 只在连接方式为 `mqtts://` / `wss://` 时渲染（`src/ui/dialog/new_connection.rs` 的 `uses_tls()`） |
 | 覆盖正式图前没确认 | 截错状态直接写进 assets | 先落 `C:\Users\<user>\AppData\Local\Temp\na-shot\check-*.png` 读图确认，再截到 `assets/screenshots/` |
-| 管道名过长顶掉按钮 | 英文界面视图 chip 一长，消息区工具栏最右的 `Clear` 被裁成 `Cl` | 演示管道名用 `Temp`；de/ru 等更长语种同样会溢出（属 1.6.0 布局缺陷，待另修） |
+| 管道名过长顶掉按钮 | 旧版英文界面视图 chip 一长，消息区工具栏最右的 `Clear` 被裁 | 已修：chip 限宽省略 + 操作按钮 `flex_shrink_0`，tooltip 显示全名；仍建议示例使用短名 `Temp` |
 | 标题栏变日期 | 版本号显示 `NetAssistant 20261220` | 重构建时漏了 `$env:BUILD_VERSION="1.6.0"`，必须带上再 build |
 | 构建报 `os error 5` | `拒绝访问` 无法覆盖 exe | 先关掉运行中的 `netassistant.exe` 再 build |
 | 切语言后侧栏搜索框仍是旧语言 | 搜索框 placeholder 不跟手 | 1.6.0 之后的二进制已修（`set_language` 补刷 `connection_search_input`）；旧二进制只能重启应用 |

@@ -4,6 +4,8 @@
 // 解析器与 UI。这里用一张静态表收口：解析期按表校验、UI 按表渲染、文档按表生成。
 // 加算法 = 加一行能力表 + 一个实现。
 
+use crate::i18n::tr;
+
 /// 对称/摘要算法
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Algo {
@@ -178,37 +180,54 @@ pub fn validate(algo: Algo, mode: Option<Mode>, pad: Option<Pad>) -> Result<(), 
     let caps = capabilities(algo);
     if caps.modes.is_empty() {
         if mode.is_some() {
-            return Err(format!(
-                "{} 是流/带认证加密，不接受 mode 参数",
-                algo_name(algo)
+            return Err(tr(
+                "pipeline_error.algo_stream_auth_no_mode",
+                &[("name", (algo_name(algo)).to_string())],
             ));
         }
         if pad.is_some() {
-            return Err(format!("{} 不接受 padding 参数", algo_name(algo)));
+            return Err(tr(
+                "pipeline_error.algo_no_padding",
+                &[("name", (algo_name(algo)).to_string())],
+            ));
         }
         return Ok(());
     }
-    let mode = mode.ok_or_else(|| format!("{} 需要 mode 参数", algo_name(algo)))?;
+    let mode = mode.ok_or_else(|| {
+        tr(
+            "pipeline_error.algo_needs_mode",
+            &[("name", (algo_name(algo)).to_string())],
+        )
+    })?;
     if !caps.modes.contains(&mode) {
-        return Err(format!(
-            "{}-{} 不支持，可选模式: {}",
-            algo_name(algo).to_uppercase(),
-            mode_name(mode).to_uppercase(),
-            caps.modes
-                .iter()
-                .map(|m| mode_name(*m))
-                .collect::<Vec<_>>()
-                .join("/")
+        return Err(tr(
+            "pipeline_error.algo_mode_unsupported",
+            &[
+                ("algo", (algo_name(algo).to_uppercase()).to_string()),
+                ("mode", (mode_name(mode).to_uppercase()).to_string()),
+                (
+                    "modes",
+                    (caps
+                        .modes
+                        .iter()
+                        .map(|m| mode_name(*m))
+                        .collect::<Vec<_>>()
+                        .join("/"))
+                    .to_string(),
+                ),
+            ],
         ));
     }
     // GCM 是带认证的模式：不允许块填充
     if mode == Mode::Gcm {
         if let Some(pad) = pad {
             if pad != Pad::None {
-                return Err(format!(
-                    "{}-GCM 是认证加密，不支持 {} 填充",
-                    algo_name(algo).to_uppercase(),
-                    pad_name(pad)
+                return Err(tr(
+                    "pipeline_error.algo_gcm_no_padding",
+                    &[
+                        ("algo", (algo_name(algo).to_uppercase()).to_string()),
+                        ("padding", (pad_name(pad)).to_string()),
+                    ],
                 ));
             }
         }
@@ -220,21 +239,25 @@ pub fn validate(algo: Algo, mode: Option<Mode>, pad: Option<Pad>) -> Result<(), 
         if let Some(pad) = pad
             && pad != Pad::None
         {
-            return Err(format!(
-                "{}-{} 是流式模式，不使用填充（padding 只能为 none）",
-                algo_name(algo).to_uppercase(),
-                mode_name(mode).to_uppercase()
+            return Err(tr(
+                "pipeline_error.algo_stream_no_padding",
+                &[
+                    ("algo", (algo_name(algo).to_uppercase()).to_string()),
+                    ("mode", (mode_name(mode).to_uppercase()).to_string()),
+                ],
             ));
         }
         return Ok(());
     }
     if let Some(pad) = pad {
         if !caps.pads.contains(&pad) {
-            return Err(format!(
-                "{}-{} 不支持 {} 填充",
-                algo_name(algo).to_uppercase(),
-                mode_name(mode).to_uppercase(),
-                pad_name(pad)
+            return Err(tr(
+                "pipeline_error.algo_padding_unsupported",
+                &[
+                    ("algo", (algo_name(algo).to_uppercase()).to_string()),
+                    ("mode", (mode_name(mode).to_uppercase()).to_string()),
+                    ("padding", (pad_name(pad)).to_string()),
+                ],
             ));
         }
     }

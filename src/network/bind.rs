@@ -5,6 +5,7 @@
 // 仅接受 IP 字面量, 解析失败返回 Err 而非 panic。
 
 use crate::config::connection::ClientConfig;
+use crate::i18n::tr;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::str::FromStr;
 
@@ -29,16 +30,21 @@ pub fn resolve_local_bind(
     }
 
     let ip = match addr_str {
-        Some(s) => IpAddr::from_str(s)
-            .map_err(|_| format!("无效的本地绑定地址 '{s}'(仅支持 IP, 不支持域名)"))?,
+        Some(s) => IpAddr::from_str(s).map_err(|_| {
+            tr(
+                "network_error.invalid_local_bind",
+                &[("addr", s.to_string())],
+            )
+        })?,
         // 未填本地地址时按远端地址族使用通配地址
         None if remote.is_ipv4() => IpAddr::V4(Ipv4Addr::UNSPECIFIED),
         None => IpAddr::V6(Ipv6Addr::UNSPECIFIED),
     };
 
     if ip.is_ipv4() != remote.is_ipv4() {
-        return Err(format!(
-            "本地绑定地址 {ip} 与远端地址 {remote} 地址族不一致(IPv4/IPv6)"
+        return Err(tr(
+            "network_error.bind_family_mismatch",
+            &[("ip", ip.to_string()), ("remote", remote.to_string())],
         ));
     }
 

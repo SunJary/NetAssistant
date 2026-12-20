@@ -20,6 +20,7 @@ use crate::core::toolbox_extra::{
     now_millis_string, password_argon2id, password_bcrypt, password_pbkdf2_sha256,
 };
 use crate::export::{self, ExportFormat};
+use crate::i18n::tr;
 use crate::log_writer::LogWriter;
 use crate::message::{
     Derived, MAX_KEEP_LAST, Message, MessageDirection, MessageDisplayMode, MessageType, PipeStatus,
@@ -306,9 +307,9 @@ fn load_view_compiled(
                 Ok(compiled) => {
                     // 引用但未录入的密钥不会阻止保存，但要在视图菜单里说清楚
                     if !compiled.missing_keys.is_empty() {
-                        state.error = Some(format!(
-                            "密钥未设置：{}（执行到该步会失败）",
-                            compiled.missing_keys.join(", ")
+                        state.error = Some(tr(
+                            "app_error.pipeline_missing_keys",
+                            &[("names", compiled.missing_keys.join(", "))],
                         ));
                     }
                     state.compiled = Some(Arc::new(compiled));
@@ -317,7 +318,7 @@ fn load_view_compiled(
             },
             None => {
                 // 规划 E3：悬空引用回落原始视图，并给出可读提示
-                state.error = Some(format!("管道 {} 已不存在，已回落原始视图", id));
+                state.error = Some(tr("app_error.pipeline_not_found", &[("id", id.clone())]));
                 state.selection.pipeline_id = None;
             }
         }
@@ -1567,7 +1568,10 @@ impl NetAssistantApp {
 
             let result = match download_handle.await {
                 Ok(result) => result,
-                Err(e) => Err(format!("下载任务异常结束: {e}")),
+                Err(e) => Err(tr(
+                    "app_error.update_download_crashed",
+                    &[("error", e.to_string())],
+                )),
             };
 
             match result {
@@ -1583,8 +1587,9 @@ impl NetAssistantApp {
                         .await
                     {
                         Ok(result) => result,
-                        Err(e) => Err(crate::update::installer::InstallError::Failed(format!(
-                            "预置更新任务异常: {e}"
+                        Err(e) => Err(crate::update::installer::InstallError::Failed(tr(
+                            "app_error.update_stage_crashed",
+                            &[("error", e.to_string())],
                         ))),
                     };
 
@@ -1730,7 +1735,12 @@ impl NetAssistantApp {
 
             let result = handle
                 .await
-                .map_err(|e| format!("下载任务异常: {e}"))
+                .map_err(|e| {
+                    tr(
+                        "app_error.update_download_failed",
+                        &[("error", e.to_string())],
+                    )
+                })
                 .and_then(|r| r);
             let Some(app) = weak.upgrade() else {
                 return;
@@ -4771,7 +4781,7 @@ impl NetAssistantApp {
                     if let Some(sender) = &connection_event_sender_clone {
                         let _ = sender.try_send(ConnectionEvent::Error(
                             tab_id_for_error,
-                            format!("连接失败: {}", e),
+                            tr("app_error.connect_failed", &[("error", e.to_string())]),
                         ));
                     }
                 }
@@ -4812,7 +4822,7 @@ impl NetAssistantApp {
                         if let Some(sender) = &connection_event_sender_clone {
                             let _ = sender.try_send(ConnectionEvent::Error(
                                 tab_id_for_error,
-                                format!("启动失败: {}", e),
+                                tr("app_error.start_failed", &[("error", e.to_string())]),
                             ));
                         }
                     }

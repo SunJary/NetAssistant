@@ -4,6 +4,7 @@
 // 保证工具箱、变量语法、展示管线三处的 CRC/LRC 结果完全一致。
 
 use crate::core::checksum::ChecksumAlgorithm;
+use crate::i18n::tr;
 
 /// 计算摘要
 pub fn digest(name: &str, data: &[u8]) -> Result<Vec<u8>, String> {
@@ -28,7 +29,10 @@ pub fn digest(name: &str, data: &[u8]) -> Result<Vec<u8>, String> {
             use sm3::Digest as _;
             Ok(sm3::Sm3::digest(data).to_vec())
         }
-        other => Err(format!("未知摘要算法: {}", other)),
+        other => Err(tr(
+            "pipeline_error.unknown_digest_algo",
+            &[("name", (other).to_string())],
+        )),
     }
 }
 
@@ -38,23 +42,26 @@ pub fn hmac(name: &str, key: &[u8], data: &[u8]) -> Result<Vec<u8>, String> {
     match name {
         "hmac_sha1" => {
             let mut mac = <Hmac<sha1::Sha1> as hmac::KeyInit>::new_from_slice(key)
-                .map_err(|_| "HMAC-SHA1 密钥非法".to_string())?;
+                .map_err(|_| tr("pipeline_error.hmac_sha1_invalid_key", &[]))?;
             mac.update(data);
             Ok(mac.finalize().into_bytes().to_vec())
         }
         "hmac_sha256" => {
             let mut mac = <Hmac<sha2::Sha256> as hmac::KeyInit>::new_from_slice(key)
-                .map_err(|_| "HMAC-SHA256 密钥非法".to_string())?;
+                .map_err(|_| tr("pipeline_error.hmac_sha256_invalid_key", &[]))?;
             mac.update(data);
             Ok(mac.finalize().into_bytes().to_vec())
         }
         "hmac_sm3" => {
             let mut mac = <Hmac<sm3::Sm3> as hmac::KeyInit>::new_from_slice(key)
-                .map_err(|_| "HMAC-SM3 密钥非法".to_string())?;
+                .map_err(|_| tr("pipeline_error.hmac_sm3_invalid_key", &[]))?;
             mac.update(data);
             Ok(mac.finalize().into_bytes().to_vec())
         }
-        other => Err(format!("未知 HMAC 算法: {}", other)),
+        other => Err(tr(
+            "pipeline_error.unknown_hmac_algo",
+            &[("name", (other).to_string())],
+        )),
     }
 }
 
@@ -67,7 +74,12 @@ pub fn checksum(name: &str, data: &[u8]) -> Result<Vec<u8>, String> {
         "xor_sum" => ChecksumAlgorithm::Xor,
         "sum8" => ChecksumAlgorithm::Sum8,
         "lrc" => ChecksumAlgorithm::Lrc,
-        other => return Err(format!("未知校验算法: {}", other)),
+        other => {
+            return Err(tr(
+                "pipeline_error.unknown_checksum_algo",
+                &[("name", (other).to_string())],
+            ));
+        }
     };
     Ok(algo.compute(data))
 }
@@ -75,7 +87,10 @@ pub fn checksum(name: &str, data: &[u8]) -> Result<Vec<u8>, String> {
 /// 密钥派生：把口令按摘要算法展开，再按需截断（现实报文大量使用这种约定）。
 pub fn derive_key(algo: &str, secret: &[u8], len: usize) -> Result<Vec<u8>, String> {
     if len == 0 || len > 64 {
-        return Err(format!("derive_key 长度必须在 1..64 之间，实际 {}", len));
+        return Err(tr(
+            "pipeline_error.derive_key_len_invalid",
+            &[("len", (len).to_string())],
+        ));
     }
     let mut out = if algo.starts_with("hmac_") {
         hmac(algo, b"NetAssistant", secret)?

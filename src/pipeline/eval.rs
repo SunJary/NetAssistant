@@ -7,6 +7,7 @@ use super::codec::algo::{self, Algo, Mode, Pad};
 use super::codec::{digest, encoding, sym};
 use super::parse::{Arg, BinaryOp, Expr, Stmt, StmtKind, UnaryOp};
 use super::value::Value;
+use crate::i18n::tr;
 use chrono::{DateTime, Local, TimeZone, Utc};
 use rust_i18n::t;
 use serde_json::Value as Json;
@@ -50,7 +51,13 @@ pub struct StepFailure {
 
 impl StepFailure {
     pub fn describe(&self) -> String {
-        format!("第 {} 步: {}", self.step, self.message)
+        tr(
+            "pipeline_error.step_failure",
+            &[
+                ("step", (self.step).to_string()),
+                ("message", (self.message).to_string()),
+            ],
+        )
     }
 }
 
@@ -107,7 +114,7 @@ pub fn run(program: &[Stmt], input: &EvalInput<'_>) -> Result<RunOutput, StepFai
     if matches!(ctx.main, Value::Secret(_)) {
         return Err(StepFailure {
             step: program.last().map(|stmt| stmt.step).unwrap_or(0),
-            message: "密钥不能直接作为管道输出（请继续处理为明文、摘要或密文）".to_string(),
+            message: tr("pipeline_error.secret_cannot_be_output", &[]),
         });
     }
     Ok(RunOutput {
@@ -150,7 +157,7 @@ fn preview(value: &Value) -> String {
 
 fn eval_expr(expr: &Expr, ctx: &mut Ctx<'_>, depth: usize) -> Result<Value, String> {
     if depth > super::parse::MAX_EXPR_DEPTH {
-        return Err("表达式嵌套过深".to_string());
+        return Err(tr("pipeline_error.expr_too_deep", &[]));
     }
     match expr {
         Expr::Int(v) => Ok(Value::Num(*v as f64)),
@@ -203,13 +210,13 @@ fn eval_ident(name: &str, ctx: &mut Ctx<'_>) -> Result<Value, String> {
     if let Some(key_name) = name.strip_prefix("secret.") {
         let key_name = key_name.trim();
         if key_name.is_empty() {
-            return Err("密钥名不能为空（写法：secret.名字）".to_string());
+            return Err(tr("pipeline_error.secret_name_empty", &[]));
         }
         return match ctx.keys.get(key_name) {
             Some(text) => Ok(Value::Secret(text.clone())),
-            None => Err(format!(
-                "密钥 '{}' 未设置（请在管道编辑器中录入该密钥）",
-                key_name
+            None => Err(tr(
+                "pipeline_error.secret_not_set",
+                &[("name", (key_name).to_string())],
             )),
         };
     }
@@ -228,7 +235,10 @@ fn eval_ident(name: &str, ctx: &mut Ctx<'_>) -> Result<Value, String> {
     if super::registry::function_spec(name).is_some() {
         return eval_call(name, &[], ctx, 0);
     }
-    Err(format!("未定义的标识符: {}", name))
+    Err(tr(
+        "pipeline_error.undefined_ident",
+        &[("name", (name).to_string())],
+    ))
 }
 
 fn eval_binary(
@@ -280,13 +290,13 @@ fn eval_binary(
                 BinaryOp::Mul => a * b,
                 BinaryOp::Div => {
                     if b == 0.0 {
-                        return Err("除数为 0".to_string());
+                        return Err(tr("pipeline_error.div_zero", &[]));
                     }
                     a / b
                 }
                 BinaryOp::Rem => {
                     if b == 0.0 {
-                        return Err("取模的除数为 0".to_string());
+                        return Err(tr("pipeline_error.mod_zero", &[]));
                     }
                     a % b
                 }
@@ -314,7 +324,13 @@ fn index_value(base: &Value, index: &Value) -> Result<Value, String> {
         Value::Json(Json::Array(items)) => {
             let i = index.to_number()? as i64;
             if i < 0 || i as usize >= items.len() {
-                return Err(format!("数组下标越界: {}（长度 {}）", i, items.len()));
+                return Err(tr(
+                    "pipeline_error.array_index_oob",
+                    &[
+                        ("index", (i).to_string()),
+                        ("len", (items.len()).to_string()),
+                    ],
+                ));
             }
             Ok(Value::Json(items[i as usize].clone()))
         }
@@ -322,25 +338,45 @@ fn index_value(base: &Value, index: &Value) -> Result<Value, String> {
             let key = index.to_text();
             map.get(&key)
                 .map(|v| Value::Json(v.clone()))
-                .ok_or_else(|| format!("JSON 对象没有字段 '{}'", key))
+                .ok_or_else(|| {
+                    tr(
+                        "pipeline_error.json_no_field",
+                        &[("key", (key).to_string())],
+                    )
+                })
         }
         Value::Text(text) => {
             let chars: Vec<char> = text.chars().collect();
             let i = index.to_number()? as i64;
             if i < 0 || i as usize >= chars.len() {
-                return Err(format!("下标越界: {}（长度 {}）", i, chars.len()));
+                return Err(tr(
+                    "pipeline_error.index_oob",
+                    &[
+                        ("index", (i).to_string()),
+                        ("len", (chars.len()).to_string()),
+                    ],
+                ));
             }
             Ok(Value::Text(chars[i as usize].to_string()))
         }
-        Value::Secret(_) => Err("密钥不支持下标取值（可先 hex_decode 转成字节）".to_string()),
+        Value::Secret(_) => Err(tr("pipeline_error.secret_no_index", &[])),
         Value::Bytes(data) => {
             let i = index.to_number()? as i64;
             if i < 0 || i as usize >= data.len() {
-                return Err(format!("字节下标越界: {}（长度 {}）", i, data.len()));
+                return Err(tr(
+                    "pipeline_error.bytes_index_oob",
+                    &[
+                        ("index", (i).to_string()),
+                        ("len", (data.len()).to_string()),
+                    ],
+                ));
             }
             Ok(Value::Num(data[i as usize] as f64))
         }
-        other => Err(format!("{} 不支持下标访问", other.type_name())),
+        other => Err(tr(
+            "pipeline_error.type_no_index",
+            &[("type", (other.type_name()).to_string())],
+        )),
     }
 }
 
@@ -395,7 +431,7 @@ fn eval_call_inner(
     // 惰性求值：if / coalesce
     if name == "if" {
         if args.len() != 3 {
-            return Err("if 需要 3 个参数".to_string());
+            return Err(tr("pipeline_error.if_needs_three", &[]));
         }
         let cond = eval_expr(&args[0].value, ctx, depth + 1)?;
         return if cond.is_truthy() {
@@ -411,7 +447,7 @@ fn eval_call_inner(
                 Ok(_) | Err(_) => continue,
             }
         }
-        return Err("coalesce 没有任何可用值".to_string());
+        return Err(tr("pipeline_error.coalesce_no_value", &[]));
     }
 
     let mut values = eval_args(args, ctx, depth)?;
@@ -457,7 +493,12 @@ fn eval_call_inner(
                     .to_json()
                     .pointer(&path)
                     .map(|v| Value::Text(json_to_text(v)))
-                    .ok_or_else(|| format!("JSON 路径不存在: {}", path));
+                    .ok_or_else(|| {
+                        tr(
+                            "pipeline_error.json_path_missing",
+                            &[("path", (path).to_string())],
+                        )
+                    });
             }
             if let Some(path) = values.arg(1, &["path"]) {
                 let base = value_arg(&values, &["value"]);
@@ -466,7 +507,12 @@ fn eval_call_inner(
                 return json
                     .pointer(&path)
                     .map(|v| Value::Text(json_to_text(v)))
-                    .ok_or_else(|| format!("JSON 路径不存在: {}", path));
+                    .ok_or_else(|| {
+                        tr(
+                            "pipeline_error.json_path_missing",
+                            &[("path", (path).to_string())],
+                        )
+                    });
             }
             Ok(Value::Text(value_arg(&values, &["value"]).to_text()))
         }
@@ -476,11 +522,11 @@ fn eval_call_inner(
         "json_wrap" => {
             let field = values
                 .arg(0, &["field"])
-                .ok_or_else(|| "json_wrap 需要字段名".to_string())?
+                .ok_or_else(|| tr("pipeline_error.json_wrap_needs_key", &[]))?
                 .to_text();
             let value = values
                 .arg(1, &["value"])
-                .ok_or_else(|| "json_wrap 需要值".to_string())?
+                .ok_or_else(|| tr("pipeline_error.json_wrap_needs_value", &[]))?
                 .clone();
             let mut map = serde_json::Map::new();
             map.insert(field, value.to_json());
@@ -524,9 +570,8 @@ fn eval_call_inner(
         }
         "encode_charset" => {
             let (data, label) = charset_args(&values, ctx)?;
-            let text = String::from_utf8(data).map_err(|_| {
-                "encode_charset 的输入不是 UTF-8 文本（先 decode_charset）".to_string()
-            })?;
+            let text = String::from_utf8(data)
+                .map_err(|_| tr("pipeline_error.encode_charset_needs_utf8", &[]))?;
             Ok(Value::Bytes(
                 encoding::encode_charset(&text, &label)?.into(),
             ))
@@ -594,11 +639,11 @@ fn eval_call_inner(
         "derive_key" => {
             let algo_name = values
                 .arg(0, &["algo"])
-                .ok_or_else(|| "derive_key 需要算法名".to_string())?
+                .ok_or_else(|| tr("pipeline_error.derive_key_needs_algo", &[]))?
                 .to_text();
             let secret = values
                 .arg(1, &["secret", "text"])
-                .ok_or_else(|| "derive_key 需要口令/原文".to_string())?
+                .ok_or_else(|| tr("pipeline_error.derive_key_needs_passphrase", &[]))?
                 .to_bytes();
             let len = values
                 .arg(2, &["len"])
@@ -618,11 +663,21 @@ fn eval_call_inner(
         "hmac_sha256" | "hmac_sha1" | "hmac_sm3" => {
             let key = values
                 .arg(0, &["key"])
-                .ok_or_else(|| format!("{} 需要密钥", name))?
+                .ok_or_else(|| {
+                    tr(
+                        "pipeline_error.fn_needs_key",
+                        &[("name", (name).to_string())],
+                    )
+                })?
                 .to_bytes();
             let data = values
                 .arg(1, &["data"])
-                .ok_or_else(|| format!("{} 需要数据", name))?
+                .ok_or_else(|| {
+                    tr(
+                        "pipeline_error.fn_needs_data",
+                        &[("name", (name).to_string())],
+                    )
+                })?
                 .to_bytes();
             Ok(Value::Text(hex::encode(digest::hmac(name, &key, &data)?)))
         }
@@ -664,7 +719,7 @@ fn eval_call_inner(
                 let sep = values
                     .arg(0, &["sep"])
                     .map(|v| v.to_text())
-                    .ok_or_else(|| "split 需要分隔符".to_string())?;
+                    .ok_or_else(|| tr("pipeline_error.split_needs_separator", &[]))?;
                 (ctx.main.to_text(), sep)
             };
             let parts: Vec<Json> = if sep.is_empty() {
@@ -679,7 +734,7 @@ fn eval_call_inner(
         "join" => {
             let array = values
                 .arg(0, &["array"])
-                .ok_or_else(|| "join 需要数组".to_string())?
+                .ok_or_else(|| tr("pipeline_error.join_needs_array", &[]))?
                 .clone();
             let sep = values
                 .arg(1, &["sep"])
@@ -695,7 +750,7 @@ fn eval_call_inner(
             let text = value_arg(&values, &["text"]).to_text();
             let start = values
                 .arg(1, &["start"])
-                .ok_or_else(|| "substr 需要起始位置".to_string())?
+                .ok_or_else(|| tr("pipeline_error.substr_needs_start", &[]))?
                 .to_number()? as i64;
             let len = values
                 .arg(2, &["len"])
@@ -717,11 +772,11 @@ fn eval_call_inner(
             let text = value_arg(&values, &["text"]).to_text();
             let from = values
                 .arg(1, &["from"])
-                .ok_or_else(|| "replace 需要原文".to_string())?
+                .ok_or_else(|| tr("pipeline_error.replace_needs_old", &[]))?
                 .to_text();
             let to = values
                 .arg(2, &["to"])
-                .ok_or_else(|| "replace 需要新文".to_string())?
+                .ok_or_else(|| tr("pipeline_error.replace_needs_new", &[]))?
                 .to_text();
             Ok(Value::Text(text.replace(&from, &to)))
         }
@@ -729,7 +784,12 @@ fn eval_call_inner(
             let text = value_arg(&values, &["text"]).to_text();
             let part = values
                 .arg(1, &["part"])
-                .ok_or_else(|| format!("{} 需要第二个参数", name))?
+                .ok_or_else(|| {
+                    tr(
+                        "pipeline_error.fn_needs_second_arg",
+                        &[("name", (name).to_string())],
+                    )
+                })?
                 .to_text();
             let hit = match name {
                 "contains" => text.contains(&part),
@@ -742,7 +802,7 @@ fn eval_call_inner(
             let text = value_arg(&values, &["text"]).to_text();
             let pattern = values
                 .arg(1, &["pattern"])
-                .ok_or_else(|| "regex_match 需要正则".to_string())?
+                .ok_or_else(|| tr("pipeline_error.regex_match_needs_regex", &[]))?
                 .to_text();
             let re = compile_regex(&pattern)?;
             Ok(Value::Num(bool_num(re.is_match(&text))))
@@ -751,7 +811,7 @@ fn eval_call_inner(
             let text = value_arg(&values, &["text"]).to_text();
             let pattern = values
                 .arg(1, &["pattern"])
-                .ok_or_else(|| "regex_capture 需要正则".to_string())?
+                .ok_or_else(|| tr("pipeline_error.regex_capture_needs_regex", &[]))?
                 .to_text();
             let group = values
                 .arg(2, &["group"])
@@ -759,22 +819,30 @@ fn eval_call_inner(
                 .transpose()?
                 .unwrap_or(1.0) as usize;
             let re = compile_regex(&pattern)?;
-            let caps = re
-                .captures(&text)
-                .ok_or_else(|| format!("正则未匹配: {}", pattern))?;
+            let caps = re.captures(&text).ok_or_else(|| {
+                tr(
+                    "pipeline_error.regex_no_match",
+                    &[("pattern", (pattern).to_string())],
+                )
+            })?;
             caps.get(group)
                 .map(|m| Value::Text(m.as_str().to_string()))
-                .ok_or_else(|| format!("正则没有第 {} 个捕获组", group))
+                .ok_or_else(|| {
+                    tr(
+                        "pipeline_error.regex_no_group",
+                        &[("group", (group).to_string())],
+                    )
+                })
         }
         "regex_replace" => {
             let text = value_arg(&values, &["text"]).to_text();
             let pattern = values
                 .arg(1, &["pattern"])
-                .ok_or_else(|| "regex_replace 需要正则".to_string())?
+                .ok_or_else(|| tr("pipeline_error.regex_replace_needs_regex", &[]))?
                 .to_text();
             let replacement = values
                 .arg(2, &["replacement"])
-                .ok_or_else(|| "regex_replace 需要替换文本".to_string())?
+                .ok_or_else(|| tr("pipeline_error.regex_replace_needs_text", &[]))?
                 .to_text();
             let re = compile_regex(&pattern)?;
             Ok(Value::Text(
@@ -784,7 +852,7 @@ fn eval_call_inner(
         "format" => {
             let template = values
                 .arg(0, &["template"])
-                .ok_or_else(|| "format 需要模板".to_string())?
+                .ok_or_else(|| tr("pipeline_error.format_needs_template", &[]))?
                 .to_text();
             let mut out = String::new();
             let mut rest = template.as_str();
@@ -806,7 +874,7 @@ fn eval_call_inner(
             let text = value_arg(&values, &["text"]).to_text();
             let width = values
                 .arg(1, &["width"])
-                .ok_or_else(|| "pad 需要宽度".to_string())?
+                .ok_or_else(|| tr("pipeline_error.pad_needs_width", &[]))?
                 .to_number()? as usize;
             let ch = values
                 .arg(2, &["char"])
@@ -839,7 +907,12 @@ fn eval_call_inner(
                     radix,
                 )
                 .or_else(|_| text.parse::<i64>())
-                .map_err(|_| format!("无法按 {} 进制解析数值: {}", radix, text))?,
+                .map_err(|_| {
+                    tr(
+                        "pipeline_error.radix_parse_failed",
+                        &[("radix", (radix).to_string()), ("text", (text).to_string())],
+                    )
+                })?,
                 None => i64::from_str_radix(text.trim_start_matches("0x"), 16)
                     .ok()
                     .filter(|_| text.starts_with("0x"))
@@ -852,13 +925,18 @@ fn eval_call_inner(
             "{:X}",
             values
                 .arg(0, &["value"])
-                .ok_or_else(|| "to_hex 需要参数".to_string())?
+                .ok_or_else(|| tr("pipeline_error.to_hex_needs_arg", &[]))?
                 .to_number()? as i64
         ))),
         "round" | "floor" | "ceil" | "abs" => {
             let n = values
                 .arg(0, &["value"])
-                .ok_or_else(|| format!("{} 需要数值", name))?
+                .ok_or_else(|| {
+                    tr(
+                        "pipeline_error.fn_needs_number",
+                        &[("name", (name).to_string())],
+                    )
+                })?
                 .to_number()?;
             Ok(Value::Num(match name {
                 "round" => n.round(),
@@ -870,41 +948,51 @@ fn eval_call_inner(
         "min" | "max" => {
             let a = values
                 .arg(0, &["a"])
-                .ok_or_else(|| format!("{} 需要两个数值", name))?
+                .ok_or_else(|| {
+                    tr(
+                        "pipeline_error.fn_needs_two_numbers",
+                        &[("name", (name).to_string())],
+                    )
+                })?
                 .to_number()?;
             let b = values
                 .arg(1, &["b"])
-                .ok_or_else(|| format!("{} 需要两个数值", name))?
+                .ok_or_else(|| {
+                    tr(
+                        "pipeline_error.fn_needs_two_numbers",
+                        &[("name", (name).to_string())],
+                    )
+                })?
                 .to_number()?;
             Ok(Value::Num(if name == "min" { a.min(b) } else { a.max(b) }))
         }
         "clamp" => {
             let n = values
                 .arg(0, &["value"])
-                .ok_or_else(|| "clamp 需要三个数值".to_string())?
+                .ok_or_else(|| tr("pipeline_error.clamp_needs_three_nums", &[]))?
                 .to_number()?;
             let lo = values
                 .arg(1, &["min"])
-                .ok_or_else(|| "clamp 需要下限".to_string())?
+                .ok_or_else(|| tr("pipeline_error.clamp_needs_min", &[]))?
                 .to_number()?;
             let hi = values
                 .arg(2, &["max"])
-                .ok_or_else(|| "clamp 需要上限".to_string())?
+                .ok_or_else(|| tr("pipeline_error.clamp_needs_max", &[]))?
                 .to_number()?;
             Ok(Value::Num(n.clamp(lo, hi)))
         }
         "scale" => {
             let x = values
                 .arg(0, &["x"])
-                .ok_or_else(|| "scale 需要 x".to_string())?
+                .ok_or_else(|| tr("pipeline_error.scale_needs_x", &[]))?
                 .to_number()?;
             let k = values
                 .arg(1, &["k"])
-                .ok_or_else(|| "scale 需要 k".to_string())?
+                .ok_or_else(|| tr("pipeline_error.scale_needs_k", &[]))?
                 .to_number()?;
             let b = values
                 .arg(2, &["b"])
-                .ok_or_else(|| "scale 需要 b".to_string())?
+                .ok_or_else(|| tr("pipeline_error.scale_needs_b", &[]))?
                 .to_number()?;
             Ok(Value::Num(x * k + b))
         }
@@ -927,7 +1015,15 @@ fn eval_call_inner(
             let (data, index) = binary_index_args(&values, ctx)?;
             data.get(index)
                 .map(|b| Value::Num(*b as f64))
-                .ok_or_else(|| format!("下标越界: {}（长度 {}）", index, data.len()))
+                .ok_or_else(|| {
+                    tr(
+                        "pipeline_error.index_oob",
+                        &[
+                            ("index", (index).to_string()),
+                            ("len", (data.len()).to_string()),
+                        ],
+                    )
+                })
         }
         "slice" => {
             // slice(data, start, end) / slice(start, end)（数据取主值）
@@ -942,20 +1038,22 @@ fn eval_call_inner(
                     ctx.main.to_bytes(),
                     values
                         .arg(0, &["start"])
-                        .ok_or_else(|| "slice 需要起始位置".to_string())?
+                        .ok_or_else(|| tr("pipeline_error.slice_needs_start", &[]))?
                         .to_number()? as usize,
                     values
                         .arg(1, &["end"])
-                        .ok_or_else(|| "slice 需要结束位置".to_string())?
+                        .ok_or_else(|| tr("pipeline_error.slice_needs_end", &[]))?
                         .to_number()? as usize,
                 )
             };
             if start > data.len() || end > data.len() || start > end {
-                return Err(format!(
-                    "slice 区间非法: {}..{}（长度 {}）",
-                    start,
-                    end,
-                    data.len()
+                return Err(tr(
+                    "pipeline_error.slice_range_invalid",
+                    &[
+                        ("start", (start).to_string()),
+                        ("end", (end).to_string()),
+                        ("len", (data.len()).to_string()),
+                    ],
                 ));
             }
             Ok(Value::Bytes(data[start..end].to_vec().into()))
@@ -973,18 +1071,24 @@ fn eval_call_inner(
         "bits" => {
             let value = values
                 .arg(0, &["value"])
-                .ok_or_else(|| "bits 需要数值".to_string())?
+                .ok_or_else(|| tr("pipeline_error.bits_needs_value", &[]))?
                 .to_number()?;
             let start = values
                 .arg(1, &["start"])
-                .ok_or_else(|| "bits 需要起始位".to_string())?
+                .ok_or_else(|| tr("pipeline_error.bits_needs_start", &[]))?
                 .to_number()? as u32;
             let width = values
                 .arg(2, &["width"])
-                .ok_or_else(|| "bits 需要位宽".to_string())?
+                .ok_or_else(|| tr("pipeline_error.bits_needs_width", &[]))?
                 .to_number()? as u32;
             if width == 0 || width > 64 || start + width > 64 {
-                return Err(format!("位域参数非法: start={} width={}", start, width));
+                return Err(tr(
+                    "pipeline_error.bitfield_invalid",
+                    &[
+                        ("start", (start).to_string()),
+                        ("width", (width).to_string()),
+                    ],
+                ));
             }
             let mask = if width >= 64 {
                 u64::MAX
@@ -1000,7 +1104,7 @@ fn eval_call_inner(
             let path_index = usize::from(piped);
             let path = values
                 .arg(path_index, &["path"])
-                .ok_or_else(|| "get 需要路径".to_string())?
+                .ok_or_else(|| tr("pipeline_error.get_needs_path", &[]))?
                 .to_text();
             let base = if piped {
                 values.positional[0].clone()
@@ -1010,17 +1114,22 @@ fn eval_call_inner(
             let json = base.to_json();
             json.pointer(&path)
                 .map(|v| Value::Json(v.clone()))
-                .ok_or_else(|| format!("JSON 路径不存在: {}", path))
+                .ok_or_else(|| {
+                    tr(
+                        "pipeline_error.json_path_missing",
+                        &[("path", (path).to_string())],
+                    )
+                })
         }
         "set" => {
             let path_index = usize::from(piped);
             let path = values
                 .arg(path_index, &["path"])
-                .ok_or_else(|| "set 需要路径".to_string())?
+                .ok_or_else(|| tr("pipeline_error.set_needs_path", &[]))?
                 .to_text();
             let new_value = values
                 .arg(path_index + 1, &["value"])
-                .ok_or_else(|| "set 需要值".to_string())?
+                .ok_or_else(|| tr("pipeline_error.set_needs_value", &[]))?
                 .to_json();
             let base = if piped {
                 values.positional[0].clone()
@@ -1029,7 +1138,10 @@ fn eval_call_inner(
             };
             let mut json = base.to_json();
             if !set_pointer(&mut json, &path, new_value) {
-                return Err(format!("set 路径不存在（父节点需先存在）: {}", path));
+                return Err(tr(
+                    "pipeline_error.set_path_missing_parent",
+                    &[("path", (path).to_string())],
+                ));
             }
             ctx.main = Value::Json(json.clone());
             Ok(Value::Json(json))
@@ -1038,7 +1150,7 @@ fn eval_call_inner(
             let path_index = usize::from(piped);
             let path = values
                 .arg(path_index, &["path"])
-                .ok_or_else(|| "del 需要路径".to_string())?
+                .ok_or_else(|| tr("pipeline_error.del_needs_path", &[]))?
                 .to_text();
             let base = if piped {
                 values.positional[0].clone()
@@ -1047,7 +1159,10 @@ fn eval_call_inner(
             };
             let mut json = base.to_json();
             if json.pointer(&path).is_none() {
-                return Err(format!("del 路径不存在: {}", path));
+                return Err(tr(
+                    "pipeline_error.del_path_missing",
+                    &[("path", (path).to_string())],
+                ));
             }
             delete_pointer(&mut json, &path);
             ctx.main = Value::Json(json.clone());
@@ -1057,7 +1172,7 @@ fn eval_call_inner(
             let path_index = usize::from(piped);
             let path = values
                 .arg(path_index, &["path"])
-                .ok_or_else(|| "has 需要路径".to_string())?
+                .ok_or_else(|| tr("pipeline_error.has_needs_path", &[]))?
                 .to_text();
             let base = if piped {
                 values.positional[0].clone()
@@ -1075,17 +1190,20 @@ fn eval_call_inner(
                 Json::Array(items) => Ok(Value::Json(Json::Array(
                     (0..items.len()).map(|i| Json::from(i)).collect(),
                 ))),
-                other => Err(format!("{} 没有键名", super::value::json_type_name(&other))),
+                other => Err(tr(
+                    "pipeline_error.type_no_keys",
+                    &[("type", (super::value::json_type_name(&other)).to_string())],
+                )),
             }
         }
         "merge" => {
             let a = values
                 .arg(0, &["a"])
-                .ok_or_else(|| "merge 需要两个对象".to_string())?
+                .ok_or_else(|| tr("pipeline_error.merge_needs_two_objects", &[]))?
                 .to_json();
             let b = values
                 .arg(1, &["b"])
-                .ok_or_else(|| "merge 需要两个对象".to_string())?
+                .ok_or_else(|| tr("pipeline_error.merge_needs_two_objects", &[]))?
                 .to_json();
             match (a, b) {
                 (Json::Object(mut left), Json::Object(right)) => {
@@ -1094,7 +1212,7 @@ fn eval_call_inner(
                     }
                     Ok(Value::Json(Json::Object(left)))
                 }
-                _ => Err("merge 只接受两个 JSON 对象".to_string()),
+                _ => Err(tr("pipeline_error.merge_only_objects", &[])),
             }
         }
 
@@ -1103,11 +1221,11 @@ fn eval_call_inner(
         "parse_time" => {
             let text = values
                 .arg(0, &["text"])
-                .ok_or_else(|| "parse_time 需要时间文本".to_string())?
+                .ok_or_else(|| tr("pipeline_error.parse_time_needs_text", &[]))?
                 .to_text();
             let fmt = values
                 .arg(1, &["format"])
-                .ok_or_else(|| "parse_time 需要格式".to_string())?
+                .ok_or_else(|| tr("pipeline_error.parse_time_needs_format", &[]))?
                 .to_text();
             let at = parse_time_with_format(&text, &fmt)?;
             Ok(Value::Num(at.timestamp_millis() as f64 / 1000.0))
@@ -1116,11 +1234,11 @@ fn eval_call_inner(
             let at = as_datetime(
                 values
                     .arg(0, &["time"])
-                    .ok_or_else(|| "time_format 需要时间值（epoch 秒或时间文本）".to_string())?,
+                    .ok_or_else(|| tr("pipeline_error.time_format_needs_value", &[]))?,
             )?;
             let fmt = values
                 .arg(1, &["format"])
-                .ok_or_else(|| "time_format 需要格式".to_string())?
+                .ok_or_else(|| tr("pipeline_error.time_format_needs_format", &[]))?
                 .to_text();
             validate_strftime(&fmt)?;
             Ok(Value::Text(
@@ -1128,16 +1246,18 @@ fn eval_call_inner(
             ))
         }
         "minutes_between" | "seconds_between" => {
-            let a = as_datetime(
-                values
-                    .arg(0, &["a"])
-                    .ok_or_else(|| format!("{} 需要两个时间值", name))?,
-            )?;
-            let b = as_datetime(
-                values
-                    .arg(1, &["b"])
-                    .ok_or_else(|| format!("{} 需要两个时间值", name))?,
-            )?;
+            let a = as_datetime(values.arg(0, &["a"]).ok_or_else(|| {
+                tr(
+                    "pipeline_error.fn_needs_two_times",
+                    &[("name", (name).to_string())],
+                )
+            })?)?;
+            let b = as_datetime(values.arg(1, &["b"]).ok_or_else(|| {
+                tr(
+                    "pipeline_error.fn_needs_two_times",
+                    &[("name", (name).to_string())],
+                )
+            })?)?;
             let seconds = (a - b).num_milliseconds() as f64 / 1000.0;
             Ok(Value::Num(if name == "minutes_between" {
                 seconds / 60.0
@@ -1149,7 +1269,7 @@ fn eval_call_inner(
             let at = as_datetime(
                 values
                     .arg(0, &["time"])
-                    .ok_or_else(|| "epoch_ms 需要时间值".to_string())?,
+                    .ok_or_else(|| tr("pipeline_error.epoch_ms_needs_value", &[]))?,
             )?;
             Ok(Value::Num(at.timestamp_millis() as f64))
         }
@@ -1157,41 +1277,44 @@ fn eval_call_inner(
             let a = as_datetime(
                 values
                     .arg(0, &["a"])
-                    .ok_or_else(|| "fmt_delta 需要两个时间值".to_string())?,
+                    .ok_or_else(|| tr("pipeline_error.fmt_delta_needs_two", &[]))?,
             )?;
             let b = as_datetime(
                 values
                     .arg(1, &["b"])
-                    .ok_or_else(|| "fmt_delta 需要两个时间值".to_string())?,
+                    .ok_or_else(|| tr("pipeline_error.fmt_delta_needs_two", &[]))?,
             )?;
             Ok(Value::Text(format_delta((a - b).num_seconds())))
         }
         "today_at" => {
             let h = values
                 .arg(0, &["hour"])
-                .ok_or_else(|| "today_at 需要小时".to_string())?
+                .ok_or_else(|| tr("pipeline_error.today_at_needs_hour", &[]))?
                 .to_number()?;
             let m = values
                 .arg(1, &["minute"])
-                .ok_or_else(|| "today_at 需要分钟".to_string())?
+                .ok_or_else(|| tr("pipeline_error.today_at_needs_minute", &[]))?
                 .to_number()?;
             // 不做静默截断：24:00 / 61 分是写错了，应该让用户看到错误，而不是悄悄改成 23:59
             if !(0.0..=23.0).contains(&h) || !(0.0..=59.0).contains(&m) {
-                return Err(format!(
-                    "today_at 时间非法: {}:{}（小时 0-23，分钟 0-59）",
-                    h, m
+                return Err(tr(
+                    "pipeline_error.today_at_invalid",
+                    &[("hour", (h).to_string()), ("minute", (m).to_string())],
                 ));
             }
             let naive = Local::now()
                 .date_naive()
                 .and_hms_opt(h as u32, m as u32, 0)
-                .ok_or_else(|| "today_at 时间非法".to_string())?;
+                .ok_or_else(|| tr("pipeline_error.today_at_invalid_time", &[]))?;
             let local = local_to_utc(naive)?;
             Ok(Value::Num(local.timestamp_millis() as f64 / 1000.0))
         }
         "if" | "coalesce" => unreachable!("已在前面惰性处理"),
 
-        other => Err(format!("函数 {} 尚未实现", other)),
+        other => Err(tr(
+            "pipeline_error.fn_not_implemented",
+            &[("name", (other).to_string())],
+        )),
     }
 }
 
@@ -1221,7 +1344,7 @@ fn binary_read_args(values: &EvaluatedArgs, ctx: &Ctx<'_>) -> Result<(Vec<u8>, u
     }
     let offset = values
         .arg(0, &["offset"])
-        .ok_or_else(|| "需要偏移参数".to_string())?
+        .ok_or_else(|| tr("pipeline_error.needs_offset_arg", &[]))?
         .to_number()? as usize;
     Ok((ctx.main.to_bytes(), offset))
 }
@@ -1237,7 +1360,7 @@ fn binary_index_args(values: &EvaluatedArgs, ctx: &Ctx<'_>) -> Result<(Vec<u8>, 
     }
     let index = values
         .arg(0, &["index"])
-        .ok_or_else(|| "需要下标参数".to_string())?
+        .ok_or_else(|| tr("pipeline_error.needs_index_arg", &[]))?
         .to_number()? as usize;
     Ok((ctx.main.to_bytes(), index))
 }
@@ -1254,7 +1377,12 @@ fn json_to_text(value: &Json) -> String {
 }
 
 fn compile_regex(pattern: &str) -> Result<regex::Regex, String> {
-    regex::Regex::new(pattern).map_err(|e| format!("正则表达式非法: {}", e))
+    regex::Regex::new(pattern).map_err(|e| {
+        tr(
+            "pipeline_error.regex_invalid",
+            &[("error", (e).to_string())],
+        )
+    })
 }
 
 /// 字符集函数参数：`decode_charset(data, "gbk")` 或 `decode_charset("gbk")`（data = 主值）
@@ -1267,7 +1395,7 @@ fn charset_args(values: &EvaluatedArgs, ctx: &Ctx<'_>) -> Result<(Vec<u8>, Strin
     }
     let only = values
         .arg(0, &["charset", "label"])
-        .ok_or_else(|| "需要字符集名称（如 gbk）".to_string())?;
+        .ok_or_else(|| tr("pipeline_error.needs_charset_name", &[]))?;
     let label = only.to_text();
     let data = if values.arg(1, &["data"]).is_some() {
         values.arg(1, &["data"]).unwrap().to_bytes()
@@ -1289,7 +1417,12 @@ fn crypto(name: &str, values: &EvaluatedArgs, ctx: &Ctx<'_>) -> Result<Value, St
         "chacha20_decrypt" => (Algo::ChaCha20, false),
         "chacha20_poly1305_encrypt" => (Algo::ChaCha20Poly1305, true),
         "chacha20_poly1305_decrypt" => (Algo::ChaCha20Poly1305, false),
-        _ => return Err(format!("未知加解密函数: {}", name)),
+        _ => {
+            return Err(tr(
+                "pipeline_error.unknown_crypto_fn",
+                &[("name", (name).to_string())],
+            ));
+        }
     };
 
     // 数据：位置参数优先，其次命名参数 data，最后主值
@@ -1304,9 +1437,9 @@ fn crypto(name: &str, values: &EvaluatedArgs, ctx: &Ctx<'_>) -> Result<Value, St
     } else if let Some(key) = values.arg(1, &["key"]) {
         key.to_bytes()
     } else {
-        return Err(format!(
-            "{} 需要密钥：key: hex_decode(secret.名字) 或 key: 字节",
-            name
+        return Err(tr(
+            "pipeline_error.crypto_needs_key_hint",
+            &[("name", (name).to_string())],
         ));
     };
 
@@ -1317,7 +1450,12 @@ fn crypto(name: &str, values: &EvaluatedArgs, ctx: &Ctx<'_>) -> Result<Value, St
             .named_only(&["mode"])
             .map(|v| v.to_text())
             .unwrap_or_else(|| algo::mode_name(algo::default_mode()).to_string());
-        Some(algo::parse_mode(&text).ok_or_else(|| format!("未知模式: {}", text))?)
+        Some(algo::parse_mode(&text).ok_or_else(|| {
+            tr(
+                "pipeline_error.unknown_mode",
+                &[("mode", (text).to_string())],
+            )
+        })?)
     };
     let mode_value = mode.unwrap_or(Mode::Ecb);
 
@@ -1331,7 +1469,12 @@ fn crypto(name: &str, values: &EvaluatedArgs, ctx: &Ctx<'_>) -> Result<Value, St
                 Mode::Ecb | Mode::Cbc => "pkcs7".to_string(),
                 _ => "none".to_string(),
             });
-        Some(algo::parse_pad(&text).ok_or_else(|| format!("未知填充方式: {}", text))?)
+        Some(algo::parse_pad(&text).ok_or_else(|| {
+            tr(
+                "pipeline_error.unknown_padding",
+                &[("padding", (text).to_string())],
+            )
+        })?)
     };
 
     algo::validate(algo, mode, pad)?;
@@ -1383,21 +1526,27 @@ fn read_rx_scalar(accessor: &str, args: &[Value], ctx: &Ctx<'_>) -> Result<Value
         "bit" => {
             let index = args
                 .first()
-                .ok_or_else(|| "rx.bit 需要位下标".to_string())?
+                .ok_or_else(|| tr("pipeline_error.rx_bit_needs_bit_index", &[]))?
                 .to_number()? as usize;
             read_bit(ctx.rx, index)
         }
         "bits" => {
             let start = args
                 .first()
-                .ok_or_else(|| "rx.bits 需要起始位".to_string())?
+                .ok_or_else(|| tr("pipeline_error.rx_bits_needs_start", &[]))?
                 .to_number()? as u32;
             let width = args
                 .get(1)
-                .ok_or_else(|| "rx.bits 需要位宽".to_string())?
+                .ok_or_else(|| tr("pipeline_error.rx_bits_needs_width", &[]))?
                 .to_number()? as u32;
             if width == 0 || width > 64 || start as usize + width as usize > ctx.rx.len() * 8 {
-                return Err(format!("rx.bits 位域非法: start={} width={}", start, width));
+                return Err(tr(
+                    "pipeline_error.rx_bits_bitfield_invalid",
+                    &[
+                        ("start", (start).to_string()),
+                        ("width", (width).to_string()),
+                    ],
+                ));
             }
             let mut value: u128 = 0;
             for i in 0..width as usize {
@@ -1411,7 +1560,12 @@ fn read_rx_scalar(accessor: &str, args: &[Value], ctx: &Ctx<'_>) -> Result<Value
         _ => {
             let offset = args
                 .first()
-                .ok_or_else(|| format!("rx.{} 需要偏移", accessor))?
+                .ok_or_else(|| {
+                    tr(
+                        "pipeline_error.rx_needs_offset",
+                        &[("accessor", (accessor).to_string())],
+                    )
+                })?
                 .to_number()? as usize;
             read_scalar(accessor, ctx.rx, offset)
         }
@@ -1420,7 +1574,13 @@ fn read_rx_scalar(accessor: &str, args: &[Value], ctx: &Ctx<'_>) -> Result<Value
 
 fn read_bit(data: &[u8], index: usize) -> Result<Value, String> {
     if index / 8 >= data.len() {
-        return Err(format!("位下标越界: {}（数据 {} 字节）", index, data.len()));
+        return Err(tr(
+            "pipeline_error.bit_index_oob",
+            &[
+                ("index", (index).to_string()),
+                ("len", (data.len()).to_string()),
+            ],
+        ));
     }
     Ok(Value::Num(((data[index / 8] >> (index % 8)) & 1) as f64))
 }
@@ -1431,15 +1591,22 @@ fn read_scalar(name: &str, data: &[u8], offset: usize) -> Result<Value, String> 
         "u16be" | "u16le" | "i16be" | "i16le" => 2,
         "u32be" | "u32le" | "i32be" | "i32le" | "f32be" | "f32le" => 4,
         "u64be" | "u64le" | "i64be" | "i64le" | "f64be" | "f64le" => 8,
-        other => return Err(format!("未知取值函数: {}", other)),
+        other => {
+            return Err(tr(
+                "pipeline_error.unknown_getter_fn",
+                &[("name", (other).to_string())],
+            ));
+        }
     };
     if offset + need > data.len() {
-        return Err(format!(
-            "{} 读取越界: 偏移 {} 需要 {} 字节，数据仅 {} 字节",
-            name,
-            offset,
-            need,
-            data.len()
+        return Err(tr(
+            "pipeline_error.read_out_of_bounds",
+            &[
+                ("accessor", (name).to_string()),
+                ("offset", (offset).to_string()),
+                ("need", (need).to_string()),
+                ("len", (data.len()).to_string()),
+            ],
         ));
     }
     let slice = &data[offset..offset + need];
@@ -1499,11 +1666,16 @@ fn read_scalar(name: &str, data: &[u8], offset: usize) -> Result<Value, String> 
                 u64::from_le_bytes(bytes)
             }))
         }
-        _ => return Err(format!("未知取值函数: {}", name)),
+        _ => {
+            return Err(tr(
+                "pipeline_error.unknown_getter_fn",
+                &[("name", (name).to_string())],
+            ));
+        }
     };
-    Ok(Value::Num(
-        value.as_f64().ok_or_else(|| "数值转换失败".to_string())?,
-    ))
+    Ok(Value::Num(value.as_f64().ok_or_else(|| {
+        tr("pipeline_error.number_conversion_failed", &[])
+    })?))
 }
 
 // ============================================================================
@@ -1515,9 +1687,9 @@ fn pointer_parts(path: &str) -> Result<Vec<String>, String> {
         return Ok(Vec::new());
     }
     if !path.starts_with('/') {
-        return Err(format!(
-            "JSON 路径必须以 '/' 开头（RFC 6901），实际: {}",
-            path
+        return Err(tr(
+            "pipeline_error.json_path_must_start_slash",
+            &[("path", (path).to_string())],
         ));
     }
     Ok(path[1..]
@@ -1636,7 +1808,10 @@ fn as_datetime(value: &Value) -> Result<DateTime<Utc>, String> {
     match value {
         Value::Num(number) => {
             if !number.is_finite() {
-                return Err(format!("时间值不是有限数: {}", number));
+                return Err(tr(
+                    "pipeline_error.time_not_finite",
+                    &[("value", (number).to_string())],
+                ));
             }
             // 数值默认按 epoch 秒解释（`rx.received_at`、`now`、`parse_time` 都是这个口径）
             let millis = if number.abs() >= EPOCH_MILLIS_THRESHOLD {
@@ -1661,17 +1836,20 @@ fn local_to_utc(naive: chrono::NaiveDateTime) -> Result<DateTime<Utc>, String> {
     match Local.from_local_datetime(&naive) {
         chrono::LocalResult::Single(dt) => Ok(dt.with_timezone(&Utc)),
         chrono::LocalResult::Ambiguous(earliest, _) => Ok(earliest.with_timezone(&Utc)),
-        chrono::LocalResult::None => Err(format!(
-            "本地时间 {} 处于夏令时跳变缺口，无法确定对应时刻",
-            naive
+        chrono::LocalResult::None => Err(tr(
+            "pipeline_error.local_time_dst_gap",
+            &[("timestamp", (naive).to_string())],
         )),
     }
 }
 
 fn epoch_millis_to_utc(millis: i64) -> Result<DateTime<Utc>, String> {
-    Utc.timestamp_millis_opt(millis)
-        .single()
-        .ok_or_else(|| format!("时间戳超出可表示范围: {} 毫秒", millis))
+    Utc.timestamp_millis_opt(millis).single().ok_or_else(|| {
+        tr(
+            "pipeline_error.timestamp_out_of_range",
+            &[("millis", (millis).to_string())],
+        )
+    })
 }
 
 fn parse_time_auto(text: &str) -> Result<DateTime<Utc>, String> {
@@ -1690,9 +1868,12 @@ fn parse_time_auto(text: &str) -> Result<DateTime<Utc>, String> {
             return local_to_utc(naive);
         }
         if let Ok(date) = chrono::NaiveDate::parse_from_str(text, fmt) {
-            let naive = date
-                .and_hms_opt(0, 0, 0)
-                .ok_or_else(|| format!("日期非法: {}", text))?;
+            let naive = date.and_hms_opt(0, 0, 0).ok_or_else(|| {
+                tr(
+                    "pipeline_error.invalid_date",
+                    &[("text", (text).to_string())],
+                )
+            })?;
             return local_to_utc(naive);
         }
     }
@@ -1705,7 +1886,10 @@ fn parse_time_auto(text: &str) -> Result<DateTime<Utc>, String> {
         };
         return epoch_millis_to_utc(millis);
     }
-    Err(format!("无法识别的时间文本: {}", text))
+    Err(tr(
+        "pipeline_error.unrecognized_time_text",
+        &[("text", (text).to_string())],
+    ))
 }
 
 fn parse_time_with_format(text: &str, fmt: &str) -> Result<DateTime<Utc>, String> {
@@ -1713,11 +1897,16 @@ fn parse_time_with_format(text: &str, fmt: &str) -> Result<DateTime<Utc>, String
     match chrono::NaiveDateTime::parse_from_str(text, fmt) {
         Ok(naive) => local_to_utc(naive),
         Err(_) => match chrono::NaiveDate::parse_from_str(text, fmt) {
-            Ok(date) => local_to_utc(
-                date.and_hms_opt(0, 0, 0)
-                    .ok_or_else(|| format!("日期非法: {}", text))?,
-            ),
-            Err(e) => Err(format!("按格式 '{}' 解析时间失败: {}", fmt, e)),
+            Ok(date) => local_to_utc(date.and_hms_opt(0, 0, 0).ok_or_else(|| {
+                tr(
+                    "pipeline_error.invalid_date",
+                    &[("text", (text).to_string())],
+                )
+            })?),
+            Err(e) => Err(tr(
+                "pipeline_error.parse_time_by_format_failed",
+                &[("format", (fmt).to_string()), ("error", (e).to_string())],
+            )),
         },
     }
 }
@@ -1726,7 +1915,10 @@ fn validate_strftime(fmt: &str) -> Result<(), String> {
     let has_error = chrono::format::StrftimeItems::new(fmt)
         .any(|item| matches!(item, chrono::format::Item::Error));
     if has_error {
-        return Err(format!("时间格式非法: {}", fmt));
+        return Err(tr(
+            "pipeline_error.time_format_invalid",
+            &[("format", (fmt).to_string())],
+        ));
     }
     Ok(())
 }
@@ -1908,6 +2100,7 @@ mod tests {
 
     #[test]
     fn test_secret_is_masked_and_not_output() {
+        crate::i18n::pin_zh();
         let steps: Vec<String> = vec!["secret.k1".to_string()];
         let program = super::super::parse::parse_program(&steps).unwrap();
         let keys = keys(&[("k1", "00112233445566778899aabbccddeeff")]);
@@ -1938,6 +2131,7 @@ mod tests {
 
     #[test]
     fn test_missing_key_reports_step() {
+        crate::i18n::pin_zh();
         let steps: Vec<String> = vec![
             "sm4_decrypt(key: hex_decode(secret.missing), mode: \"ecb\", padding: \"pkcs7\")"
                 .to_string(),
@@ -1957,6 +2151,7 @@ mod tests {
 
     #[test]
     fn test_set_requires_existing_parent() {
+        crate::i18n::pin_zh();
         let err = run_src(&["json_parse", "set(\"/nope/child\", 1)"], b"{}").unwrap_err();
         assert!(err.message.contains("父节点"), "{}", err.message);
     }

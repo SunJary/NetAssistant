@@ -41,6 +41,18 @@ const fn spec(
 }
 
 impl FunctionSpec {
+    /// 当前界面语言下的函数说明：中文界面用 `doc`，其余界面回退英文（`DOC_EN`）。
+    ///
+    /// 与应用内管道帮助的语言策略一致（中文真源 + 英文版），
+    /// 114 条说明不重复维护 7 份译文。
+    pub fn localized_doc(&self) -> &'static str {
+        if rust_i18n::locale().starts_with("zh") {
+            self.doc
+        } else {
+            doc_en(self.name).unwrap_or(self.doc)
+        }
+    }
+
     /// 供 UI 提示使用的函数签名，例如 `sm4_decrypt(key?, mode?, padding?, iv?, …)`。
     ///
     /// 有命名参数表时用参数名（最多 4 个，多余用 …），否则用 `argN` 占位、
@@ -113,17 +125,23 @@ impl Tag {
         Tag::Binary,
     ];
 
-    pub fn label(self) -> &'static str {
+    /// 词条键（`locales/panels.yml` 的 `pipeline_editor.tag_*`）
+    pub fn i18n_key(self) -> &'static str {
         match self {
-            Tag::Decrypt => "解密",
-            Tag::Encrypt => "加密",
-            Tag::Compress => "压缩",
-            Tag::Checksum => "校验和",
-            Tag::Json => "JSON",
-            Tag::Regex => "正则",
-            Tag::Time => "时间",
-            Tag::Binary => "取字节",
+            Tag::Decrypt => "pipeline_editor.tag_decrypt",
+            Tag::Encrypt => "pipeline_editor.tag_encrypt",
+            Tag::Compress => "pipeline_editor.tag_compress",
+            Tag::Checksum => "pipeline_editor.tag_checksum",
+            Tag::Json => "pipeline_editor.tag_json",
+            Tag::Regex => "pipeline_editor.tag_regex",
+            Tag::Time => "pipeline_editor.tag_time",
+            Tag::Binary => "pipeline_editor.tag_binary",
         }
+    }
+
+    /// 当前界面语言下的标签文案
+    pub fn label(self) -> String {
+        rust_i18n::t!(self.i18n_key()).to_string()
     }
 }
 
@@ -545,6 +563,207 @@ pub const FUNCTIONS: &[FunctionSpec] = &[
     spec("coalesce", 1, 8, P0, "返回第一个可求值且非空的值"),
 ];
 
+/// 函数说明的英文版本（非中文界面使用），顺序与 `FUNCTIONS` 一致。
+///
+/// 中文说明以 `FunctionSpec::doc` 为准；这里只额外维护英文一句说明，
+/// 供英文/日文/德文等界面展示与搜索（见 `localized_doc`）。
+pub const DOC_EN: &[(&str, &str)] = &[
+    (
+        "json_parse",
+        "Parse text/bytes as JSON; the main value becomes JSON",
+    ),
+    (
+        "json_stringify",
+        "Serialize the main value to JSON text (second arg true for pretty-printing)",
+    ),
+    (
+        "text_of",
+        "Get text: text_of() returns the main value as text, text_of(path) reads a JSON field as text",
+    ),
+    (
+        "bytes_of",
+        "Convert the main value to bytes for encryption, checksums or hex output",
+    ),
+    (
+        "json_wrap",
+        "Wrap any value in a JSON object: json_wrap(\"data\", self)",
+    ),
+    (
+        "typeof",
+        "Return the value type name: bytes/text/json/number",
+    ),
+    (
+        "base64_encode",
+        "Base64 encode (second arg standard/url/nopad)",
+    ),
+    (
+        "base64_decode",
+        "Base64 decode (tolerates line breaks and missing padding)",
+    ),
+    (
+        "hex_encode",
+        "Hex encode (second arg false outputs lowercase)",
+    ),
+    (
+        "hex_decode",
+        "Hex decode; tolerates spaces/0x/colons/dashes",
+    ),
+    (
+        "decode_charset",
+        "Decode using a charset: decode_charset(data, \"gbk\")",
+    ),
+    (
+        "encode_charset",
+        "Encode using a charset: encode_charset(text, \"gbk\")",
+    ),
+    ("url_encode", "URL percent-encoding"),
+    ("url_decode", "URL percent-decoding"),
+    (
+        "bcd_decode",
+        "BCD decode (second arg high means high nibble first)",
+    ),
+    (
+        "bcd_encode",
+        "BCD encode (second arg true means high nibble first)",
+    ),
+    ("gzip_decode", "gzip decompress"),
+    ("zlib_decode", "zlib decompress"),
+    ("deflate_decode", "deflate decompress"),
+    ("gzip_encode", "gzip compress"),
+    ("unescape_c", "Unescape C-style escapes (\\x41, \\r\\n)"),
+    (
+        "jwt_decode",
+        "Decode JWT into {header, payload} (decode only, no signature verification)",
+    ),
+    (
+        "sm4_encrypt",
+        "SM4 encrypt (named args key/mode/padding/iv)",
+    ),
+    (
+        "sm4_decrypt",
+        "SM4 decrypt (named args key/mode/padding/iv)",
+    ),
+    ("aes_encrypt", "AES encrypt (key length 16/24/32)"),
+    ("aes_decrypt", "AES decrypt"),
+    ("des3_encrypt", "3DES encrypt (ECB/CBC)"),
+    ("des3_decrypt", "3DES decrypt"),
+    ("chacha20_encrypt", "ChaCha20 encrypt (12-byte nonce)"),
+    ("chacha20_decrypt", "ChaCha20 decrypt"),
+    (
+        "chacha20_poly1305_encrypt",
+        "ChaCha20-Poly1305 AEAD encrypt (16-byte tag appended)",
+    ),
+    (
+        "chacha20_poly1305_decrypt",
+        "ChaCha20-Poly1305 AEAD decrypt",
+    ),
+    (
+        "derive_key",
+        "Derive a key: derive_key(\"sha256\", passphrase, 16)",
+    ),
+    ("md5", "MD5 digest (lowercase hex)"),
+    ("sha1", "SHA1 digest (lowercase hex)"),
+    ("sha256", "SHA256 digest (lowercase hex)"),
+    ("sha512", "SHA512 digest (lowercase hex)"),
+    ("sm3", "SM3 digest (lowercase hex)"),
+    ("hmac_sha256", "HMAC-SHA256(key, data)"),
+    ("hmac_sha1", "HMAC-SHA1(key, data)"),
+    ("hmac_sm3", "HMAC-SM3(key, data)"),
+    ("crc32", "CRC32/ISO-HDLC (lowercase hex)"),
+    ("crc16_modbus", "CRC16/MODBUS (lowercase hex)"),
+    ("crc16_ccitt", "CRC16/CCITT-FALSE (lowercase hex)"),
+    ("xor_sum", "XOR checksum (BCC, lowercase hex)"),
+    ("sum8", "8-bit sum checksum (lowercase hex)"),
+    ("lrc", "Modbus LRC (lowercase hex)"),
+    ("trim", "Trim leading and trailing whitespace"),
+    ("ltrim", "Trim leading whitespace"),
+    ("rtrim", "Trim trailing whitespace"),
+    ("upper", "Convert to uppercase"),
+    ("lower", "Convert to lowercase"),
+    (
+        "split",
+        "Split by a separator into a JSON array: split(self, \",\")",
+    ),
+    ("join", "Join a JSON array into text: join(arr, \",\")"),
+    ("substr", "substr(s, start, len?)"),
+    ("replace", "replace(s, old, new)"),
+    ("contains", "Substring test (returns 0/1)"),
+    ("starts_with", "Prefix test (returns 0/1)"),
+    ("ends_with", "Suffix test (returns 0/1)"),
+    ("regex_match", "Regex match test (returns 0/1)"),
+    (
+        "regex_capture",
+        "Extract the Nth regex capture group (default 1)",
+    ),
+    ("regex_replace", "Regex replace"),
+    ("format", "Format with {} placeholders: format(\"t={}\", x)"),
+    ("pad", "pad(s, width, padding character)"),
+    ("int", "Convert to integer: int(v) or int(v, 16)"),
+    ("float", "Convert to a number"),
+    ("to_hex", "Convert a number to hex text (uppercase)"),
+    ("round", "Round to the nearest integer"),
+    ("floor", "Round down"),
+    ("ceil", "Round up"),
+    ("abs", "Absolute value"),
+    ("min", "Smaller value"),
+    ("max", "Larger value"),
+    ("clamp", "clamp(x, min, max)"),
+    ("scale", "Linear scale: scale(x, k, b) = x*k + b"),
+    ("len", "Byte count / character count / array length"),
+    ("at", "Get byte at index i: at(i) or at(data, i)"),
+    (
+        "slice",
+        "Slice bytes: slice(start, end) or slice(data, start, end)",
+    ),
+    ("u8", "Read unsigned 8-bit value at offset"),
+    ("i8", "Read signed 8-bit value at offset"),
+    ("u16be", "Unsigned 16-bit, big endian"),
+    ("u16le", "Unsigned 16-bit, little endian"),
+    ("i16be", "Signed 16-bit, big endian"),
+    ("i16le", "Signed 16-bit, little endian"),
+    ("u32be", "Unsigned 32-bit, big endian"),
+    ("u32le", "Unsigned 32-bit, little endian"),
+    ("i32be", "Signed 32-bit, big endian"),
+    ("i32le", "Signed 32-bit, little endian"),
+    ("u64be", "Unsigned 64-bit, big endian"),
+    ("u64le", "Unsigned 64-bit, little endian"),
+    ("i64be", "Signed 64-bit, big endian"),
+    ("i64le", "Signed 64-bit, little endian"),
+    ("f32be", "32-bit float, big endian"),
+    ("f32le", "32-bit float, little endian"),
+    ("f64be", "64-bit float, big endian"),
+    ("f64le", "64-bit float, little endian"),
+    ("bit", "Read one bit (bit(3) or bit(data, 3))"),
+    ("bits", "Read a bit field (bits(value, start, width))"),
+    ("get", "Read by RFC 6901 path: get(\"/data/temp\")"),
+    ("set", "Write back to JSON: set(\"/data/x\", 1)"),
+    ("del", "Delete a JSON field"),
+    ("has", "Path existence test (returns 0/1)"),
+    ("keys", "Array of object keys"),
+    ("merge", "Shallow-merge two JSON objects"),
+    ("now", "Current time (epoch seconds)"),
+    (
+        "parse_time",
+        "Parse time by format: parse_time(text, \"%Y-%m-%d %H:%M:%S\")",
+    ),
+    ("time_format", "Format a local time as text"),
+    ("minutes_between", "Time difference in minutes (a - b)"),
+    ("seconds_between", "Time difference in seconds (a - b)"),
+    ("epoch_ms", "Convert to epoch milliseconds"),
+    ("fmt_delta", "Human-readable time delta (e.g. 1m 5s)"),
+    ("today_at", "Today's local time at h:m (epoch seconds)"),
+    ("if", "if(condition, true value, false value)"),
+    ("coalesce", "Return the first evaluable, non-empty value"),
+];
+
+/// 查函数说明的英文版本；未登记返回 None（守卫测试保证 114 个全覆盖）
+pub fn doc_en(name: &str) -> Option<&'static str> {
+    DOC_EN
+        .iter()
+        .find(|entry| entry.0 == name)
+        .map(|entry| entry.1)
+}
+
 /// P2 预留（只登记名字，不实现；UI 不暴露）
 pub const RESERVED: &[(&str, &str)] = &[
     ("sm2_decrypt", "SM2 解密（需要 PKCS#8 私钥解析，v1.1）"),
@@ -725,6 +944,33 @@ mod tests {
         }
     }
 
+    /// 英文版语言参考同样不得漂移：非中文界面内嵌与官网英文站都使用这份文档。
+    #[test]
+    fn doc_file_en_covers_all_functions() {
+        let doc = include_str!("../../docs/pipeline-language.en.md");
+        for spec in FUNCTIONS {
+            assert!(
+                doc.contains(&format!("`{}`", spec.name)),
+                "docs/pipeline-language.en.md 缺少函数: {}",
+                spec.name
+            );
+        }
+        for (name, _) in RESERVED {
+            assert!(
+                doc.contains(name),
+                "docs/pipeline-language.en.md 缺少 P2 预留: {}",
+                name
+            );
+        }
+        for accessor in RX_ACCESSORS {
+            assert!(
+                doc.contains(accessor),
+                "docs/pipeline-language.en.md 缺少接收帧访问器: {}",
+                accessor
+            );
+        }
+    }
+
     /// 版本标注守卫：每个已实现函数的文档条目必须带「（vX.Y.Z 起）」，
     /// 否则用户无法判断该能力从哪个版本开始可用。
     #[test]
@@ -804,5 +1050,19 @@ mod tests {
             find("sm4_decrypt").signature(),
             "sm4_decrypt(key?, mode?, padding?, iv?, …)"
         );
+    }
+
+    /// 英文说明守卫：每个已实现函数都有一条非空英文说明
+    #[test]
+    fn doc_en_covers_all_functions() {
+        for spec in FUNCTIONS {
+            let en = doc_en(spec.name);
+            assert!(en.is_some(), "缺少英文说明: {}", spec.name);
+            assert!(
+                !en.unwrap().trim().is_empty(),
+                "英文说明为空: {}",
+                spec.name
+            );
+        }
     }
 }

@@ -11,6 +11,7 @@
 //
 // 数值统一按 `i64` wrapping 语义（不 panic —— panic 会杀死网络任务，见 §8.2）。
 
+use crate::i18n::tr;
 use crate::reply::frame::RxContext;
 use crate::reply::model::Cmp;
 
@@ -95,19 +96,30 @@ pub enum ExprError {
 impl ExprError {
     pub fn describe(&self) -> String {
         match self {
-            ExprError::Syntax { message, position } => {
-                format!("语法错误（第 {} 字符）: {}", position, message)
-            }
-            ExprError::UnknownFunction(name) => format!("未知函数: {}", name),
+            ExprError::Syntax { message, position } => tr(
+                "reply_error.syntax_error_at",
+                &[
+                    ("position", (position).to_string()),
+                    ("message", (message).to_string()),
+                ],
+            ),
+            ExprError::UnknownFunction(name) => tr(
+                "reply_error.unknown_function",
+                &[("name", (name).to_string())],
+            ),
             ExprError::BadArity {
                 name,
                 expected,
                 got,
-            } => format!(
-                "函数 {} 参数个数不符: 期望 {}, 实际 {}",
-                name, expected, got
+            } => tr(
+                "reply_error.arg_count_mismatch",
+                &[
+                    ("name", (name).to_string()),
+                    ("expected", (expected).to_string()),
+                    ("actual", (got).to_string()),
+                ],
             ),
-            ExprError::TooDeep => "表达式嵌套过深".to_string(),
+            ExprError::TooDeep => tr("reply_error.expr_too_deep", &[]),
             ExprError::Frame(msg) => msg.clone(),
         }
     }
@@ -154,7 +166,10 @@ fn tokenize(source: &str) -> Result<Vec<(Token, usize)>, ExprError> {
                     i += 1;
                 }
                 let value = i64::from_str_radix(&text[2..], 16).map_err(|_| ExprError::Syntax {
-                    message: format!("非法十六进制常量 {}", text),
+                    message: tr(
+                        "reply_error.invalid_hex_const",
+                        &[("text", (text).to_string())],
+                    ),
                     position: start,
                 })?;
                 tokens.push((Token::Int(value), start));
@@ -168,7 +183,10 @@ fn tokenize(source: &str) -> Result<Vec<(Token, usize)>, ExprError> {
                     i += 1;
                 }
                 let value = i64::from_str_radix(&text[2..], 2).map_err(|_| ExprError::Syntax {
-                    message: format!("非法二进制常量 {}", text),
+                    message: tr(
+                        "reply_error.invalid_bin_const",
+                        &[("text", (text).to_string())],
+                    ),
                     position: start,
                 })?;
                 tokens.push((Token::Int(value), start));
@@ -179,7 +197,7 @@ fn tokenize(source: &str) -> Result<Vec<(Token, usize)>, ExprError> {
                 i += 1;
             }
             let value = text.parse::<i64>().map_err(|_| ExprError::Syntax {
-                message: format!("整数溢出: {}", text),
+                message: tr("reply_error.int_overflow", &[("text", (text).to_string())]),
                 position: start,
             })?;
             tokens.push((Token::Int(value), start));
@@ -252,7 +270,10 @@ fn tokenize(source: &str) -> Result<Vec<(Token, usize)>, ExprError> {
             }
             other => {
                 return Err(ExprError::Syntax {
-                    message: format!("无法识别的字符 '{}'", other),
+                    message: tr(
+                        "reply_error.unexpected_char",
+                        &[("ch", (other).to_string())],
+                    ),
                     position: start,
                 });
             }
@@ -309,7 +330,7 @@ impl Parser {
             Ok(())
         } else {
             Err(ExprError::Syntax {
-                message: format!("期望 {}", what),
+                message: tr("reply_error.expected", &[("what", (what).to_string())]),
                 position: self.position(),
             })
         }
@@ -524,13 +545,19 @@ impl Parser {
                 } else {
                     // 裸标识符不是合法 primary（有意不支持用户变量，决策 E-9）
                     Err(ExprError::Syntax {
-                        message: format!("'{}' 不是合法的表达式项（本轮不支持用户变量）", name),
+                        message: tr(
+                            "reply_error.invalid_expr_item",
+                            &[("name", (name).to_string())],
+                        ),
                         position: self.position(),
                     })
                 }
             }
             other => Err(ExprError::Syntax {
-                message: format!("意外的记号 {:?}", other),
+                message: tr(
+                    "reply_error.unexpected_token",
+                    &[("token", format!("{:?}", other))],
+                ),
                 position: self.position(),
             }),
         }
@@ -542,7 +569,7 @@ pub fn parse(source: &str) -> Result<Expr, ExprError> {
     let tokens = tokenize(source)?;
     if tokens.is_empty() {
         return Err(ExprError::Syntax {
-            message: "表达式为空".to_string(),
+            message: tr("reply_error.expression_empty", &[]),
             position: 0,
         });
     }
@@ -554,7 +581,7 @@ pub fn parse(source: &str) -> Result<Expr, ExprError> {
     let expr = parser.parse_expr()?;
     if parser.pos != parser.tokens.len() {
         return Err(ExprError::Syntax {
-            message: "表达式尾部有多余内容".to_string(),
+            message: tr("reply_error.trailing_content", &[]),
             position: parser.position(),
         });
     }
@@ -809,14 +836,21 @@ fn eval_call(name: &str, args: &[Expr], rx: Option<&RxContext<'_>>) -> Result<i6
         if accessor == "len" {
             return Ok(rx
                 .map(|c| c.len() as i64)
-                .ok_or_else(|| ExprError::Frame("无接收帧上下文，无法取 rx.len".to_string()))?);
+                .ok_or_else(|| ExprError::Frame(tr("reply_error.no_frame_ctx_len", &[])))?);
         }
         let offset = eval(&args[0], rx)?;
         if offset < 0 {
-            return Err(ExprError::Frame(format!("负偏移 {}", offset)));
+            return Err(ExprError::Frame(tr(
+                "reply_error.negative_offset",
+                &[("offset", (offset).to_string())],
+            )));
         }
-        let ctx =
-            rx.ok_or_else(|| ExprError::Frame(format!("无接收帧上下文，无法取 rx.{}", accessor)))?;
+        let ctx = rx.ok_or_else(|| {
+            ExprError::Frame(tr(
+                "reply_error.no_frame_ctx_rx",
+                &[("accessor", (accessor).to_string())],
+            ))
+        })?;
         return ctx
             .get_scalar(accessor, offset as usize)
             .map_err(|e| ExprError::Frame(e.describe()));
@@ -832,9 +866,12 @@ fn eval_call(name: &str, args: &[Expr], rx: Option<&RxContext<'_>>) -> Result<i6
         "bits" => {
             let (value, start, width) = (values[0], values[1], values[2]);
             if start < 0 || width <= 0 || start + width > 64 {
-                return Err(ExprError::Frame(format!(
-                    "位域参数非法: start={} width={}",
-                    start, width
+                return Err(ExprError::Frame(tr(
+                    "reply_error.bitfield_invalid",
+                    &[
+                        ("start", (start).to_string()),
+                        ("width", (width).to_string()),
+                    ],
                 )));
             }
             let mask = if width >= 64 {
@@ -851,11 +888,18 @@ fn eval_call(name: &str, args: &[Expr], rx: Option<&RxContext<'_>>) -> Result<i6
         "if" => Ok(if values[0] != 0 { values[1] } else { values[2] }),
         "xor" | "sum8" | "lrc" | "crc16_modbus" | "crc16modbus" | "crc16_ccitt" | "crc16ccitt"
         | "crc32" => {
-            let ctx =
-                rx.ok_or_else(|| ExprError::Frame(format!("无接收帧上下文，无法调用 {}()", name)))?;
+            let ctx = rx.ok_or_else(|| {
+                ExprError::Frame(tr(
+                    "reply_error.no_frame_ctx_call",
+                    &[("name", (name).to_string())],
+                ))
+            })?;
             let (offset, len) = (values[0], values[1]);
             if offset < 0 || len < 0 {
-                return Err(ExprError::Frame("校验区间参数为负".to_string()));
+                return Err(ExprError::Frame(tr(
+                    "reply_error.checksum_range_negative",
+                    &[],
+                )));
             }
             let bytes = ctx
                 .checksum_by_name(name, offset as usize, len as usize, false)
@@ -870,12 +914,15 @@ fn eval_call(name: &str, args: &[Expr], rx: Option<&RxContext<'_>>) -> Result<i6
         "calc" => {
             use crate::core::crc::{CrcParams, crc_generic};
             let ctx =
-                rx.ok_or_else(|| ExprError::Frame("无接收帧上下文，无法调用 calc()".to_string()))?;
+                rx.ok_or_else(|| ExprError::Frame(tr("reply_error.no_frame_ctx_calc", &[])))?;
             let (poly, init, xorout, refin, refout, offset, len) = (
                 values[0], values[1], values[2], values[3], values[4], values[5], values[6],
             );
             if offset < 0 || len < 0 {
-                return Err(ExprError::Frame("校验区间参数为负".to_string()));
+                return Err(ExprError::Frame(tr(
+                    "reply_error.checksum_range_negative",
+                    &[],
+                )));
             }
             // 宽度按 poly 的最高有效位推断（8/16/32/64），与 RevEng 的宽度概念一致
             let width = infer_crc_width(poly);

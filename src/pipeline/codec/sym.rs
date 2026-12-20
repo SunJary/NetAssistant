@@ -9,6 +9,7 @@
 // - 密钥长度、模式、填充的合法性由 `algo.rs` 的能力表约束，本文件只做实现。
 
 use super::algo::{Algo, Mode, Pad, capabilities};
+use crate::i18n::tr;
 use aes::cipher::{
     AsyncStreamCipher, Block, BlockCipher, BlockDecrypt, BlockDecryptMut, BlockEncrypt,
     BlockEncryptMut, BlockSizeUser, KeyInit, KeyIvInit, StreamCipher, consts::U16,
@@ -32,15 +33,25 @@ pub struct SymRequest<'a> {
 pub fn crypt(req: &SymRequest<'_>, data: &[u8]) -> Result<Vec<u8>, String> {
     let caps = capabilities(req.algo);
     if !caps.key_lens.contains(&req.key.len()) {
-        return Err(format!(
-            "{} 密钥长度不符：需要 {} 字节，实际 {} 字节",
-            super::algo::algo_name(req.algo).to_uppercase(),
-            caps.key_lens
-                .iter()
-                .map(|n| n.to_string())
-                .collect::<Vec<_>>()
-                .join("/"),
-            req.key.len()
+        return Err(tr(
+            "pipeline_error.key_length_mismatch",
+            &[
+                (
+                    "algo",
+                    (super::algo::algo_name(req.algo).to_uppercase()).to_string(),
+                ),
+                (
+                    "need",
+                    (caps
+                        .key_lens
+                        .iter()
+                        .map(|n| n.to_string())
+                        .collect::<Vec<_>>()
+                        .join("/"))
+                    .to_string(),
+                ),
+                ("actual", (req.key.len()).to_string()),
+            ],
         ));
     }
     match req.algo {
@@ -53,9 +64,12 @@ pub fn crypt(req: &SymRequest<'_>, data: &[u8]) -> Result<Vec<u8>, String> {
         Algo::Des3 => match req.mode {
             // 3DES 只有 ECB/CBC（能力表已约束），分组长度 8
             Mode::Ecb | Mode::Cbc => ecb_cbc::<des::TdesEde3>(req, data),
-            other => Err(format!(
-                "3DES 不支持 {} 模式（仅 ecb/cbc）",
-                super::algo::mode_name(other).to_uppercase()
+            other => Err(tr(
+                "pipeline_error.des3_mode_unsupported",
+                &[(
+                    "mode",
+                    (super::algo::mode_name(other).to_uppercase()).to_string(),
+                )],
             )),
         },
         Algo::ChaCha20 => chacha20(req, data),
@@ -74,7 +88,7 @@ where
             check_iv(req.iv, 16)?;
             let mut buf = data.to_vec();
             let mut cipher = ctr::Ctr128BE::<C>::new_from_slices(req.key, req.iv)
-                .map_err(|_| "CTR 密钥/IV 长度不符".to_string())?;
+                .map_err(|_| tr("pipeline_error.ctr_key_iv_length", &[]))?;
             cipher.apply_keystream(&mut buf);
             Ok(buf)
         }
@@ -83,11 +97,11 @@ where
             let mut buf = data.to_vec();
             if req.encrypt {
                 let cipher = cfb_mode::Encryptor::<C>::new_from_slices(req.key, req.iv)
-                    .map_err(|_| "CFB 密钥/IV 长度不符".to_string())?;
+                    .map_err(|_| tr("pipeline_error.cfb_key_iv_length", &[]))?;
                 cipher.encrypt(&mut buf);
             } else {
                 let cipher = cfb_mode::Decryptor::<C>::new_from_slices(req.key, req.iv)
-                    .map_err(|_| "CFB 密钥/IV 长度不符".to_string())?;
+                    .map_err(|_| tr("pipeline_error.cfb_key_iv_length", &[]))?;
                 cipher.decrypt(&mut buf);
             }
             Ok(buf)
@@ -96,7 +110,7 @@ where
             check_iv(req.iv, 16)?;
             let mut buf = data.to_vec();
             let mut cipher = ofb::Ofb::<C>::new_from_slices(req.key, req.iv)
-                .map_err(|_| "OFB 密钥/IV 长度不符".to_string())?;
+                .map_err(|_| tr("pipeline_error.ofb_key_iv_length", &[]))?;
             cipher.apply_keystream(&mut buf);
             Ok(buf)
         }
@@ -118,10 +132,12 @@ where
             } else {
                 // 密文必须整分组：不足一块时 raw_to_blocks 会补零，解出来是垃圾明文
                 if data.len() % block_size != 0 {
-                    return Err(format!(
-                        "ECB 密文长度 {} 不是分组长度 {} 的整数倍",
-                        data.len(),
-                        block_size
+                    return Err(tr(
+                        "pipeline_error.ecb_ciphertext_not_aligned",
+                        &[
+                            ("len", (data.len()).to_string()),
+                            ("block", (block_size).to_string()),
+                        ],
                     ));
                 }
                 let buf = raw_ecb::<C>(data, req.key, false);
@@ -133,29 +149,34 @@ where
             if req.encrypt {
                 let buf = pad(req.pad, data, block_size)?;
                 let mut cipher = cbc::Encryptor::<C>::new_from_slices(req.key, req.iv)
-                    .map_err(|_| "CBC 密钥/IV 长度不符".to_string())?;
+                    .map_err(|_| tr("pipeline_error.cbc_key_iv_length", &[]))?;
                 let mut blocks = raw_to_blocks::<C>(&buf);
                 cipher.encrypt_blocks_mut(&mut blocks);
                 Ok(blocks_to_vec::<C>(&blocks))
             } else {
                 if data.len() % block_size != 0 {
-                    return Err(format!(
-                        "CBC 密文长度 {} 不是分组长度 {} 的整数倍",
-                        data.len(),
-                        block_size
+                    return Err(tr(
+                        "pipeline_error.cbc_ciphertext_not_aligned",
+                        &[
+                            ("len", (data.len()).to_string()),
+                            ("block", (block_size).to_string()),
+                        ],
                     ));
                 }
                 let mut cipher = cbc::Decryptor::<C>::new_from_slices(req.key, req.iv)
-                    .map_err(|_| "CBC 密钥/IV 长度不符".to_string())?;
+                    .map_err(|_| tr("pipeline_error.cbc_key_iv_length", &[]))?;
                 let mut blocks = raw_to_blocks::<C>(data);
                 cipher.decrypt_blocks_mut(&mut blocks);
                 let buf = blocks_to_vec::<C>(&blocks);
                 unpad(req.pad, buf, block_size)
             }
         }
-        other => Err(format!(
-            "该算法只支持 ecb/cbc，不支持 {}",
-            super::algo::mode_name(other).to_uppercase()
+        other => Err(tr(
+            "pipeline_error.mode_only_ecb_cbc",
+            &[(
+                "mode",
+                (super::algo::mode_name(other).to_uppercase()).to_string(),
+            )],
         )),
     }
 }
@@ -202,13 +223,15 @@ where
 
 fn check_iv(iv: &[u8], block_size: usize) -> Result<(), String> {
     if iv.is_empty() {
-        return Err("该模式需要 iv 参数（十六进制或文本）".to_string());
+        return Err(tr("pipeline_error.mode_needs_iv", &[]));
     }
     if iv.len() != block_size {
-        return Err(format!(
-            "iv 长度不符：需要 {} 字节，实际 {} 字节",
-            block_size,
-            iv.len()
+        return Err(tr(
+            "pipeline_error.iv_length_mismatch",
+            &[
+                ("need", (block_size).to_string()),
+                ("actual", (iv.len()).to_string()),
+            ],
         ));
     }
     Ok(())
@@ -219,10 +242,12 @@ fn pad(pad: Pad, data: &[u8], block_size: usize) -> Result<Vec<u8>, String> {
     match pad {
         Pad::None => {
             if data.len() % block_size != 0 {
-                return Err(format!(
-                    "数据长度 {} 不是分组长度 {} 的整数倍，填充方式为 none",
-                    data.len(),
-                    block_size
+                return Err(tr(
+                    "pipeline_error.data_not_block_aligned_none",
+                    &[
+                        ("len", (data.len()).to_string()),
+                        ("block", (block_size).to_string()),
+                    ],
                 ));
             }
             Ok(data.to_vec())
@@ -257,14 +282,17 @@ fn unpad(pad: Pad, mut data: Vec<u8>, block_size: usize) -> Result<Vec<u8>, Stri
         }
         Pad::Pkcs7 => {
             let Some(&last) = data.last() else {
-                return Err("空密文，无法去 PKCS#7 填充".to_string());
+                return Err(tr("pipeline_error.empty_ciphertext_pkcs7", &[]));
             };
             let n = last as usize;
             if n == 0 || n > block_size || n > data.len() {
-                return Err(format!("PKCS#7 填充非法（末字节 {}）", n));
+                return Err(tr(
+                    "pipeline_error.pkcs7_invalid_last_byte",
+                    &[("n", (n).to_string())],
+                ));
             }
             if !data[data.len() - n..].iter().all(|b| *b == last) {
-                return Err("PKCS#7 填充校验失败（密钥或模式可能不对）".to_string());
+                return Err(tr("pipeline_error.pkcs7_padding_check_failed", &[]));
             }
             data.truncate(data.len() - n);
             Ok(data)
@@ -285,7 +313,10 @@ where
     let j0 = gcm_j0(&cipher, h, req.iv)?;
     let tag_len = if req.tag_len == 0 { 16 } else { req.tag_len };
     if !(4..=16).contains(&tag_len) {
-        return Err(format!("GCM tag_len 必须在 4..16 之间，实际 {}", tag_len));
+        return Err(tr(
+            "pipeline_error.gcm_tag_len_invalid",
+            &[("len", (tag_len).to_string())],
+        ));
     }
 
     let (ciphertext, tag) = if req.encrypt {
@@ -298,17 +329,19 @@ where
         let (c, tag) = match req.tag {
             Some(tag) => {
                 if tag.len() != tag_len {
-                    return Err(format!(
-                        "GCM 认证标签长度不符：期望 {} 字节，实际 {} 字节",
-                        tag_len,
-                        tag.len()
+                    return Err(tr(
+                        "pipeline_error.gcm_tag_length_mismatch",
+                        &[
+                            ("need", (tag_len).to_string()),
+                            ("actual", (tag.len()).to_string()),
+                        ],
                     ));
                 }
                 (data.to_vec(), tag.to_vec())
             }
             None => {
                 if data.len() < tag_len {
-                    return Err("GCM 密文短于认证标签长度".to_string());
+                    return Err(tr("pipeline_error.gcm_ciphertext_short", &[]));
                 }
                 let split = data.len() - tag_len;
                 (data[..split].to_vec(), data[split..].to_vec())
@@ -317,7 +350,7 @@ where
         let s = ghash(h, req.aad, &c);
         let expected = xor_block(ctr_block(&cipher, j0), s);
         if tag[..] != expected[..tag_len] {
-            return Err("GCM 认证标签校验失败（密钥/IV/密文可能不对）".to_string());
+            return Err(tr("pipeline_error.gcm_tag_verify_failed", &[]));
         }
         (c, tag)
     };
@@ -338,7 +371,7 @@ where
 {
     let _ = cipher;
     if nonce.is_empty() {
-        return Err("GCM 需要 iv（nonce）参数".to_string());
+        return Err(tr("pipeline_error.gcm_needs_iv", &[]));
     }
     if nonce.len() == 12 {
         let mut block = [0u8; 16];
@@ -446,9 +479,9 @@ fn xor_block(a: u128, b: u128) -> [u8; 16] {
 
 fn chacha20(req: &SymRequest<'_>, data: &[u8]) -> Result<Vec<u8>, String> {
     if req.iv.len() != 12 {
-        return Err(format!(
-            "chacha20 需要 12 字节 nonce，实际 {} 字节",
-            req.iv.len()
+        return Err(tr(
+            "pipeline_error.chacha20_nonce_len",
+            &[("len", (req.iv.len()).to_string())],
         ));
     }
     let mut buf = data.to_vec();
@@ -462,9 +495,9 @@ fn chacha20_poly1305(req: &SymRequest<'_>, data: &[u8]) -> Result<Vec<u8>, Strin
     use chacha20poly1305::{ChaCha20Poly1305, KeyInit as _, Nonce};
 
     if req.iv.len() != 12 {
-        return Err(format!(
-            "chacha20_poly1305 需要 12 字节 nonce，实际 {} 字节",
-            req.iv.len()
+        return Err(tr(
+            "pipeline_error.chacha20_poly1305_nonce_len",
+            &[("len", (req.iv.len()).to_string())],
         ));
     }
     let cipher = ChaCha20Poly1305::new(req.key.into());
@@ -478,13 +511,13 @@ fn chacha20_poly1305(req: &SymRequest<'_>, data: &[u8]) -> Result<Vec<u8>, Strin
                     aad: req.aad,
                 },
             )
-            .map_err(|_| "ChaCha20-Poly1305 加密失败".to_string())
+            .map_err(|_| tr("pipeline_error.chacha_poly_encrypt_failed", &[]))
     } else {
         let (msg, tag) = match req.tag {
             Some(tag) => (data, tag.to_vec()),
             None => {
                 if data.len() < 16 {
-                    return Err("ChaCha20-Poly1305 密文短于认证标签长度".to_string());
+                    return Err(tr("pipeline_error.chacha_poly_ciphertext_short", &[]));
                 }
                 let split = data.len() - 16;
                 (&data[..split], data[split..].to_vec())
@@ -500,7 +533,7 @@ fn chacha20_poly1305(req: &SymRequest<'_>, data: &[u8]) -> Result<Vec<u8>, Strin
                     aad: req.aad,
                 },
             )
-            .map_err(|_| "ChaCha20-Poly1305 认证标签校验失败".to_string())
+            .map_err(|_| tr("pipeline_error.chacha_poly_tag_verify_failed", &[]))
     }
 }
 
@@ -631,6 +664,7 @@ mod tests {
 
     #[test]
     fn test_wrong_key_length() {
+        crate::i18n::pin_zh();
         let err = crypt(
             &req(Algo::Sm4, true, Mode::Ecb, Pad::None, b"short", &[]),
             b"data",
@@ -643,6 +677,7 @@ mod tests {
     /// 而 padding=none 时也不会被后续校验拦住
     #[test]
     fn test_ecb_rejects_unaligned_ciphertext() {
+        crate::i18n::pin_zh();
         let key = b"0123456789abcdef";
         let err = crypt(
             &req(Algo::Sm4, false, Mode::Ecb, Pad::None, key, &[]),

@@ -9,6 +9,7 @@
 //   reply_preview()           载荷预览（列表里显示"回复什么"）
 
 use crate::core::checksum::ChecksumAlgorithm;
+use crate::i18n::tr;
 use crate::utils::hex::hex_to_bytes;
 use crate::utils::message_vars::CompiledTemplate;
 use serde::{Deserialize, Serialize};
@@ -41,10 +42,13 @@ impl BytePattern {
                     return Ok(Vec::new());
                 }
                 if normalized.len() % 2 != 0 {
-                    return Err(format!("十六进制位数必须为偶数: \"{}\"", s));
+                    return Err(tr("reply_error.hex_even_digits", &[("s", (s).to_string())]));
                 }
                 if !normalized.chars().all(|c| c.is_ascii_hexdigit()) {
-                    return Err(format!("含非十六进制字符: \"{}\"", s));
+                    return Err(tr(
+                        "reply_error.hex_invalid_char",
+                        &[("s", (s).to_string())],
+                    ));
                 }
                 Ok(hex_to_bytes(&normalized))
             }
@@ -677,34 +681,46 @@ pub fn validate_rule(rule: &ReplyRule) -> Vec<Issue> {
     let mut issues = Vec::new();
 
     if rule.name.trim().is_empty() {
-        issues.push(Issue::error("name", "规则名不能为空"));
+        issues.push(Issue::error("name", tr("reply_error.rule_name_empty", &[])));
     }
     if rule.name.chars().count() > MAX_RULE_NAME_LEN {
         issues.push(Issue::error(
             "name",
-            format!("规则名不能超过 {} 个字符", MAX_RULE_NAME_LEN),
+            tr(
+                "reply_error.rule_name_too_long",
+                &[("max", (MAX_RULE_NAME_LEN).to_string())],
+            ),
         ));
     }
     if rule.description.chars().count() > MAX_RULE_DESC_LEN {
         issues.push(Issue::error(
             "description",
-            format!("备注不能超过 {} 个字符", MAX_RULE_DESC_LEN),
+            tr(
+                "reply_error.rule_desc_too_long",
+                &[("max", (MAX_RULE_DESC_LEN).to_string())],
+            ),
         ));
     }
     for (i, tag) in rule.tags.iter().enumerate() {
         if tag.trim().is_empty() {
-            issues.push(Issue::error(format!("tags[{}]", i), "标签不能为空"));
+            issues.push(Issue::error(
+                format!("tags[{}]", i),
+                tr("reply_error.tag_empty", &[]),
+            ));
         } else if tag.chars().count() > 32 {
             issues.push(Issue::error(
                 format!("tags[{}]", i),
-                "标签不能超过 32 个字符",
+                tr("reply_error.tag_too_long", &[]),
             ));
         }
     }
     if rule.matcher.depth() > MAX_MATCH_DEPTH {
         issues.push(Issue::error(
             "matcher",
-            format!("条件嵌套不能超过 {} 层", MAX_MATCH_DEPTH),
+            tr(
+                "reply_error.match_depth_too_deep",
+                &[("max", (MAX_MATCH_DEPTH).to_string())],
+            ),
         ));
     }
 
@@ -726,7 +742,7 @@ pub fn validate_match_node(node: &MatchNode, path: &str, issues: &mut Vec<Issue>
         }
         MatchNode::Any { children } => {
             if children.is_empty() {
-                issues.push(Issue::error(path, "组合条件不能为空"));
+                issues.push(Issue::error(path, tr("reply_error.match_all_empty", &[])));
             }
             for (i, child) in children.iter().enumerate() {
                 validate_match_node(child, &format!("{}.children[{}]", path, i), issues);
@@ -740,7 +756,7 @@ pub fn validate_match_node(node: &MatchNode, path: &str, issues: &mut Vec<Issue>
             if bytes.is_empty() {
                 issues.push(Issue::error(
                     &format!("{}.bytes", path),
-                    "「包含字节序列」不能为空（空模式恒不成立）",
+                    tr("reply_error.contains_empty", &[]),
                 ));
             }
         }
@@ -749,7 +765,10 @@ pub fn validate_match_node(node: &MatchNode, path: &str, issues: &mut Vec<Issue>
             match bytes.resolve() {
                 Ok(b) if b.len() != *len => issues.push(Issue::error(
                     path,
-                    format!("定长精确匹配的长度 {} 与字节数 {} 不一致", len, b.len()),
+                    tr(
+                        "reply_error.fixed_exact_len_mismatch",
+                        &[("len", (len).to_string()), ("count", (b.len()).to_string())],
+                    ),
                 )),
                 Err(e) => issues.push(Issue::error(&format!("{}.bytes", path), e)),
                 _ => {}
@@ -760,13 +779,22 @@ pub fn validate_match_node(node: &MatchNode, path: &str, issues: &mut Vec<Issue>
             if mask.len() != *len {
                 issues.push(Issue::error(
                     &format!("{}.mask", path),
-                    format!("掩码长度 {} 与帧长度 {} 不一致", mask.len(), len),
+                    tr(
+                        "reply_error.fixed_mask_len_mismatch",
+                        &[
+                            ("mask", (mask.len()).to_string()),
+                            ("len", (len).to_string()),
+                        ],
+                    ),
                 ));
             }
             match bytes.resolve() {
                 Ok(b) if b.len() != *len => issues.push(Issue::error(
                     path,
-                    format!("定长模糊匹配的长度 {} 与字节数 {} 不一致", len, b.len()),
+                    tr(
+                        "reply_error.fixed_fuzzy_len_mismatch",
+                        &[("len", (len).to_string()), ("count", (b.len()).to_string())],
+                    ),
                 )),
                 Err(e) => issues.push(Issue::error(&format!("{}.bytes", path), e)),
                 _ => {}
@@ -782,14 +810,26 @@ pub fn validate_match_node(node: &MatchNode, path: &str, issues: &mut Vec<Issue>
             if min_len > max_len {
                 issues.push(Issue::error(
                     path,
-                    format!("长度区间非法: 最小 {} 大于最大 {}", min_len, max_len),
+                    tr(
+                        "reply_error.len_range_invalid",
+                        &[
+                            ("min", (min_len).to_string()),
+                            ("max", (max_len).to_string()),
+                        ],
+                    ),
                 ));
             }
             if let Ok(p) = prefix.resolve() {
                 if p.len() > *min_len {
                     issues.push(Issue::error(
                         &format!("{}.prefix", path),
-                        format!("前缀 {} 字节长于最小帧长 {}", p.len(), min_len),
+                        tr(
+                            "reply_error.prefix_longer_than_min",
+                            &[
+                                ("prefix", (p.len()).to_string()),
+                                ("min", (min_len).to_string()),
+                            ],
+                        ),
                     ));
                 }
             }
@@ -798,12 +838,19 @@ pub fn validate_match_node(node: &MatchNode, path: &str, issues: &mut Vec<Issue>
                 match c {
                     Constraint::ByteIn { values, offset } => {
                         if values.is_empty() {
-                            issues.push(Issue::error(&cpath, "字节集合不能为空"));
+                            issues
+                                .push(Issue::error(&cpath, tr("reply_error.byte_set_empty", &[])));
                         }
                         if *offset >= *max_len {
                             issues.push(Issue::error(
                                 &cpath,
-                                format!("约束偏移 {} 超出最大帧长 {}", offset, max_len),
+                                tr(
+                                    "reply_error.constraint_offset_exceeds_max",
+                                    &[
+                                        ("offset", (offset).to_string()),
+                                        ("max", (max_len).to_string()),
+                                    ],
+                                ),
                             ));
                         }
                     }
@@ -812,7 +859,13 @@ pub fn validate_match_node(node: &MatchNode, path: &str, issues: &mut Vec<Issue>
                         if *offset >= *max_len {
                             issues.push(Issue::error(
                                 &cpath,
-                                format!("约束偏移 {} 超出最大帧长 {}", offset, max_len),
+                                tr(
+                                    "reply_error.constraint_offset_exceeds_max",
+                                    &[
+                                        ("offset", (offset).to_string()),
+                                        ("max", (max_len).to_string()),
+                                    ],
+                                ),
                             ));
                         }
                     }
@@ -822,7 +875,7 @@ pub fn validate_match_node(node: &MatchNode, path: &str, issues: &mut Vec<Issue>
                         if len_offset + width.bytes() > *min_len {
                             issues.push(Issue::error(
                                 &cpath,
-                                "长度位超出最小帧长（长度位本身必须落在帧内）",
+                                tr("reply_error.length_field_exceeds_min_frame", &[]),
                             ));
                         }
                     }
@@ -833,14 +886,20 @@ pub fn validate_match_node(node: &MatchNode, path: &str, issues: &mut Vec<Issue>
             if min > max {
                 issues.push(Issue::error(
                     path,
-                    format!("长度区间非法: 最小 {} 大于最大 {}", min, max),
+                    tr(
+                        "reply_error.len_range_invalid",
+                        &[("min", (min).to_string()), ("max", (max).to_string())],
+                    ),
                 ));
             }
         }
         MatchNode::ByteAt { op, .. } => {
             if let ByteOp::In { values } = op {
                 if values.is_empty() {
-                    issues.push(Issue::error(&format!("{}.op", path), "字节集合不能为空"));
+                    issues.push(Issue::error(
+                        &format!("{}.op", path),
+                        tr("reply_error.byte_set_empty", &[]),
+                    ));
                 }
             }
         }
@@ -850,7 +909,7 @@ pub fn validate_match_node(node: &MatchNode, path: &str, issues: &mut Vec<Issue>
             if bytes.is_empty() {
                 issues.push(Issue::error(
                     &format!("{}.bytes", path),
-                    "「帧尾匹配」不能为空",
+                    tr("reply_error.suffix_empty", &[]),
                 ));
             }
         }
@@ -858,24 +917,30 @@ pub fn validate_match_node(node: &MatchNode, path: &str, issues: &mut Vec<Issue>
             if pattern.chars().count() > MAX_REGEX_LEN {
                 issues.push(Issue::error(
                     &format!("{}.pattern", path),
-                    format!("正则不能超过 {} 个字符", MAX_REGEX_LEN),
+                    tr(
+                        "reply_error.regex_too_long",
+                        &[("max", (MAX_REGEX_LEN).to_string())],
+                    ),
                 ));
             } else if let Err(e) = regex::Regex::new(pattern) {
                 issues.push(Issue::error(
                     &format!("{}.pattern", path),
-                    format!("正则非法: {}", e),
+                    tr("reply_error.regex_invalid", &[("error", (e).to_string())]),
                 ));
             }
         }
         MatchNode::From { addrs } => {
             if addrs.is_empty() {
-                issues.push(Issue::error(&format!("{}.addrs", path), "来源地址不能为空"));
+                issues.push(Issue::error(
+                    &format!("{}.addrs", path),
+                    tr("reply_error.from_addrs_empty", &[]),
+                ));
             }
             for (i, addr) in addrs.iter().enumerate() {
                 if crate::reply::matcher::parse_addr_spec(addr).is_none() {
                     issues.push(Issue::error(
                         &format!("{}.addrs[{}]", path, i),
-                        format!("非法地址或网段: {}", addr),
+                        tr("reply_error.invalid_addr", &[("addr", (addr).to_string())]),
                     ));
                 }
             }
@@ -884,7 +949,10 @@ pub fn validate_match_node(node: &MatchNode, path: &str, issues: &mut Vec<Issue>
             if crate::reply::frame::parse_scalar_accessor(accessor).is_none() {
                 issues.push(Issue::error(
                     &format!("{}.accessor", path),
-                    format!("未知取值标识: {}（如 u8 / u16be / i32le）", accessor),
+                    tr(
+                        "reply_error.unknown_accessor",
+                        &[("name", (accessor).to_string())],
+                    ),
                 ));
             }
         }
@@ -896,18 +964,27 @@ pub fn validate_match_node(node: &MatchNode, path: &str, issues: &mut Vec<Issue>
             if json_path.chars().count() > MAX_JSON_PATH_LEN {
                 issues.push(Issue::error(
                     format!("{}.path", path),
-                    format!("JSON 路径不能超过 {} 个字符", MAX_JSON_PATH_LEN),
+                    tr(
+                        "reply_error.json_path_too_long",
+                        &[("max", (MAX_JSON_PATH_LEN).to_string())],
+                    ),
                 ));
             } else if crate::reply::frame::parse_json_path(json_path).is_none() {
                 issues.push(Issue::error(
                     format!("{}.path", path),
-                    format!("非法 JSON 路径语法: {}（如 data.items[0].temp）", json_path),
+                    tr(
+                        "reply_error.invalid_json_path",
+                        &[("path", (json_path).to_string())],
+                    ),
                 ));
             }
             if value.chars().count() > MAX_JSON_VALUE_LEN {
                 issues.push(Issue::error(
                     format!("{}.value", path),
-                    format!("期望值不能超过 {} 个字符", MAX_JSON_VALUE_LEN),
+                    tr(
+                        "reply_error.expected_value_too_long",
+                        &[("max", (MAX_JSON_VALUE_LEN).to_string())],
+                    ),
                 ));
             }
             // 数值比较的期望值必须可解析为有限数字，否则规则永不命中（当场指出）
@@ -920,7 +997,7 @@ pub fn validate_match_node(node: &MatchNode, path: &str, issues: &mut Vec<Issue>
             {
                 issues.push(Issue::error(
                     format!("{}.value", path),
-                    "数值比较的期望值必须是有限数字（如 30 或 3.5）",
+                    tr("reply_error.numeric_expected_finite", &[]),
                 ));
             }
         }
@@ -929,18 +1006,21 @@ pub fn validate_match_node(node: &MatchNode, path: &str, issues: &mut Vec<Issue>
                 if len == &0 {
                     issues.push(Issue::error(
                         &format!("{}.range", path),
-                        "校验覆盖长度不能为 0",
+                        tr("reply_error.checksum_range_zero", &[]),
                     ));
                 }
                 if offset.checked_add(*len).is_none() {
-                    issues.push(Issue::error(&format!("{}.range", path), "校验覆盖区间溢出"));
+                    issues.push(Issue::error(
+                        &format!("{}.range", path),
+                        tr("reply_error.checksum_range_overflow", &[]),
+                    ));
                 }
             }
             if let ChecksumAt::Trailing { n, .. } = at {
                 if *n == 0 {
                     issues.push(Issue::error(
                         &format!("{}.at", path),
-                        "末尾倒数字节数不能为 0",
+                        tr("reply_error.tail_count_zero", &[]),
                     ));
                 }
             }
@@ -963,7 +1043,7 @@ pub fn validate_payload(payload: &ReplyPayload, path: &str, issues: &mut Vec<Iss
         // 保存期只给提示、不阻塞：用户可用它做"只观察命中、不回复"的调试规则。
         issues.push(Issue::warning(
             &format!("{}.text", path),
-            "应答内容为空：命中后不会发送任何数据（仅计数）",
+            tr("reply_error.reply_content_empty", &[]),
         ));
     }
     if payload.hex_mode {
@@ -974,13 +1054,13 @@ pub fn validate_payload(payload: &ReplyPayload, path: &str, issues: &mut Vec<Iss
             if digits % 2 != 0 {
                 issues.push(Issue::error(
                     &format!("{}.text", path),
-                    "十六进制位数必须为偶数",
+                    tr("reply_error.hex_even_digits_plain", &[]),
                 ));
             }
         } else if payload.codec == RuleCodec::Inherit {
             issues.push(Issue::warning(
                 &format!("{}.codec", path),
-                "二进制协议建议把编码方式改为「原样输出」，否则会在帧尾追加换行",
+                tr("reply_error.binary_protocol_raw_hint", &[]),
             ));
         }
     }

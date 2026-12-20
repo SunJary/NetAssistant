@@ -1,3 +1,4 @@
+use rust_i18n::t;
 use serde::{Deserialize, Serialize};
 use std::str::FromStr;
 
@@ -22,8 +23,8 @@ impl Default for StressMode {
 impl std::fmt::Display for StressMode {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            StressMode::Throughput => write!(f, "吞吐"),
-            StressMode::PingPong => write!(f, "往返"),
+            StressMode::Throughput => write!(f, "{}", t!("stress_report.mode_throughput")),
+            StressMode::PingPong => write!(f, "{}", t!("stress_report.mode_pingpong")),
         }
     }
 }
@@ -47,8 +48,8 @@ impl Default for ConnectionMode {
 impl std::fmt::Display for ConnectionMode {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ConnectionMode::Long => write!(f, "长连接"),
-            ConnectionMode::Short => write!(f, "短连接"),
+            ConnectionMode::Long => write!(f, "{}", t!("stress_report.conn_long")),
+            ConnectionMode::Short => write!(f, "{}", t!("stress_report.conn_short")),
         }
     }
 }

@@ -17,8 +17,8 @@ pub enum MessageDirection {
 impl fmt::Display for MessageDirection {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            MessageDirection::Sent => write!(f, "发送"),
-            MessageDirection::Received => write!(f, "接收"),
+            MessageDirection::Sent => write!(f, "{}", t!("message.direction_sent")),
+            MessageDirection::Received => write!(f, "{}", t!("message.direction_received")),
         }
     }
 }
@@ -58,8 +58,8 @@ impl MessageDisplayMode {
 impl fmt::Display for MessageType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            MessageType::Text => write!(f, "文本"),
-            MessageType::Hex => write!(f, "十六进制"),
+            MessageType::Text => write!(f, "{}", t!("message.type_text")),
+            MessageType::Hex => write!(f, "{}", t!("message.type_hex")),
         }
     }
 }
@@ -137,7 +137,9 @@ impl PipeStatus {
     pub fn badge(self) -> Option<String> {
         match self {
             PipeStatus::Ok => None,
-            PipeStatus::Failed { step } => Some(format!("管道失败 · 第 {} 步", step)),
+            PipeStatus::Failed { step } => {
+                Some(t!("message.pipe_failed_badge", step = step).to_string())
+            }
             PipeStatus::Skipped => None,
         }
     }
@@ -899,8 +901,8 @@ mod tests {
             t!("message.pipe_failed_inline", step = 2).to_string()
         );
         assert_eq!(
-            super::PipeStatus::Failed { step: 2 }.badge().as_deref(),
-            Some("管道失败 · 第 2 步")
+            super::PipeStatus::Failed { step: 2 }.badge(),
+            Some(t!("message.pipe_failed_badge", step = 2).to_string())
         );
     }
 

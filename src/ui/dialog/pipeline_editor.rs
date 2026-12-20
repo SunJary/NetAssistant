@@ -243,6 +243,8 @@ pub fn open_pipeline_editor_dialog(
                         query.is_empty()
                             || spec.name.to_lowercase().contains(&query)
                             || spec.doc.to_lowercase().contains(&query)
+                            || crate::pipeline::registry::doc_en(spec.name)
+                                .is_some_and(|en| en.to_lowercase().contains(&query))
                     };
                     let chip = |label: String, active: bool, id: String| {
                         div()
@@ -336,7 +338,7 @@ pub fn open_pipeline_editor_dialog(
                         let insert_entity = entity.clone();
                         let doc_entity = entity.clone();
                         let name = spec.name.to_string();
-                        let doc = spec.doc.to_string();
+                        let doc = spec.localized_doc().to_string();
                         let signature = spec.signature();
                         function_list = function_list.child(
                             div()

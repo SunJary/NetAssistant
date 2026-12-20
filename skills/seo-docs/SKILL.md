@@ -25,13 +25,13 @@ description: "为 NetAssistant 官网（docs/ + VitePress）撰写与优化 SEO 
 
 - 新增或修改管道函数、`rx.*` 访问器时，**必须**同步更新该页，并在条目末尾标注起始版本
   `（vX.Y.Z 起）`；尚未发布的能力统一写下一次发布版本号（当前为 `1.6.0`）。
-- 文档头部「适用版本」随发布更新；应用内「语法帮助」用 `include_str!` 展示同一文件，
-  所以这里的改动会随下一个安装包自动生效。
-- 遗漏会被两个测试拦住：`doc_covers_all_functions`（函数 / 访问器 / P2 预留必须出现在文档）、
+- 文档头部「适用版本」随发布更新；应用内「语法帮助」在中文界面用 `include_str!` 展示中文真源，
+  非中文界面展示英文版 `docs/pipeline-language.en.md`，两处都随安装包发布、离线可用。
+- 遗漏会被测试拦住：`doc_covers_all_functions` / `doc_file_en_covers_all_functions`（函数 / 访问器 / P2 预留必须出现在中英文文档）、
   `doc_entries_declare_since_version`（每个函数条目必须带版本标注）。
-- 该页有 ja / de / ru / pt-BR / es 五份**完整手工翻译**；改中文真源必须同步这五份，
-  保持章节编号、条目结构与版本标注一致（`docs/zh/` 下同名文件是 `@include` 包装，不用改）。
-  细则见下一节。
+- 该页有 ja / de / ru / pt-BR / es 五份**完整手工翻译**；改中文真源必须同步这五份与英文版
+  `docs/pipeline-language.en.md`、`docs/pipeline-cookbook.en.md`，保持章节编号、条目结构与版本标注一致
+  （`docs/zh/` 下同名文件是 `@include` 包装，不用改）。细则见下一节。
 
 ## 多语言同步（最容易漏的一步）
 
@@ -39,7 +39,8 @@ description: "为 NetAssistant 官网（docs/ + VitePress）撰写与优化 SEO 
 
 | 位置 | 内容语言 | 改完后要不要同步 |
 | ---- | ---- | ---- |
-| `docs/*.md`、`docs/guide/*.md` | 多为英文（root locale 是 English），但 `pipeline-language.md`、`pipeline-cookbook.md` 是**中文真源**（被 `include_str!` 用作应用内帮助） | 先改这里 |
+| `docs/*.md`、`docs/guide/*.md` | 多为英文（root locale 是 English）；`pipeline-language.md`、`pipeline-cookbook.md` 是**中文真源**（被 `include_str!` 与 Rust 守卫测试使用，经 `config.mts` 的 `srcExclude` 不直接出站） | 先改这里 |
+| `docs/*.en.md` | 上述两页的英文版，供应用内非中文界面与官网英文站路由（`config.mts` 的 `rewrites`）使用 | 与中文真源同批次改 |
 | `docs/zh/**` | 中文；仅 `pipeline-language.md` / `pipeline-cookbook.md` 是 `<!--@include: ../xxx.md-->` 包装 | 其余中文页逐页对照改 |
 | `docs/{ja,de,ru,pt-BR,es}/**` | 各自语言的**完整**翻译（39 个 md，与 `zh` 同构） | **五份全部同步**，不能只改一两份 |
 | `docs/en/**` | 只有 JS 跳转桩（`layout: page` 跳到根路径），无正文 | 不要写内容 |
@@ -52,8 +53,9 @@ description: "为 NetAssistant 官网（docs/ + VitePress）撰写与优化 SEO 
 2. 同步不是逐字机翻：保留与真源一致的 `##` / `###` 编号与顺序、表格列数、代码块、内链；
    版本标注 `（vX.Y.Z 起）` 只翻译文字，版本号不变。
 3. 新增页面要六个语言目录一起建，并同步 `config.mts` 的 `sidebar` 与 `docs/public/llms.txt`。
-4. UI 文案不在 Markdown 里：`locales/*.yml` 缺键会因 `rust-i18n.yml` 的 `fallback: "zh-CN"`
-   回退成中文；新增词条至少 zh-CN + en 同步，ja/de/ru/pt-BR/es 缺键属既有缺口。
+4. UI 文案不在 Markdown 里：`locales/*.yml` 必须 **7 语种同批次补齐**（`zh-CN`、`en`、`ja`、`de`、`ru`、`pt-BR`、`es`），
+   不允许只补部分语种后依赖 `fallback: "zh-CN"`；新增词条后运行 `npm run locales:check`
+   （`node scripts/check-locales.mjs`），要求 7 语种缺失均为 0。
 
 ## 写前先核对
 

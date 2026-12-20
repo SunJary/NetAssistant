@@ -3,7 +3,15 @@
 // 复用 export.rs 的 csv_escape (已提升为 pub(crate))。
 
 use crate::export::csv_escape;
+use crate::i18n::tr;
 use crate::stress::events::StressReport;
+
+/// 摘要区注释行：`# <text>\n`
+fn push_comment(out: &mut String, text: String) {
+    out.push_str("# ");
+    out.push_str(&text);
+    out.push('\n');
+}
 
 /// 将最终报告格式化为 CSV 字符串。
 ///
@@ -14,54 +22,156 @@ pub fn format_stress_csv(report: &StressReport) -> String {
     let mut out = String::new();
 
     // ---- 摘要区 ----
-    out.push_str("# NetAssistant 压测报告\n");
-    out.push_str(&format!(
-        "# 目标: {}:{} ({})\n",
-        csv_escape(&report.config.target_address),
-        report.config.target_port,
-        report.config.protocol
-    ));
-    out.push_str(&format!(
-        "# 模式: {} / {}\n",
-        report.config.mode, report.config.connection_mode
-    ));
-    out.push_str(&format!("# 并发客户端数: {}\n", report.config.concurrency));
-    out.push_str(&format!("# 开始时间: {}\n", csv_escape(&report.start_time)));
-    out.push_str(&format!("# 结束时间: {}\n", csv_escape(&report.end_time)));
-    out.push_str(&format!("# 持续时长: {} ms\n", report.duration_ms));
-    out.push_str(&format!("# 总发包: {}\n", report.total_sent));
-    out.push_str(&format!("# 成功: {}\n", report.total_success));
-    out.push_str(&format!("# 失败: {}\n", report.total_failure));
-    out.push_str(&format!("# 平均 QPS: {:.2}\n", report.avg_qps));
-    out.push_str(&format!("# 峰值 QPS: {:.2}\n", report.peak_qps));
-    out.push_str(&format!("# 断开连接: {}\n", report.disconnects));
-    out.push_str(&format!("# 自动重连: {}\n", report.reconnects));
+    push_comment(&mut out, tr("stress_report.title", &[]));
+    push_comment(
+        &mut out,
+        tr(
+            "stress_report.target",
+            &[
+                ("address", csv_escape(&report.config.target_address)),
+                ("port", report.config.target_port.to_string()),
+                ("protocol", report.config.protocol.to_string()),
+            ],
+        ),
+    );
+    push_comment(
+        &mut out,
+        tr(
+            "stress_report.mode",
+            &[
+                ("mode", report.config.mode.to_string()),
+                ("connection_mode", report.config.connection_mode.to_string()),
+            ],
+        ),
+    );
+    push_comment(
+        &mut out,
+        tr(
+            "stress_report.concurrency",
+            &[("n", report.config.concurrency.to_string())],
+        ),
+    );
+    push_comment(
+        &mut out,
+        tr(
+            "stress_report.start_time",
+            &[("time", csv_escape(&report.start_time))],
+        ),
+    );
+    push_comment(
+        &mut out,
+        tr(
+            "stress_report.end_time",
+            &[("time", csv_escape(&report.end_time))],
+        ),
+    );
+    push_comment(
+        &mut out,
+        tr(
+            "stress_report.duration",
+            &[("ms", report.duration_ms.to_string())],
+        ),
+    );
+    push_comment(
+        &mut out,
+        tr(
+            "stress_report.total_sent",
+            &[("n", report.total_sent.to_string())],
+        ),
+    );
+    push_comment(
+        &mut out,
+        tr(
+            "stress_report.success",
+            &[("n", report.total_success.to_string())],
+        ),
+    );
+    push_comment(
+        &mut out,
+        tr(
+            "stress_report.failure",
+            &[("n", report.total_failure.to_string())],
+        ),
+    );
+    push_comment(
+        &mut out,
+        tr(
+            "stress_report.avg_qps",
+            &[("qps", format!("{:.2}", report.avg_qps))],
+        ),
+    );
+    push_comment(
+        &mut out,
+        tr(
+            "stress_report.peak_qps",
+            &[("qps", format!("{:.2}", report.peak_qps))],
+        ),
+    );
+    push_comment(
+        &mut out,
+        tr(
+            "stress_report.disconnects",
+            &[("n", report.disconnects.to_string())],
+        ),
+    );
+    push_comment(
+        &mut out,
+        tr(
+            "stress_report.reconnects",
+            &[("n", report.reconnects.to_string())],
+        ),
+    );
     if let Some(p) = report.latency_p50_us {
-        out.push_str(&format!(
-            "# 延迟 p50/p95/p99/avg/max (us): {}/{}/{}/{}/{}\n",
-            p,
-            report.latency_p95_us.unwrap_or(0),
-            report.latency_p99_us.unwrap_or(0),
-            report.latency_avg_us.unwrap_or(0),
-            report.latency_max_us.unwrap_or(0)
-        ));
+        push_comment(
+            &mut out,
+            tr(
+                "stress_report.latency",
+                &[
+                    ("p50", p.to_string()),
+                    ("p95", report.latency_p95_us.unwrap_or(0).to_string()),
+                    ("p99", report.latency_p99_us.unwrap_or(0).to_string()),
+                    ("avg", report.latency_avg_us.unwrap_or(0).to_string()),
+                    ("max", report.latency_max_us.unwrap_or(0).to_string()),
+                ],
+            ),
+        );
     }
-    out.push_str(&format!("# 发送字节: {}\n", report.bytes_sent));
-    out.push_str(&format!("# 接收字节: {}\n", report.bytes_received));
+    push_comment(
+        &mut out,
+        tr(
+            "stress_report.bytes_sent",
+            &[("n", report.bytes_sent.to_string())],
+        ),
+    );
+    push_comment(
+        &mut out,
+        tr(
+            "stress_report.bytes_received",
+            &[("n", report.bytes_received.to_string())],
+        ),
+    );
     // 失败分类(仅在有失败时输出)
     if report.total_failure > 0 {
         let f = &report.failures;
-        out.push_str(&format!(
-            "# 失败分类 - 连接失败/发送失败/接收超时/对端关闭/校验失败: {}/{}/{}/{}/{}\n",
-            f.connect_failed, f.send_failed, f.recv_timeout, f.peer_closed, f.validate_failed
-        ));
+        push_comment(
+            &mut out,
+            tr(
+                "stress_report.failures",
+                &[
+                    ("connect", f.connect_failed.to_string()),
+                    ("send", f.send_failed.to_string()),
+                    ("timeout", f.recv_timeout.to_string()),
+                    ("closed", f.peer_closed.to_string()),
+                    ("validate", f.validate_failed.to_string()),
+                ],
+            ),
+        );
     }
     out.push('\n');
 
     // ---- 时序表 ----
-    out.push_str(
-        "秒,发送,成功,失败,QPS,活跃连接,断连,重连,p50_us,p95_us,p99_us,发送字节,接收字节\n",
-    );
+    out.push_str(&tr("stress_report.csv_header", &[]));
+    out.push('\n');
     for (i, s) in report.per_second_samples.iter().enumerate() {
         out.push_str(&format!(
             "{},{},{},{},{:.2},{},{},{},{},{},{},{},{}\n",
@@ -170,6 +280,7 @@ mod tests {
 
     #[test]
     fn test_csv_has_summary_and_timeseries() {
+        crate::i18n::pin_zh();
         let report = sample_report();
         let csv = format_stress_csv(&report);
         assert!(csv.starts_with("# NetAssistant 压测报告"));
@@ -179,6 +290,7 @@ mod tests {
 
     #[test]
     fn test_csv_timeseries_header() {
+        crate::i18n::pin_zh();
         let report = sample_report();
         let csv = format_stress_csv(&report);
         assert!(csv.contains(

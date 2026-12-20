@@ -702,6 +702,7 @@ fn time_cases() {
 
 #[test]
 fn error_cases() {
+    crate::i18n::pin_zh();
     assert_error("unknown_function", b"x", &["nope()"], "未知函数");
     assert_error("too_many_args", b"x", &["trim(1, 2)"], "参数个数");
     assert_error(
@@ -849,6 +850,7 @@ fn cookbook_chart_json_field() {
 /// 官网上「常见报错」一节的真实报错文案（同样来自实现输出）
 #[test]
 fn cookbook_errors() {
+    crate::i18n::pin_zh();
     assert_error(
         "cookbook_error_padding",
         b"AAAAAAAAAAAAAAAAAAAAAA==",

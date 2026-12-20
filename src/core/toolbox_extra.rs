@@ -4,6 +4,7 @@
 // （双向自动识别、一输入多表示）不适合「mode + 单工具单结果」模型，
 // 由 UI 按分组直接调用这里的纯函数；全部无头可单测。
 
+use crate::i18n::tr;
 use chrono::{DateTime, Datelike, Local, NaiveDate, NaiveDateTime, TimeZone, Weekday};
 
 // ============== 时间：时间戳 ⇄ 日期双向识别 ==============
@@ -513,7 +514,7 @@ pub fn file_digest_set(
             AnyHasher::new(id).ok_or_else(|| {
                 std::io::Error::new(
                     std::io::ErrorKind::InvalidInput,
-                    format!("未知哈希算法：{id}"),
+                    tr("toolbox_error.unknown_hash", &[("id", id.to_string())]),
                 )
             })
         })

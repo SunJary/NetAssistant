@@ -16,6 +16,7 @@ mod config;
 mod core;
 mod custom_icons;
 mod export;
+mod i18n;
 mod log_writer;
 mod message;
 mod network;

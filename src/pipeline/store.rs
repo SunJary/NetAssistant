@@ -8,6 +8,7 @@
 use super::model::{ChartAxis, ChartView, DisplayPipeline};
 use super::parse::{self, Expr, PipelineError, Stmt, StmtKind};
 use super::secret::SecretStore;
+use crate::i18n::tr;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -22,10 +23,21 @@ pub struct CompileError {
 impl CompileError {
     pub fn describe(&self) -> String {
         match (self.step, self.column) {
-            (Some(step), Some(column)) => {
-                format!("第 {} 步第 {} 列: {}", step, column, self.message)
-            }
-            (Some(step), None) => format!("第 {} 步: {}", step, self.message),
+            (Some(step), Some(column)) => tr(
+                "pipeline_error.step_column",
+                &[
+                    ("step", step.to_string()),
+                    ("column", column.to_string()),
+                    ("message", self.message.clone()),
+                ],
+            ),
+            (Some(step), None) => tr(
+                "pipeline_error.step_failure",
+                &[
+                    ("step", step.to_string()),
+                    ("message", self.message.clone()),
+                ],
+            ),
             _ => self.message.clone(),
         }
     }
@@ -33,8 +45,18 @@ impl CompileError {
     /// 单表达式口径（图表 x/y）：没有"步骤"概念，只报轴 + 列
     pub fn describe_in(&self, axis: ChartAxis) -> String {
         match self.column {
-            Some(column) => format!("{} 第 {} 列: {}", axis.label(), column, self.message),
-            None => format!("{}: {}", axis.label(), self.message),
+            Some(column) => tr(
+                "pipeline_error.axis_column",
+                &[
+                    ("axis", axis.label()),
+                    ("column", column.to_string()),
+                    ("message", self.message.clone()),
+                ],
+            ),
+            None => tr(
+                "pipeline_error.axis_only",
+                &[("axis", axis.label()), ("message", self.message.clone())],
+            ),
         }
     }
 }
@@ -271,6 +293,7 @@ mod tests {
 
     #[test]
     fn test_compile_reports_step_and_column() {
+        crate::i18n::pin_zh();
         let store = SecretStore::in_memory();
         let error = compile(&pipeline(&["trim", "no_such_fn(1)"]), &store).unwrap_err();
         assert_eq!(error.step, Some(2));
@@ -310,6 +333,7 @@ mod tests {
     /// 单表达式口径：错误只报列号，不出现管道的「第 1 步」
     #[test]
     fn test_chart_error_reports_axis_and_column_only() {
+        crate::i18n::pin_zh();
         let view = ChartView {
             y: "float(self.a)".into(),
             ..ChartView::default()
@@ -325,6 +349,7 @@ mod tests {
     /// 横轴写错时必须指到横轴
     #[test]
     fn test_chart_error_marks_x_axis() {
+        crate::i18n::pin_zh();
         let view = ChartView {
             x: "rx.nope".into(),
             ..ChartView::default()

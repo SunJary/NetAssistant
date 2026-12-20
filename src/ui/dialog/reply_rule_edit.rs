@@ -2988,7 +2988,9 @@ fn render_test(
                 result
                     .variables
                     .iter()
-                    .map(|v| format!("{} = <按接收帧取值>", v))
+                    .map(|v| {
+                        t!("reply_rule_edit.test_var_placeholder", var = v.as_str()).to_string()
+                    })
                     .collect::<Vec<_>>()
                     .join("\n")
             };

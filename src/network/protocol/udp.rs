@@ -1,5 +1,6 @@
 use crate::config::connection::{ClientConfig, ServerConfig, TrailerSetting};
 use crate::core::message_processor::{DefaultMessageProcessor, MessageProcessor};
+use crate::i18n::tr;
 use crate::message::{Message, MessageDirection, MessageType};
 use crate::network::events::{ConnectionEvent, NetCounters, ReceivedBatch, WireMessage};
 use crate::network::interfaces::{NetworkConnection, NetworkServer};
@@ -206,8 +207,12 @@ impl NetworkConnection for UdpClient {
             } else {
                 format!("{}:{}", server_host, config.server_port)
             };
-            let server_addr = SocketAddr::from_str(&address)
-                .map_err(|e| format!("无效的UDP服务器地址 {}: {}", address, e))?;
+            let server_addr = SocketAddr::from_str(&address).map_err(|e| {
+                tr(
+                    "network_error.invalid_udp_server_address",
+                    &[("address", address.clone()), ("error", e.to_string())],
+                )
+            })?;
 
             info!("UDP客户端连接到地址: {}", server_addr);
 
@@ -220,9 +225,9 @@ impl NetworkConnection for UdpClient {
                 None => SocketAddr::new(IpAddr::V6(Ipv6Addr::UNSPECIFIED), 0),
             };
             let socket = UdpSocket::bind(bind_addr).await.map_err(|e| {
-                format!(
-                    "绑定本地地址 {} 失败: {}（本地端口可能已被占用，或地址不属于本机）",
-                    bind_addr, e
+                tr(
+                    "network_error.bind_local_failed",
+                    &[("address", bind_addr.to_string()), ("error", e.to_string())],
                 )
             })?;
             let local_addr = socket.local_addr().map_err(|e| {
@@ -330,9 +335,15 @@ impl NetworkConnection for UdpClient {
                                         // 列表里那条发送记录已存在, 必须先发明确的 Error 事件再断开,
                                         // 否则用户会误以为它已成功发出(复现基线 B2)。断开语义保留不变。
                                         let reason = if e.kind() == std::io::ErrorKind::ConnectionReset {
-                                            format!("数据报未送达: 对端端口不可达 ({})", e)
+                                            tr(
+                                                "network_error.datagram_not_delivered",
+                                                &[("error", e.to_string())],
+                                            )
                                         } else {
-                                            format!("接收数据报失败: {}", e)
+                                            tr(
+                                                "network_error.recv_datagram_failed",
+                                                &[("error", e.to_string())],
+                                            )
                                         };
                                         if let Err(se) = sender.send(ConnectionEvent::Error(id_clone.clone(), reason)).await {
                                             error!("[UDP客户端] 发送 Error 事件失败: {:?}", se);
@@ -383,10 +394,12 @@ impl NetworkConnection for UdpClient {
                                         if let Some(sender) = &event_sender_clone_write {
                                             let _ = sender.try_send(ConnectionEvent::Warning(
                                                 id_clone_write.clone(),
-                                                format!(
-                                                    "消息 {} 字节超过 UDP 单包上限 {} 字节, 未发送",
-                                                    payload.len(),
-                                                    UDP_DATAGRAM_MAX
+                                                tr(
+                                                    "network_error.payload_too_large",
+                                                    &[
+                                                        ("len", payload.len().to_string()),
+                                                        ("max", UDP_DATAGRAM_MAX.to_string()),
+                                                    ],
                                                 ),
                                             ));
                                         }
@@ -397,7 +410,10 @@ impl NetworkConnection for UdpClient {
                                         if let Some(sender) = &event_sender_clone_write {
                                             // 发送失败同样先报具体原因再断开, 让列表里那条发送记录
                                             // 有明确的失败反馈, 而非"看似成功后莫名断开"
-                                            let reason = format!("发送数据报失败: {}", e);
+                                            let reason = tr(
+                                                "network_error.send_datagram_failed",
+                                                &[("error", e.to_string())],
+                                            );
                                             if let Err(se) = sender.send(ConnectionEvent::Error(id_clone_write.clone(), reason)).await {
                                                 error!("[UDP客户端] 发送 Error 事件失败: {:?}", se);
                                             }
@@ -505,7 +521,10 @@ impl UdpServer {
         {
             let clients = self.clients.read().unwrap();
             if clients.contains_key(&addr) {
-                return Err(format!("客户端 {} 已存在", addr));
+                return Err(tr(
+                    "network_error.client_exists",
+                    &[("addr", addr.to_string())],
+                ));
             }
         }
 
@@ -516,7 +535,7 @@ impl UdpServer {
         };
         let main_tx = match main_tx {
             Some(tx) => tx,
-            None => return Err("服务器未启动".to_string()),
+            None => return Err(tr("network_error.server_not_started", &[])),
         };
 
         // 创建客户端发送通道
@@ -625,7 +644,11 @@ impl NetworkServer for UdpServer {
                 Ok(addr) => addr,
                 Err(e) => {
                     error!("无效的UDP监听地址格式 '{}': {}", address, e);
-                    return Err(format!("无效的监听地址格式: {}", e).into());
+                    return Err(tr(
+                        "network_error.invalid_listen_address",
+                        &[("error", e.to_string())],
+                    )
+                    .into());
                 }
             };
 
@@ -633,9 +656,9 @@ impl NetworkServer for UdpServer {
             debug!("UDP服务器配置: {:?}", config);
 
             let socket = UdpSocket::bind(socket_addr).await.map_err(|e| {
-                format!(
-                    "绑定 {} 失败: {}（端口可能已被其他进程或另一个实例占用）",
-                    address, e
+                tr(
+                    "network_error.bind_server_failed",
+                    &[("address", address.clone()), ("error", e.to_string())],
                 )
             })?;
             info!("UDP服务器成功绑定到地址: {}", address);
@@ -825,7 +848,10 @@ impl NetworkServer for UdpServer {
                             // UI 仍显示"监听中"而实际已成僵尸(复现基线 B1)。先报原因再报断开。
                             error!("UDP服务器读取消息时发生错误: {:?}", e);
                             if let Some(sender) = &event_sender_clone {
-                                let reason = format!("接收数据报失败, 服务端已停止: {}", e);
+                                let reason = tr(
+                                    "network_error.recv_datagram_failed_server_stopped",
+                                    &[("error", e.to_string())],
+                                );
                                 if let Err(se) = sender.send(ConnectionEvent::Error(id_clone.clone(), reason)).await {
                                     error!("[UDP服务器] 发送 Error 事件失败: {:?}", se);
                                 }
@@ -879,10 +905,12 @@ impl NetworkServer for UdpServer {
                                         if let Some(sender) = &event_sender_clone_write {
                                             let _ = sender.try_send(ConnectionEvent::Warning(
                                                 id_clone_write.clone(),
-                                                format!(
-                                                    "消息 {} 字节超过 UDP 单包上限 {} 字节, 未发送",
-                                                    payload.len(),
-                                                    UDP_DATAGRAM_MAX
+                                                tr(
+                                                    "network_error.payload_too_large",
+                                                    &[
+                                                        ("len", payload.len().to_string()),
+                                                        ("max", UDP_DATAGRAM_MAX.to_string()),
+                                                    ],
                                                 ),
                                             ));
                                         }

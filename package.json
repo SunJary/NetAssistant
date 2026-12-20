@@ -5,7 +5,8 @@
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
-    "seo:indexnow": "node scripts/indexnow.mjs"
+    "seo:indexnow": "node scripts/indexnow.mjs",
+    "locales:check": "node scripts/check-locales.mjs"
   },
   "devDependencies": {
     "vitepress": "^1.6.4"

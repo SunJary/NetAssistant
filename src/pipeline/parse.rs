@@ -11,6 +11,7 @@
 // 位置信息一律按"字符下标"计（不是字节），错误提示为「第 N 步第 M 列」。
 
 use super::registry::{RX_ACCESSORS, codec_param_names, function_spec, is_reserved};
+use crate::i18n::tr;
 use std::collections::HashSet;
 
 pub const MAX_EXPR_DEPTH: usize = 32;
@@ -117,7 +118,14 @@ impl PipelineError {
     }
 
     pub fn describe(&self) -> String {
-        format!("第 {} 步第 {} 列: {}", self.step, self.column, self.message)
+        tr(
+            "pipeline_error.step_column",
+            &[
+                ("step", (self.step).to_string()),
+                ("column", (self.column).to_string()),
+                ("message", (self.message).to_string()),
+            ],
+        )
     }
 }
 
@@ -244,7 +252,10 @@ impl Lexer {
                     self.pos += 1;
                 }
                 None => {
-                    return Err(self.error(start, format!("无法识别的字符 '{}'", c)));
+                    return Err(self.error(
+                        start,
+                        tr("pipeline_error.unexpected_char", &[("ch", (c).to_string())]),
+                    ));
                 }
             }
         }
@@ -269,11 +280,9 @@ impl Lexer {
                 text.push(c);
                 continue;
             }
-            let escape = self
-                .chars
-                .get(self.pos)
-                .copied()
-                .ok_or_else(|| self.error(start, "字符串以孤立的反斜杠结尾"))?;
+            let escape = self.chars.get(self.pos).copied().ok_or_else(|| {
+                self.error(start, tr("pipeline_error.string_ends_with_backslash", &[]))
+            })?;
             self.pos += 1;
             match escape {
                 'n' => text.push('\n'),
@@ -290,18 +299,29 @@ impl Lexer {
                         (Some(hi), Some(lo)) => {
                             let digits = format!("{}{}", hi, lo);
                             let byte = u8::from_str_radix(&digits, 16).map_err(|_| {
-                                self.error(start, format!("非法的 \\x 转义: {}", digits))
+                                self.error(
+                                    start,
+                                    tr(
+                                        "pipeline_error.invalid_x_escape",
+                                        &[("digits", (digits).to_string())],
+                                    ),
+                                )
                             })?;
                             text.push(char::from(byte));
                             self.pos += 2;
                         }
-                        _ => return Err(self.error(start, "\\x 转义缺少两位十六进制")),
+                        _ => {
+                            return Err(self.error(
+                                start,
+                                tr("pipeline_error.x_escape_needs_two_digits", &[]),
+                            ));
+                        }
                     }
                 }
                 other => text.push(other),
             }
         }
-        Err(self.error(start, "字符串没有结束引号"))
+        Err(self.error(start, tr("pipeline_error.unterminated_string", &[])))
     }
 
     fn number(&mut self) -> Result<Token, PipelineError> {
@@ -316,7 +336,15 @@ impl Lexer {
             }
             return i64::from_str_radix(&digits, 16)
                 .map(Token::Int)
-                .map_err(|_| self.error(start, format!("非法十六进制常量 0x{}", digits)));
+                .map_err(|_| {
+                    self.error(
+                        start,
+                        tr(
+                            "pipeline_error.invalid_hex_const",
+                            &[("digits", (digits).to_string())],
+                        ),
+                    )
+                });
         }
         if self.chars[self.pos] == '0' && matches!(self.peek_at(1), Some('b') | Some('B')) {
             self.pos += 2;
@@ -327,7 +355,15 @@ impl Lexer {
             }
             return i64::from_str_radix(&digits, 2)
                 .map(Token::Int)
-                .map_err(|_| self.error(start, format!("非法二进制常量 0b{}", digits)));
+                .map_err(|_| {
+                    self.error(
+                        start,
+                        tr(
+                            "pipeline_error.invalid_bin_const",
+                            &[("digits", (digits).to_string())],
+                        ),
+                    )
+                });
         }
         let mut text = String::new();
         let mut is_float = false;
@@ -348,13 +384,25 @@ impl Lexer {
             }
         }
         if is_float {
-            text.parse::<f64>()
-                .map(Token::Float)
-                .map_err(|_| self.error(start, format!("非法小数常量 {}", text)))
+            text.parse::<f64>().map(Token::Float).map_err(|_| {
+                self.error(
+                    start,
+                    tr(
+                        "pipeline_error.invalid_float_const",
+                        &[("text", (text).to_string())],
+                    ),
+                )
+            })
         } else {
-            text.parse::<i64>()
-                .map(Token::Int)
-                .map_err(|_| self.error(start, format!("整数溢出: {}", text)))
+            text.parse::<i64>().map(Token::Int).map_err(|_| {
+                self.error(
+                    start,
+                    tr(
+                        "pipeline_error.int_overflow",
+                        &[("text", (text).to_string())],
+                    ),
+                )
+            })
         }
     }
 }
@@ -411,14 +459,20 @@ impl Parser {
         if self.eat_sym(sym) {
             Ok(())
         } else {
-            Err(self.error(self.position(), format!("期望 '{}'", sym)))
+            Err(self.error(
+                self.position(),
+                tr(
+                    "pipeline_error.expected_symbol",
+                    &[("sym", (sym).to_string())],
+                ),
+            ))
         }
     }
 
     fn enter(&mut self) -> Result<(), PipelineError> {
         self.depth += 1;
         if self.depth > MAX_EXPR_DEPTH {
-            return Err(self.error(self.position(), "表达式嵌套过深"));
+            return Err(self.error(self.position(), tr("pipeline_error.expr_too_deep", &[])));
         }
         Ok(())
     }
@@ -444,9 +498,13 @@ impl Parser {
                     name
                 }
                 other => {
-                    return Err(
-                        self.error(position, format!("'|>' 后应为函数名，实际是 {:?}", other))
-                    );
+                    return Err(self.error(
+                        position,
+                        tr(
+                            "pipeline_error.pipe_needs_function",
+                            &[("token", format!("{:?}", other))],
+                        ),
+                    ));
                 }
             };
             let args = if self.peek() == Some(&Token::Sym("(")) {
@@ -669,7 +727,13 @@ impl Parser {
                     _ => Expr::Ident(name),
                 })
             }
-            other => Err(self.error(position, format!("意外的记号 {:?}", other))),
+            other => Err(self.error(
+                position,
+                tr(
+                    "pipeline_error.unexpected_token",
+                    &[("token", format!("{:?}", other))],
+                ),
+            )),
         }
     }
 
@@ -718,7 +782,7 @@ pub fn parse_program(steps: &[String]) -> Result<Vec<Stmt>, PipelineError> {
         return Err(PipelineError {
             step: 1,
             column: 1,
-            message: "管道没有任何步骤".to_string(),
+            message: tr("pipeline_error.pipeline_empty", &[]),
         });
     }
     Ok(program)
@@ -739,13 +803,17 @@ fn parse_statement(source: &str, step: usize) -> Result<Stmt, PipelineError> {
             .unwrap_or(rest.len());
         let name = &rest[..name_end];
         if name.is_empty() || name.chars().next().is_some_and(|c| c.is_ascii_digit()) {
-            return Err(PipelineError::new(step, offset, "let 缺少变量名"));
+            return Err(PipelineError::new(
+                step,
+                offset,
+                tr("pipeline_error.let_missing_name", &[]),
+            ));
         }
         if name == "secret" {
             return Err(PipelineError::new(
                 step,
                 offset,
-                "secret 是密钥命名空间，不能作为变量名（引用密钥写 secret.名字）",
+                tr("pipeline_error.secret_not_variable", &[]),
             ));
         }
         let after_name = &rest[name_end..];
@@ -755,7 +823,7 @@ fn parse_statement(source: &str, step: usize) -> Result<Stmt, PipelineError> {
             return Err(PipelineError::new(
                 step,
                 eq_offset,
-                "let 绑定缺少 '='（写法：let 名称 = 表达式）",
+                tr("pipeline_error.let_missing_equals", &[]),
             ));
         }
         let value_source = &after_name_trimmed[1..];
@@ -782,7 +850,11 @@ pub fn parse_expression(
     base_offset: usize,
 ) -> Result<Expr, PipelineError> {
     if source.trim().is_empty() {
-        return Err(PipelineError::new(step, base_offset, "表达式为空"));
+        return Err(PipelineError::new(
+            step,
+            base_offset,
+            tr("pipeline_error.empty_expression", &[]),
+        ));
     }
     let parsed = (|| {
         let tokens = Lexer::new(source, step).tokenize()?;
@@ -797,7 +869,7 @@ pub fn parse_expression(
             return Err(PipelineError::new(
                 step,
                 parser.position(),
-                "表达式尾部有多余内容",
+                tr("pipeline_error.trailing_content", &[]),
             ));
         }
         Ok(expr)
@@ -890,10 +962,12 @@ fn validate_call(
             return Err(PipelineError::new(
                 step,
                 0,
-                format!(
-                    "未知的接收帧访问器: {}（可用：{}）",
-                    name,
-                    RX_ACCESSORS.join(", ")
+                tr(
+                    "pipeline_error.unknown_rx_accessor",
+                    &[
+                        ("name", (name).to_string()),
+                        ("allowed", (RX_ACCESSORS.join(", ")).to_string()),
+                    ],
                 ),
             ));
         }
@@ -907,11 +981,13 @@ fn validate_call(
             return Err(PipelineError::new(
                 step,
                 0,
-                format!(
-                    "{} 需要 {} 个参数，实际 {}",
-                    name,
-                    expected,
-                    args.len() + extra
+                tr(
+                    "pipeline_error.rx_needs_args",
+                    &[
+                        ("name", (name).to_string()),
+                        ("expected", (expected).to_string()),
+                        ("actual", (args.len() + extra).to_string()),
+                    ],
                 ),
             ));
         }
@@ -919,7 +995,10 @@ fn validate_call(
             return Err(PipelineError::new(
                 step,
                 0,
-                format!("{} 不支持命名参数", name),
+                tr(
+                    "pipeline_error.rx_no_named_args",
+                    &[("name", (name).to_string())],
+                ),
             ));
         }
         return Ok(());
@@ -929,7 +1008,7 @@ fn validate_call(
         return Err(PipelineError::new(
             step,
             0,
-            "secret.名字 是密钥引用，不能加括号调用",
+            tr("pipeline_error.secret_call_not_allowed", &[]),
         ));
     }
 
@@ -938,13 +1017,19 @@ fn validate_call(
             return Err(PipelineError::new(
                 step,
                 0,
-                format!("{} 是 P2 预留能力，v1.1 提供（当前不可用）", name),
+                tr(
+                    "pipeline_error.reserved_not_available",
+                    &[("name", (name).to_string())],
+                ),
             ));
         }
         return Err(PipelineError::new(
             step,
             0,
-            format!("未知函数: {}（请查阅 docs/pipeline-language.md）", name),
+            tr(
+                "pipeline_error.unknown_function",
+                &[("name", (name).to_string())],
+            ),
         ));
     };
     let provided = args.len() + extra;
@@ -952,9 +1037,14 @@ fn validate_call(
         return Err(PipelineError::new(
             step,
             0,
-            format!(
-                "{} 参数个数不符：期望 {}..{}，实际 {}",
-                name, spec.min_args, spec.max_args, provided
+            tr(
+                "pipeline_error.arg_count_mismatch",
+                &[
+                    ("name", (name).to_string()),
+                    ("min", (spec.min_args).to_string()),
+                    ("max", (spec.max_args).to_string()),
+                    ("actual", (provided).to_string()),
+                ],
             ),
         ));
     }
@@ -964,19 +1054,21 @@ fn validate_call(
             match allowed {
                 Some(names) if names.contains(&param.as_str()) => {}
                 _ => {
-                    return Err(PipelineError::new(
-                        step,
-                        0,
-                        format!(
-                            "{} 不支持命名参数 '{}'{}",
-                            name,
-                            param,
-                            match allowed {
-                                Some(names) => format!("（可用：{}）", names.join(", ")),
-                                None => "（该函数只接受位置参数）".to_string(),
-                            }
+                    let message = match allowed {
+                        Some(names) => tr(
+                            "pipeline_error.named_arg_unsupported",
+                            &[
+                                ("name", name.to_string()),
+                                ("arg", param.clone()),
+                                ("allowed", names.join(", ")),
+                            ],
                         ),
-                    ));
+                        None => tr(
+                            "pipeline_error.named_arg_only_positional",
+                            &[("name", name.to_string()), ("arg", param.clone())],
+                        ),
+                    };
+                    return Err(PipelineError::new(step, 0, message));
                 }
             }
         }
@@ -1000,7 +1092,7 @@ fn validate_ident(
             return Err(PipelineError::new(
                 step,
                 position,
-                "密钥名不能为空（写法：secret.名字）",
+                tr("pipeline_error.secret_name_empty", &[]),
             ));
         }
         return Ok(());
@@ -1009,7 +1101,7 @@ fn validate_ident(
         return Err(PipelineError::new(
             step,
             position,
-            "密钥引用格式为 secret.名字",
+            tr("pipeline_error.secret_reference_format", &[]),
         ));
     }
     if name == "rx.received_at" || name == "rx.len" || name == "rx.data" {
@@ -1028,16 +1120,19 @@ fn validate_ident(
         return Err(PipelineError::new(
             step,
             position,
-            format!(
-                "未定义的标识符: {}（不支持成员访问；取 JSON 字段写 json_parse[\"字段\"] 或 get(\"/a/b\")）",
-                name
+            tr(
+                "pipeline_error.undefined_ident_member_access",
+                &[("name", (name).to_string())],
             ),
         ));
     }
     Err(PipelineError::new(
         step,
         position,
-        format!("未定义的标识符: {}（变量需先用 let 定义）", name),
+        tr(
+            "pipeline_error.undefined_ident_let",
+            &[("name", (name).to_string())],
+        ),
     ))
 }
 
@@ -1105,6 +1200,7 @@ mod tests {
     /// 成员访问不存在：报错必须直接给出取字段的正确写法，而不是让人去查 let
     #[test]
     fn test_member_access_hint_points_to_json_index() {
+        crate::i18n::pin_zh();
         let program = parse_program(&steps(&["set(\"/a\", self.a)"])).unwrap();
         let err = validate(&program).unwrap_err();
         assert!(err.message.contains("不支持成员访问"), "{}", err.message);

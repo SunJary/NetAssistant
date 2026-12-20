@@ -2380,6 +2380,14 @@ reply_rule_edit:
     ru: "Отмена"
     pt-BR: "Cancelar"
     es: "Cancelar"
+  test_var_placeholder:
+    zh-CN: "%{var} = <按接收帧取值>"
+    en: "%{var} = <value from received frame>"
+    ja: "%{var} = <受信フレームから取得>"
+    de: "%{var} = <Wert aus Empfangsrahmen>"
+    ru: "%{var} = <значение из принятого кадра>"
+    pt-BR: "%{var} = <valor da trama recebida>"
+    es: "%{var} = <valor de la trama recibida>"
 
 add_client:
   title:

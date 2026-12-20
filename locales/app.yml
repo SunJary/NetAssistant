@@ -323,12 +323,27 @@ context_menu:
   chart_axis:
     zh-CN: 设为图表纵轴
     en: Plot as chart Y
+    ja: "グラフの縦軸に設定"
+    de: "Als Diagramm-Y-Achse darstellen"
+    ru: "Отобразить на оси Y графика"
+    pt-BR: "Plotar no eixo Y do gráfico"
+    es: "Trazar en el eje Y del gráfico"
   chart_whole:
     zh-CN: 整包主值
     en: Whole message value
+    ja: "メッセージ全体の主値"
+    de: "Gesamter Nachrichtenwert"
+    ru: "Основное значение всего сообщения"
+    pt-BR: "Valor da mensagem inteira"
+    es: "Valor del mensaje completo"
   chart_no_json:
     zh-CN: 本条不是 JSON 报文
     en: This message is not JSON
+    ja: "このメッセージは JSON ではありません"
+    de: "Diese Nachricht ist kein JSON"
+    ru: "Это сообщение не в формате JSON"
+    pt-BR: "Esta mensagem não é JSON"
+    es: "Este mensaje no es JSON"
 
 # 连接状态值（ConnectionStatus Display，标签页左侧信息区）
 connection_status:

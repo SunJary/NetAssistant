@@ -4,6 +4,7 @@
 // 解密结果可能本身就是 JSON、也可能只是一段文本，还可能仍是原始字节；
 // 因此这里保留五种形态，并在函数层提供双向转换。
 
+use crate::i18n::tr;
 use serde_json::Value as Json;
 use std::sync::Arc;
 
@@ -87,21 +88,25 @@ impl Value {
     pub fn to_number(&self) -> Result<f64, String> {
         match self {
             Self::Num(n) => Ok(*n),
-            Self::Secret(_) => {
-                Err("密钥不能直接参与运算（十六进制先 hex_decode，文本先 text_of）".to_string())
-            }
+            Self::Secret(_) => Err(tr("pipeline_error.secret_in_operation", &[])),
             Self::Text(text) => parse_number(text),
             Self::Bytes(data) => {
                 let text = String::from_utf8_lossy(data);
                 parse_number(&text)
             }
             Self::Json(json) => match json {
-                Json::Number(n) => n
-                    .as_f64()
-                    .ok_or_else(|| format!("JSON 数值 {} 无法转为浮点数", n)),
+                Json::Number(n) => n.as_f64().ok_or_else(|| {
+                    tr(
+                        "pipeline_error.json_number_to_float_failed",
+                        &[("n", (n).to_string())],
+                    )
+                }),
                 Json::String(s) => parse_number(s),
                 Json::Bool(b) => Ok(if *b { 1.0 } else { 0.0 }),
-                other => Err(format!("{} 不是数值", json_type_name(other))),
+                other => Err(tr(
+                    "pipeline_error.not_a_number",
+                    &[("type", (json_type_name(other)).to_string())],
+                )),
             },
         }
     }
@@ -157,13 +162,19 @@ pub fn parse_number(text: &str) -> Result<f64, String> {
         .strip_prefix("0x")
         .or_else(|| trimmed.strip_prefix("0X"))
     {
-        return i64::from_str_radix(hex, 16)
-            .map(|v| v as f64)
-            .map_err(|_| format!("不是合法数值: {}", text));
+        return i64::from_str_radix(hex, 16).map(|v| v as f64).map_err(|_| {
+            tr(
+                "pipeline_error.invalid_number_text",
+                &[("text", (text).to_string())],
+            )
+        });
     }
-    trimmed
-        .parse::<f64>()
-        .map_err(|_| format!("不是合法数值: {}", text))
+    trimmed.parse::<f64>().map_err(|_| {
+        tr(
+            "pipeline_error.invalid_number_text",
+            &[("text", (text).to_string())],
+        )
+    })
 }
 
 pub fn json_type_name(value: &Json) -> &'static str {

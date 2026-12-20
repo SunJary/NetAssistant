@@ -831,6 +831,13 @@ export default defineConfig({
   // 正式域名（Cloudflare Pages）会把 *.html 308 重定向到无后缀地址，GitHub Pages 两种都可访问；
   // 统一使用无后缀地址，避免站内链接、sitemap 与 canonical 出现「canonical 指向重定向」的冲突信号
   cleanUrls: true,
+  // 根目录的 pipeline-language.md / pipeline-cookbook.md 是中文真源（供应用内嵌与 Rust 守卫测试），
+  // 不作为独立站点页面直接发布；英文站路由改由对应的 .en.md 提供，中文站通过 docs/zh 的 @include 包装。
+  srcExclude: ['pipeline-language.md', 'pipeline-cookbook.md'],
+  rewrites: {
+    'pipeline-language.en.md': 'pipeline-language.md',
+    'pipeline-cookbook.en.md': 'pipeline-cookbook.md'
+  },
   // 只提交需要被索引的语种；重定向存根与暂不索引的语种不进 sitemap
   sitemap: {
     hostname: siteUrl,

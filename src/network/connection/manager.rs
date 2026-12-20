@@ -1,6 +1,7 @@
 use crate::config::connection::{
     ClientConfig, ConnectionType, MqttVersion, ServerConfig, TrailerSetting,
 };
+use crate::i18n::tr;
 use crate::network::events::ConnectionEvent;
 use crate::network::interfaces::{NetworkConnection, NetworkFactory, NetworkServer};
 use crate::network::protocol::mqtt::{MqttClient, MqttServer};
@@ -221,17 +222,19 @@ impl NetworkConnectionManager {
         server_id: &str,
         addr: SocketAddr,
     ) -> Result<Sender<crate::network::events::WireMessage>, String> {
-        let server = self
-            .servers
-            .get(server_id)
-            .ok_or_else(|| format!("服务器 {} 不存在", server_id))?;
+        let server = self.servers.get(server_id).ok_or_else(|| {
+            tr(
+                "network_error.server_not_found",
+                &[("id", server_id.to_string())],
+            )
+        })?;
 
         let any_ref = (**server).as_any();
 
         if let Some(udp_server) = any_ref.downcast_ref::<UdpServer>() {
             udp_server.add_client(addr).await
         } else {
-            Err("仅UDP服务端支持手动添加客户端".to_string())
+            Err(tr("network_error.add_client_udp_only", &[]))
         }
     }
 }

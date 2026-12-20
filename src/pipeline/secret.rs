@@ -31,11 +31,11 @@ impl SecretBackend {
         matches!(self, SecretBackend::Keyring)
     }
 
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            SecretBackend::Keyring => "系统钥匙串",
-            SecretBackend::PlainFile => "本地文件（未受保护）",
-            SecretBackend::Memory => "内存（仅本次运行）",
+            SecretBackend::Keyring => crate::i18n::tr("pipeline_error.backend_keyring", &[]),
+            SecretBackend::PlainFile => crate::i18n::tr("pipeline_error.backend_plain_file", &[]),
+            SecretBackend::Memory => crate::i18n::tr("pipeline_error.backend_memory", &[]),
         }
     }
 }

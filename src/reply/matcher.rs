@@ -7,6 +7,7 @@
 //      为每个失败谓词格式化"实际值"字符串会成为主要开销。写在签名里强制调用方表态。
 //   3. 所有越界访问一律返回 false，**绝不 panic** —— 调试工具崩了比不工作更糟。
 
+use crate::i18n::tr;
 use crate::reply::frame::{RxContext, RxFrame};
 use crate::reply::model::{ByteOp, Constraint, MatchNode};
 use crate::reply::store::RuleRuntime;
@@ -293,42 +294,74 @@ fn eval_atomic(
     match node {
         MatchNode::Contains { bytes } => {
             let Ok(pattern) = runtime.pattern(bytes) else {
-                return (false, actual!("字节模式非法"));
+                return (false, tr("reply_error.byte_pattern_invalid", &[]));
             };
             // 空模式恒不成立：否则"匹配一切"是个隐式陷阱，应显式用 Length{0,MAX}
             if pattern.is_empty() {
-                return (false, actual!("模式为空 → 恒不成立"));
+                return (false, tr("reply_error.pattern_empty_never", &[]));
             }
             let found = contains_subslice(frame, pattern);
-            (found, actual!("帧 {} 字节", frame.len()))
+            (
+                found,
+                tr(
+                    "reply_error.frame_bytes",
+                    &[("len", (frame.len()).to_string())],
+                ),
+            )
         }
         MatchNode::FixedExact { len, bytes } => {
             let Ok(pattern) = runtime.pattern(bytes) else {
-                return (false, actual!("字节模式非法"));
+                return (false, tr("reply_error.byte_pattern_invalid", &[]));
             };
             if pattern.len() != *len {
-                return (false, actual!("模式 {} 字节 ≠ 声明 {}", pattern.len(), len));
+                return (
+                    false,
+                    tr(
+                        "reply_error.pattern_bytes_not_declared",
+                        &[
+                            ("pattern", (pattern.len()).to_string()),
+                            ("declared", (len).to_string()),
+                        ],
+                    ),
+                );
             }
             let pass = frame.len() == *len && frame == pattern;
-            (pass, actual!("帧 {} 字节", frame.len()))
+            (
+                pass,
+                tr(
+                    "reply_error.frame_bytes",
+                    &[("len", (frame.len()).to_string())],
+                ),
+            )
         }
         MatchNode::FixedMask { len, bytes, mask } => {
             let Ok(pattern) = runtime.pattern(bytes) else {
-                return (false, actual!("字节模式非法"));
+                return (false, tr("reply_error.byte_pattern_invalid", &[]));
             };
             if pattern.len() != *len || mask.len() != *len {
                 return (
                     false,
-                    actual!(
-                        "长度不一致: 帧声明 {} / 模式 {} / 掩码 {}",
-                        len,
-                        pattern.len(),
-                        mask.len()
+                    tr(
+                        "reply_error.len_mismatch_declared_pattern_mask",
+                        &[
+                            ("declared", (len).to_string()),
+                            ("pattern", (pattern.len()).to_string()),
+                            ("mask", (mask.len()).to_string()),
+                        ],
                     ),
                 );
             }
             if frame.len() != *len {
-                return (false, actual!("帧 {} 字节 ≠ {}", frame.len(), len));
+                return (
+                    false,
+                    tr(
+                        "reply_error.frame_bytes_not_equal",
+                        &[
+                            ("len", (frame.len()).to_string()),
+                            ("expected", (len).to_string()),
+                        ],
+                    ),
+                );
             }
             let pass = frame
                 .iter()
@@ -347,15 +380,31 @@ fn eval_atomic(
             constraints,
         } => {
             let Ok(prefix_bytes) = runtime.pattern(prefix) else {
-                return (false, actual!("前缀非法"));
+                return (false, tr("reply_error.prefix_invalid", &[]));
             };
             if min_len > max_len {
-                return (false, actual!("区间非法 {}..{}", min_len, max_len));
+                return (
+                    false,
+                    tr(
+                        "reply_error.range_invalid",
+                        &[
+                            ("min", (min_len).to_string()),
+                            ("max", (max_len).to_string()),
+                        ],
+                    ),
+                );
             }
             if frame.len() < *min_len || frame.len() > *max_len {
                 return (
                     false,
-                    actual!("帧 {} 字节, 期望 {}..{}", frame.len(), min_len, max_len),
+                    tr(
+                        "reply_error.frame_expected_range",
+                        &[
+                            ("len", (frame.len()).to_string()),
+                            ("min", (min_len).to_string()),
+                            ("max", (max_len).to_string()),
+                        ],
+                    ),
                 );
             }
             if prefix_bytes.len() > frame.len() || !frame.starts_with(prefix_bytes) {
@@ -366,27 +415,51 @@ fn eval_atomic(
             }
             for (i, c) in constraints.iter().enumerate() {
                 if let Err(reason) = check_constraint(c, frame, record) {
-                    return (false, actual!("约束 {} 失败: {}", i + 1, reason));
+                    return (
+                        false,
+                        tr(
+                            "reply_error.constraint_failed",
+                            &[
+                                ("index", (i + 1).to_string()),
+                                ("reason", (reason).to_string()),
+                            ],
+                        ),
+                    );
                 }
             }
             (
                 true,
-                actual!(
-                    "{} 字节, {}",
-                    frame.len(),
-                    crate::reply::frame::format_hex(&frame[..frame.len().min(8)], true)
+                tr(
+                    "reply_error.bytes_hex_preview",
+                    &[
+                        ("len", (frame.len()).to_string()),
+                        (
+                            "hex",
+                            (crate::reply::frame::format_hex(&frame[..frame.len().min(8)], true))
+                                .to_string(),
+                        ),
+                    ],
                 ),
             )
         }
         MatchNode::Length { min, max } => (
             *min <= frame.len() && frame.len() <= *max,
-            actual!("帧 {} 字节", frame.len()),
+            tr(
+                "reply_error.frame_bytes",
+                &[("len", (frame.len()).to_string())],
+            ),
         ),
         MatchNode::ByteAt { offset, op } => match frame.get(*offset) {
             Some(&b) => (test_byte_op(op, b), actual!("[{:02X}] {:02X}", offset, b)),
             None => (
                 false,
-                actual!("无第 {} 字节（帧 {} 字节）", offset, frame.len()),
+                tr(
+                    "reply_error.no_byte_at_offset",
+                    &[
+                        ("offset", (offset).to_string()),
+                        ("len", (frame.len()).to_string()),
+                    ],
+                ),
             ),
         },
         MatchNode::ScalarAt {
@@ -409,12 +482,18 @@ fn eval_atomic(
         }
         MatchNode::Suffix { bytes } => {
             let Ok(pattern) = runtime.pattern(bytes) else {
-                return (false, actual!("字节模式非法"));
+                return (false, tr("reply_error.byte_pattern_invalid", &[]));
             };
             if pattern.is_empty() || frame.len() < pattern.len() {
                 return (
                     false,
-                    actual!("帧 {} 字节, 模式 {} 字节", frame.len(), pattern.len()),
+                    tr(
+                        "reply_error.frame_vs_pattern_len",
+                        &[
+                            ("len", (frame.len()).to_string()),
+                            ("pattern", (pattern.len()).to_string()),
+                        ],
+                    ),
                 );
             }
             let pass = frame.ends_with(pattern);
@@ -428,7 +507,7 @@ fn eval_atomic(
         }
         MatchNode::Regex { .. } => {
             let Some(re) = runtime.regex() else {
-                return (false, actual!("正则未编译"));
+                return (false, tr("reply_error.regex_not_compiled", &[]));
             };
             // P-8①：长度检查前置 —— 超大帧不必先做一次全量 UTF-8 校验再被丢弃
             if frame.len() > REGEX_MAX_FRAME_LEN {
@@ -437,11 +516,17 @@ fn eval_atomic(
                     frame.len(),
                     REGEX_MAX_FRAME_LEN
                 );
-                return (false, actual!("帧过长({} 字节), 跳过", frame.len()));
+                return (
+                    false,
+                    tr(
+                        "reply_error.frame_too_long_skip",
+                        &[("len", (frame.len()).to_string())],
+                    ),
+                );
             }
             match std::str::from_utf8(frame) {
                 Ok(text) => (re.is_match(text), actual!("{}", preview_text(text))),
-                Err(_) => (false, actual!("帧不是合法 UTF-8，跳过")),
+                Err(_) => (false, tr("reply_error.frame_not_utf8", &[])),
             }
         }
         MatchNode::From { .. } => {
@@ -473,7 +558,7 @@ fn eval_atomic(
                 actual!("{}", json_value_preview(v)),
             ),
             // 非 JSON / 超大帧 / 路径无值：谓词不成立（决策 D-5）
-            None => (false, actual!("非 JSON 或路径无值")),
+            None => (false, tr("reply_error.json_not_or_no_value", &[])),
         },
         MatchNode::ChecksumValid {
             algorithm,
@@ -481,7 +566,13 @@ fn eval_atomic(
             range,
         } => {
             let Some(at_offset) = at.resolve_offset(frame.len()) else {
-                return (false, actual!("帧 {} 字节放不下校验位", frame.len()));
+                return (
+                    false,
+                    tr(
+                        "reply_error.frame_too_small_for_checksum",
+                        &[("len", (frame.len()).to_string())],
+                    ),
+                );
             };
             let width = at.width().bytes();
             let (start, len) = match range {
@@ -501,16 +592,24 @@ fn eval_atomic(
                 || computed.iter().rev().eq(actual_bytes.iter());
             (
                 pass,
-                actual!(
-                    "{} (期望 {})",
-                    crate::reply::frame::format_hex(actual_bytes, true),
-                    crate::reply::frame::format_hex(&computed, true)
+                tr(
+                    "reply_error.checksum_actual_expected",
+                    &[
+                        (
+                            "actual",
+                            (crate::reply::frame::format_hex(actual_bytes, true)).to_string(),
+                        ),
+                        (
+                            "expected",
+                            (crate::reply::frame::format_hex(&computed, true)).to_string(),
+                        ),
+                    ],
                 ),
             )
         }
         // 组合节点不会走到这里（match_node 已分派）
         MatchNode::All { .. } | MatchNode::Any { .. } | MatchNode::Not { .. } => {
-            (false, actual!("组合节点不应作为原子谓词求值"))
+            (false, tr("reply_error.composite_not_atomic", &[]))
         }
     }
 }
@@ -556,18 +655,40 @@ fn check_constraint(c: &Constraint, frame: &[u8], record: bool) -> Result<(), St
     match c {
         Constraint::ByteEq { offset, value } => match frame.get(*offset) {
             Some(b) if b == value => Ok(()),
-            Some(b) => Err(reason!("[{}] = {:02X}, 期望 {:02X}", offset, b, value)),
-            None => Err(reason!("无第 {} 字节", offset)),
+            Some(b) => Err(tr(
+                "reply_error.constraint_byte_eq",
+                &[
+                    ("offset", (offset).to_string()),
+                    ("actual", format!("{:02X}", b)),
+                    ("expected", format!("{:02X}", value)),
+                ],
+            )),
+            None => Err(tr(
+                "reply_error.no_byte_at",
+                &[("offset", (offset).to_string())],
+            )),
         },
         Constraint::ByteMaskNonZero { offset, mask } => match frame.get(*offset) {
             Some(b) if b & mask != 0 => Ok(()),
             Some(b) => Err(reason!("[{}] = {:02X}, & {:02X} = 0", offset, b, mask)),
-            None => Err(reason!("无第 {} 字节", offset)),
+            None => Err(tr(
+                "reply_error.no_byte_at",
+                &[("offset", (offset).to_string())],
+            )),
         },
         Constraint::ByteIn { offset, values } => match frame.get(*offset) {
             Some(b) if values.contains(b) => Ok(()),
-            Some(b) => Err(reason!("[{}] = {:02X} 不在集合内", offset, b)),
-            None => Err(reason!("无第 {} 字节", offset)),
+            Some(b) => Err(tr(
+                "reply_error.constraint_byte_not_in",
+                &[
+                    ("offset", (offset).to_string()),
+                    ("actual", format!("{:02X}", b)),
+                ],
+            )),
+            None => Err(tr(
+                "reply_error.no_byte_at",
+                &[("offset", (offset).to_string())],
+            )),
         },
         Constraint::LengthFromByte {
             len_offset,
@@ -577,7 +698,10 @@ fn check_constraint(c: &Constraint, frame: &[u8], record: bool) -> Result<(), St
         } => {
             let w = width.bytes();
             let Some(slice) = frame.get(*len_offset..len_offset + w) else {
-                return Err(reason!("长度位越界（帧 {} 字节）", frame.len()));
+                return Err(tr(
+                    "reply_error.length_field_oob",
+                    &[("len", (frame.len()).to_string())],
+                ));
             };
             let mut value: i64 = 0;
             if endian.is_little() {
@@ -593,7 +717,13 @@ fn check_constraint(c: &Constraint, frame: &[u8], record: bool) -> Result<(), St
             if expected == frame.len() as i64 {
                 Ok(())
             } else {
-                Err(reason!("长度位给出 {} 而帧长 {}", expected, frame.len()))
+                Err(tr(
+                    "reply_error.length_field_given_vs_frame",
+                    &[
+                        ("expected", (expected).to_string()),
+                        ("len", (frame.len()).to_string()),
+                    ],
+                ))
             }
         }
     }

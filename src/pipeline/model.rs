@@ -91,10 +91,10 @@ pub enum ChartAxis {
 }
 
 impl ChartAxis {
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Self::X => "横轴",
-            Self::Y => "纵轴",
+            Self::X => crate::i18n::tr("pipeline_error.axis_x", &[]),
+            Self::Y => crate::i18n::tr("pipeline_error.axis_y", &[]),
         }
     }
 }

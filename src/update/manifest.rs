@@ -3,6 +3,7 @@
 //! 格式与 shell-rs 的 `packaging/manifest.example.json` 保持同构，
 //! 后续若把清单迁到 CDN，客户端不需要改协议。
 
+use crate::i18n::tr;
 use serde::Deserialize;
 use std::collections::HashMap;
 
@@ -44,10 +45,10 @@ fn default_schema() -> u32 {
 
 impl UpdateManifest {
     pub fn parse(bytes: &[u8]) -> Result<Self, String> {
-        let manifest: Self =
-            serde_json::from_slice(bytes).map_err(|e| format!("解析更新清单失败: {e}"))?;
+        let manifest: Self = serde_json::from_slice(bytes)
+            .map_err(|e| tr("app_error.manifest_parse", &[("error", e.to_string())]))?;
         if manifest.version.trim().is_empty() {
-            return Err("更新清单缺少版本号".to_string());
+            return Err(tr("app_error.manifest_no_version", &[]));
         }
         Ok(manifest)
     }

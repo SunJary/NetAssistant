@@ -4,6 +4,7 @@
 // 一组函数。容错是刻意设计的：抓包串里常见空格、`0x`、`:`、`-` 分隔符，
 // 用户直接粘贴就必须能用。
 
+use crate::i18n::tr;
 use base64::Engine as _;
 use base64::engine::general_purpose::{STANDARD, STANDARD_NO_PAD, URL_SAFE, URL_SAFE_NO_PAD};
 use std::io::Read as _;
@@ -20,9 +21,9 @@ fn engine(variant: Option<&str>) -> Result<&'static base64::engine::GeneralPurpo
         "url" | "urlsafe" | "url_safe" => Ok(&URL_SAFE),
         "nopad" | "no_pad" => Ok(&STANDARD_NO_PAD),
         "url_nopad" | "urlsafe_nopad" => Ok(&URL_SAFE_NO_PAD),
-        other => Err(format!(
-            "未知 base64 变体: {}（可选 standard/url/nopad）",
-            other
+        other => Err(tr(
+            "pipeline_error.unknown_base64_variant",
+            &[("variant", (other).to_string())],
         )),
     }
 }
@@ -60,9 +61,12 @@ pub fn base64_decode(text: &str, variant: Option<&str>) -> Result<Vec<u8>, Strin
     while padded.len() % 4 != 0 {
         padded.push('=');
     }
-    fallback
-        .decode(padded.as_bytes())
-        .map_err(|e| format!("Base64 解码失败: {}", e))
+    fallback.decode(padded.as_bytes()).map_err(|e| {
+        tr(
+            "pipeline_error.base64_decode_failed",
+            &[("error", (e).to_string())],
+        )
+    })
 }
 
 /// 十六进制编码（默认大写、无分隔符；`upper=false` 输出小写）
@@ -86,42 +90,66 @@ pub fn hex_decode(text: &str) -> Result<Vec<u8>, String> {
             if digits.ends_with('0') {
                 digits.pop();
             } else {
-                return Err(format!("非法的十六进制字符 '{}'", c));
+                return Err(tr(
+                    "pipeline_error.invalid_hex_char",
+                    &[("ch", (c).to_string())],
+                ));
             }
         } else if c.is_whitespace() || matches!(c, ':' | '-' | ',' | '_' | '|') {
             continue;
         } else {
-            return Err(format!("非法的十六进制字符 '{}'", c));
+            return Err(tr(
+                "pipeline_error.invalid_hex_char",
+                &[("ch", (c).to_string())],
+            ));
         }
     }
     if digits.len() % 2 != 0 {
-        return Err(format!("十六进制字符个数为奇数（{}）", digits.len()));
+        return Err(tr(
+            "pipeline_error.hex_odd_digits",
+            &[("digits", (digits.len()).to_string())],
+        ));
     }
-    hex::decode(&digits).map_err(|e| format!("十六进制解码失败: {}", e))
+    hex::decode(&digits).map_err(|e| {
+        tr(
+            "pipeline_error.hex_decode_failed",
+            &[("error", (e).to_string())],
+        )
+    })
 }
 
 /// 字符集解码（GBK / GB18030 / Big5 / UTF-16 / latin1）
 pub fn decode_charset(data: &[u8], label: &str) -> Result<String, String> {
     let encoding = encoding_rs::Encoding::for_label(label.trim().as_bytes()).ok_or_else(|| {
-        format!(
-            "未知字符集: {}（可选 gbk/gb18030/big5/utf-16le/latin1）",
-            label
+        tr(
+            "pipeline_error.unknown_charset_options",
+            &[("label", (label).to_string())],
         )
     })?;
     let (text, _, had_errors) = encoding.decode(data);
     if had_errors {
-        return Err(format!("按 {} 解码出现非法字节序列", label));
+        return Err(tr(
+            "pipeline_error.decode_charset_invalid_bytes",
+            &[("label", (label).to_string())],
+        ));
     }
     Ok(text.into_owned())
 }
 
 /// 字符集编码
 pub fn encode_charset(text: &str, label: &str) -> Result<Vec<u8>, String> {
-    let encoding = encoding_rs::Encoding::for_label(label.trim().as_bytes())
-        .ok_or_else(|| format!("未知字符集: {}", label))?;
+    let encoding = encoding_rs::Encoding::for_label(label.trim().as_bytes()).ok_or_else(|| {
+        tr(
+            "pipeline_error.unknown_charset",
+            &[("label", (label).to_string())],
+        )
+    })?;
     let (bytes, _, had_errors) = encoding.encode(text);
     if had_errors {
-        return Err(format!("文本无法用 {} 完整表示", label));
+        return Err(tr(
+            "pipeline_error.encode_charset_unrepresentable",
+            &[("label", (label).to_string())],
+        ));
     }
     Ok(bytes.into_owned())
 }
@@ -157,7 +185,10 @@ pub fn bcd_decode(data: &[u8], order: Option<&str>) -> Result<String, String> {
                 // 0xF 是常见的"空位"填充
                 continue;
             } else {
-                return Err(format!("BCD 半字节非法: 0x{:X}", nibble));
+                return Err(tr(
+                    "pipeline_error.bcd_invalid_nibble",
+                    &[("nibble", format!("{:X}", nibble))],
+                ));
             }
         }
     }
@@ -173,7 +204,10 @@ pub fn bcd_encode(text: &str, low_first: bool) -> Result<Vec<u8>, String> {
             if c.is_ascii_digit() {
                 Ok(c as u8 - b'0')
             } else {
-                Err(format!("BCD 编码只接受数字，遇到 '{}'", c))
+                Err(tr(
+                    "pipeline_error.bcd_encode_non_digit",
+                    &[("ch", (c).to_string())],
+                ))
             }
         })
         .collect::<Result<_, _>>()?;
@@ -201,9 +235,19 @@ fn decompress(data: &[u8], kind: &str) -> Result<Vec<u8>, String> {
         "deflate" => flate2::read::DeflateDecoder::new(data)
             .read_to_end(&mut out)
             .map(|_| ()),
-        other => return Err(format!("未知压缩格式: {}", other)),
+        other => {
+            return Err(tr(
+                "pipeline_error.unknown_compression",
+                &[("kind", (other).to_string())],
+            ));
+        }
     };
-    result.map_err(|e| format!("{} 解压失败: {}", kind, e))?;
+    result.map_err(|e| {
+        tr(
+            "pipeline_error.decompress_failed",
+            &[("kind", (kind).to_string()), ("error", (e).to_string())],
+        )
+    })?;
     Ok(out)
 }
 
@@ -222,12 +266,18 @@ pub fn deflate_decode(data: &[u8]) -> Result<Vec<u8>, String> {
 pub fn gzip_encode(data: &[u8]) -> Result<Vec<u8>, String> {
     use std::io::Write as _;
     let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
-    encoder
-        .write_all(data)
-        .map_err(|e| format!("gzip 压缩失败: {}", e))?;
-    encoder
-        .finish()
-        .map_err(|e| format!("gzip 压缩失败: {}", e))
+    encoder.write_all(data).map_err(|e| {
+        tr(
+            "pipeline_error.gzip_compress_failed",
+            &[("error", (e).to_string())],
+        )
+    })?;
+    encoder.finish().map_err(|e| {
+        tr(
+            "pipeline_error.gzip_compress_failed",
+            &[("error", (e).to_string())],
+        )
+    })
 }
 
 /// C 风格转义还原：`\x41`、`\r`、`\n`、`\t`、`\\`、`\"`
@@ -256,18 +306,23 @@ pub fn unescape_c(text: &str) -> Result<Vec<u8>, String> {
                 let lo = chars.next();
                 match (hi, lo) {
                     (Some(hi), Some(lo)) => {
-                        let byte = u8::from_str_radix(&format!("{}{}", hi, lo), 16)
-                            .map_err(|_| format!("非法的 \\x 转义: {}{}", hi, lo))?;
+                        let byte =
+                            u8::from_str_radix(&format!("{}{}", hi, lo), 16).map_err(|_| {
+                                tr(
+                                    "pipeline_error.invalid_x_escape_pair",
+                                    &[("hi", (hi).to_string()), ("lo", (lo).to_string())],
+                                )
+                            })?;
                         out.push(byte);
                     }
-                    _ => return Err("\\x 转义缺少两位十六进制".to_string()),
+                    _ => return Err(tr("pipeline_error.x_escape_needs_two_digits", &[])),
                 }
             }
             Some(other) => {
                 let mut buf = [0u8; 4];
                 out.extend_from_slice(other.encode_utf8(&mut buf).as_bytes());
             }
-            None => return Err("文本以孤立的反斜杠结尾".to_string()),
+            None => return Err(tr("pipeline_error.trailing_backslash", &[])),
         }
     }
     Ok(out)
@@ -277,14 +332,24 @@ pub fn unescape_c(text: &str) -> Result<Vec<u8>, String> {
 pub fn jwt_decode(token: &str) -> Result<serde_json::Value, String> {
     let parts: Vec<&str> = token.trim().split('.').collect();
     if parts.len() < 2 {
-        return Err("JWT 至少需要 header.payload 两段".to_string());
+        return Err(tr("pipeline_error.jwt_needs_two_parts", &[]));
     }
     let decode_part = |part: &str| -> Result<serde_json::Value, String> {
         let bytes = URL_SAFE_NO_PAD
             .decode(part)
             .or_else(|_| URL_SAFE.decode(part))
-            .map_err(|e| format!("JWT Base64Url 解码失败: {}", e))?;
-        serde_json::from_slice(&bytes).map_err(|e| format!("JWT 段不是合法 JSON: {}", e))
+            .map_err(|e| {
+                tr(
+                    "pipeline_error.jwt_base64url_failed",
+                    &[("error", (e).to_string())],
+                )
+            })?;
+        serde_json::from_slice(&bytes).map_err(|e| {
+            tr(
+                "pipeline_error.jwt_segment_not_json",
+                &[("error", (e).to_string())],
+            )
+        })
     };
     let mut out = serde_json::Map::new();
     out.insert("header".to_string(), decode_part(parts[0])?);

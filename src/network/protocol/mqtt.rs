@@ -13,6 +13,7 @@
 
 use crate::config::connection::{ClientConfig, Qos, ServerConfig};
 use crate::core::message_processor::{DefaultMessageProcessor, MessageProcessor};
+use crate::i18n::tr;
 use crate::message::MessageType;
 use crate::network::events::{
     ConnectionEvent, MqttCommand, MqttPublishFailure, MqttPublishMeta, MqttSubAckItem, NetCounters,
@@ -896,9 +897,7 @@ impl NetworkServer for MqttServer {
     fn start(
         &mut self,
     ) -> Pin<Box<dyn Future<Output = Result<(), Box<dyn std::error::Error>>> + Send + '_>> {
-        Box::pin(async {
-            Err("MQTT 不支持服务端角色（规划 D-5：仅客户端）".into())
-        })
+        Box::pin(async { Err(tr("network_error.mqtt_server_unsupported", &[]).into()) })
     }
 
     fn stop(

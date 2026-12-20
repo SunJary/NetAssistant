@@ -1,6 +1,8 @@
 use crate::message::{Message, MessageDirection};
 use std::path::Path;
 
+use crate::i18n::tr;
+
 /// 导出格式
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExportFormat {
@@ -38,8 +40,8 @@ pub fn format_as_txt(messages: &[Message]) -> String {
 
     for msg in messages {
         let direction = match msg.direction {
-            MessageDirection::Sent => "发送",
-            MessageDirection::Received => "接收",
+            MessageDirection::Sent => tr("export.sent", &[]),
+            MessageDirection::Received => tr("export.received", &[]),
         };
 
         let source_part = match &msg.source {
@@ -115,17 +117,18 @@ pub fn format_as_csv(messages: &[Message]) -> String {
     let mut output = String::new();
 
     // CSV 表头
-    output.push_str("时间戳,方向,类型,来源,内容\n");
+    output.push_str(&tr("export.csv_header", &[]));
+    output.push('\n');
 
     for msg in messages {
         let direction = match msg.direction {
-            MessageDirection::Sent => "发送",
-            MessageDirection::Received => "接收",
+            MessageDirection::Sent => tr("export.sent", &[]),
+            MessageDirection::Received => tr("export.received", &[]),
         };
 
         let msg_type = match msg.message_type {
-            crate::message::MessageType::Text => "文本",
-            crate::message::MessageType::Hex => "十六进制",
+            crate::message::MessageType::Text => tr("export.type_text", &[]),
+            crate::message::MessageType::Hex => tr("export.type_hex", &[]),
         };
 
         let source = msg.source.as_deref().unwrap_or("");
@@ -134,8 +137,8 @@ pub fn format_as_csv(messages: &[Message]) -> String {
         output.push_str(&format!(
             "{},{},{},{},{}\n",
             csv_escape(&msg.timestamp_text()),
-            csv_escape(direction),
-            csv_escape(msg_type),
+            csv_escape(&direction),
+            csv_escape(&msg_type),
             csv_escape(source),
             csv_escape(&content),
         ));
@@ -156,14 +159,13 @@ pub(crate) fn csv_escape(field: &str) -> String {
 /// 根据格式导出消息列表为字符串
 pub fn format_messages(messages: &[Message], format: ExportFormat) -> Result<String, String> {
     if messages.is_empty() {
-        return Err("没有可导出的消息记录".to_string());
+        return Err(tr("export.empty", &[]));
     }
 
     match format {
         ExportFormat::Txt => Ok(format_as_txt(messages)),
-        ExportFormat::Json => {
-            format_as_json(messages).map_err(|e| format!("JSON 序列化失败: {}", e))
-        }
+        ExportFormat::Json => format_as_json(messages)
+            .map_err(|e| tr("export.json_failed", &[("error", e.to_string())])),
         ExportFormat::Csv => Ok(format_as_csv(messages)),
     }
 }
@@ -183,6 +185,7 @@ mod tests {
 
     #[test]
     fn test_format_txt() {
+        crate::i18n::pin_zh();
         let messages = vec![
             create_test_message(MessageDirection::Sent, b"Hello", MessageType::Text),
             create_test_message(MessageDirection::Received, b"World", MessageType::Text),
@@ -210,6 +213,7 @@ mod tests {
 
     #[test]
     fn test_format_csv() {
+        crate::i18n::pin_zh();
         let messages = vec![
             create_test_message(MessageDirection::Sent, b"Hello", MessageType::Text),
             create_test_message(MessageDirection::Received, b"World", MessageType::Hex),
@@ -233,6 +237,7 @@ mod tests {
 
     #[test]
     fn test_format_empty_messages() {
+        crate::i18n::pin_zh();
         let result = format_messages(&[], ExportFormat::Txt);
         assert!(result.is_err());
         assert_eq!(result.unwrap_err(), "没有可导出的消息记录");

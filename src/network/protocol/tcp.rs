@@ -1,5 +1,6 @@
 use crate::config::connection::{ClientConfig, DecoderConfig, ServerConfig, TrailerSetting};
 use crate::core::message_processor::{DefaultMessageProcessor, MessageProcessor};
+use crate::i18n::tr;
 use crate::message::MessageType;
 use crate::network::events::{ConnectionEvent, NetCounters, ReceivedBatch, WireMessage};
 use crate::network::interfaces::{NetworkConnection, NetworkServer};
@@ -155,8 +156,12 @@ impl NetworkConnection for TcpClient {
                     format!("{}:{}", config.server_address, config.server_port)
                 };
 
-            let socket_addr = SocketAddr::from_str(&address)
-                .map_err(|e| format!("无效的地址格式 '{}': {}", address, e))?;
+            let socket_addr = SocketAddr::from_str(&address).map_err(|e| {
+                tr(
+                    "network_error.invalid_address",
+                    &[("address", address.clone()), ("error", e.to_string())],
+                )
+            })?;
 
             info!("TCP客户端连接到地址: {}", socket_addr);
 
@@ -169,9 +174,12 @@ impl NetworkConnection for TcpClient {
                         TcpSocket::new_v6()?
                     };
                     sock.bind(local_addr).map_err(|e| {
-                        format!(
-                            "绑定本地地址 {} 失败: {}（本地端口可能已被占用，或地址不属于本机）",
-                            local_addr, e
+                        tr(
+                            "network_error.bind_local_failed",
+                            &[
+                                ("address", local_addr.to_string()),
+                                ("error", e.to_string()),
+                            ],
                         )
                     })?;
                     // 非 Windows 启用 SO_REUSEADDR 缓解固定本地端口快速重连时的 TIME_WAIT 占用;
@@ -601,7 +609,10 @@ impl NetworkServer for TcpServer {
             Ok(addr) => addr,
             Err(e) => {
                 error!("无效的监听地址格式 '{}': {}", address, e);
-                let error_msg = format!("无效的监听地址格式: {}", e);
+                let error_msg = tr(
+                    "network_error.invalid_listen_address",
+                    &[("error", e.to_string())],
+                );
                 return Pin::from(Box::new(async move { Err(error_msg.into()) }));
             }
         };
@@ -622,9 +633,9 @@ impl NetworkServer for TcpServer {
         // 不再静默回退绑定随机端口,也不再留 panic 兜底
         Pin::from(Box::new(async move {
             let listener = TcpListener::bind(socket_addr).await.map_err(|e| {
-                format!(
-                    "绑定 {} 失败: {}（端口可能已被其他进程或另一个实例占用）",
-                    address, e
+                tr(
+                    "network_error.bind_server_failed",
+                    &[("address", address.clone()), ("error", e.to_string())],
                 )
             })?;
             info!("TCP服务器开始监听: {}", address);
