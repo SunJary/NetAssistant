@@ -5,10 +5,7 @@ edition = "2024"
 license = "Apache-2.0"
 
 [dependencies]
-# gpui-fast 0.1.23 在 Windows 上有掉帧 bug（窗口首次对 VSync worker 不可见时请求未被消费，
-# 之后 notify 无法唤醒 worker）；上游 #268 已修复但尚未发版，暂时使用官方 GPUI 后端。
-# 0.1.24 发布后可改回 features = ["tree-sitter", "gpui-fast"]。
-gpui-kit = { version = "1.0", features = ["tree-sitter"] }
+gpui-kit = { version = "1.1", features = ["tree-sitter", "gpui-fast"] }
 anyhow = "1.0"
 indexmap = "2"
 serde = { version = "1.0", features = ["derive", "rc"] }
@@ -37,7 +34,7 @@ log = "0.4"
 simple_logger = "5.0"
 rust-embed = "8.0.0"
 rust-i18n = "4.2"
-rfd = "0.17"
+rfd = "0.18"
 dirs = "7"
 encoding_rs = "0.8"
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
@@ -53,19 +50,19 @@ rustls-pemfile = "2"
 
 # ===== 消息展示管线（plans/plan-message-pipeline.md）=====
 # 全部纯 Rust 实现，延续既有 RustCrypto 体系；不引入 OpenSSL / libsodium。
-sm4 = "0.5"
+sm4 = "0.6"
 sm3 = "0.5"
-aes = "0.8"
-cbc = "0.1"
-ecb = "0.1"
-ctr = "0.9"
-cfb-mode = { version = "0.8", features = ["alloc"] }
-ofb = "0.6"
+aes = "0.9"
+cbc = "0.2"
+ecb = "0.2"
+ctr = "0.10"
+cfb-mode = { version = "0.9", features = ["alloc"] }
+ofb = "0.7"
 hmac = "0.13"
-des = "0.8"
-chacha20 = "0.9"
-chacha20poly1305 = "0.10"
-base64 = "0.22"
+des = "0.9"
+chacha20 = "0.10"
+chacha20poly1305 = "0.11"
+base64 = "0.23"
 flate2 = "1"
 percent-encoding = "2"
 
@@ -73,13 +70,12 @@ percent-encoding = "2"
 objc = "0.2"
 cocoa = "0.27"
 # 密钥存系统钥匙串（macOS Keychain）；无钥匙串环境自动降级到本地文件并告警
-keyring = { version = "3", features = ["apple-native"] }
+keyring = "4"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 winapi = { version = "0.3", features = ["winreg", "handleapi", "synchapi", "winerror", "minwinbase", "winnls"] }
-windows-sys = { version = "0.61", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 # 密钥存系统钥匙串（Windows 凭据管理器）
-keyring = { version = "3", features = ["windows-native"] }
+keyring = "4"
 
 [build-dependencies]
 winres = "0.1"
@@ -101,6 +97,9 @@ gpui-base = { opt-level = 3 }
 gpui-component = { opt-level = 3 }
 gpui-kit = { opt-level = 3 }
 gpui-kit-assets = { opt-level = 3 }
+gpui-fast = { opt-level = 3 }
+gpui-fast-platform = { opt-level = 3 }
+gpui-fast-windows = { opt-level = 3 }
 gpui-macros = { opt-level = 3 }
 harfrust = { opt-level = 3 }
 swash = { opt-level = 3 }
@@ -121,4 +120,4 @@ terminal = false
 
 
 [dev-dependencies]
-gpui-kit = { version = "1.0", features = ["test-support"] }
+gpui-kit = { version = "1.1", features = ["test-support"] }

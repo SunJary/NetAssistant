@@ -11,8 +11,8 @@
 use super::algo::{Algo, Mode, Pad, capabilities};
 use crate::i18n::tr;
 use aes::cipher::{
-    AsyncStreamCipher, Block, BlockCipher, BlockDecrypt, BlockDecryptMut, BlockEncrypt,
-    BlockEncryptMut, BlockSizeUser, KeyInit, KeyIvInit, StreamCipher, consts::U16,
+    Block, BlockCipherDecrypt, BlockCipherEncrypt, BlockModeDecrypt, BlockModeEncrypt,
+    BlockSizeUser, KeyInit, KeyIvInit, StreamCipher, consts::U16,
 };
 
 /// 一次加解密请求
@@ -80,7 +80,7 @@ pub fn crypt(req: &SymRequest<'_>, data: &[u8]) -> Result<Vec<u8>, String> {
 /// 16 字节分组的模式流（SM4 / AES）：ECB/CBC/CTR/CFB/OFB/GCM
 fn block_mode16<C>(req: &SymRequest<'_>, data: &[u8]) -> Result<Vec<u8>, String>
 where
-    C: BlockCipher + BlockEncrypt + BlockDecrypt + KeyInit + BlockSizeUser<BlockSize = U16>,
+    C: BlockCipherEncrypt + BlockCipherDecrypt + KeyInit + BlockSizeUser<BlockSize = U16>,
 {
     match req.mode {
         Mode::Ecb | Mode::Cbc => ecb_cbc::<C>(req, data),
@@ -121,7 +121,7 @@ where
 /// ECB/CBC（任意分组长度，含 3DES 的 8 字节分组）
 fn ecb_cbc<C>(req: &SymRequest<'_>, data: &[u8]) -> Result<Vec<u8>, String>
 where
-    C: BlockCipher + BlockEncrypt + BlockDecrypt + KeyInit + BlockSizeUser,
+    C: BlockCipherEncrypt + BlockCipherDecrypt + KeyInit + BlockSizeUser,
 {
     let block_size = <C as BlockSizeUser>::block_size();
     match req.mode {
@@ -151,7 +151,7 @@ where
                 let mut cipher = cbc::Encryptor::<C>::new_from_slices(req.key, req.iv)
                     .map_err(|_| tr("pipeline_error.cbc_key_iv_length", &[]))?;
                 let mut blocks = raw_to_blocks::<C>(&buf);
-                cipher.encrypt_blocks_mut(&mut blocks);
+                cipher.encrypt_blocks(&mut blocks);
                 Ok(blocks_to_vec::<C>(&blocks))
             } else {
                 if data.len() % block_size != 0 {
@@ -166,7 +166,7 @@ where
                 let mut cipher = cbc::Decryptor::<C>::new_from_slices(req.key, req.iv)
                     .map_err(|_| tr("pipeline_error.cbc_key_iv_length", &[]))?;
                 let mut blocks = raw_to_blocks::<C>(data);
-                cipher.decrypt_blocks_mut(&mut blocks);
+                cipher.decrypt_blocks(&mut blocks);
                 let buf = blocks_to_vec::<C>(&blocks);
                 unpad(req.pad, buf, block_size)
             }
@@ -184,15 +184,17 @@ where
 /// ECB 分组运算（无填充）
 fn raw_ecb<C>(data: &[u8], key: &[u8], encrypt: bool) -> Vec<u8>
 where
-    C: BlockCipher + BlockEncrypt + BlockDecrypt + KeyInit + BlockSizeUser,
+    C: BlockCipherEncrypt + BlockCipherDecrypt + KeyInit + BlockSizeUser,
 {
     let mut blocks = raw_to_blocks::<C>(data);
     if encrypt {
-        let mut cipher = ecb::Encryptor::<C>::new(key.into());
-        cipher.encrypt_blocks_mut(&mut blocks);
+        let mut cipher =
+            ecb::Encryptor::<C>::new_from_slice(key).expect("key length validated by capabilities");
+        cipher.encrypt_blocks(&mut blocks);
     } else {
-        let mut cipher = ecb::Decryptor::<C>::new(key.into());
-        cipher.decrypt_blocks_mut(&mut blocks);
+        let mut cipher =
+            ecb::Decryptor::<C>::new_from_slice(key).expect("key length validated by capabilities");
+        cipher.decrypt_blocks(&mut blocks);
     }
     blocks_to_vec::<C>(&blocks)
 }
@@ -306,9 +308,9 @@ fn unpad(pad: Pad, mut data: Vec<u8>, block_size: usize) -> Result<Vec<u8>, Stri
 
 fn gcm<C>(req: &SymRequest<'_>, data: &[u8]) -> Result<Vec<u8>, String>
 where
-    C: BlockCipher + BlockEncrypt + KeyInit + BlockSizeUser,
+    C: BlockCipherEncrypt + KeyInit + BlockSizeUser,
 {
-    let cipher = C::new(req.key.into());
+    let cipher = C::new_from_slice(req.key).expect("key length validated by capabilities");
     let h = ctr_block(&cipher, 0u128);
     let j0 = gcm_j0(&cipher, h, req.iv)?;
     let tag_len = if req.tag_len == 0 { 16 } else { req.tag_len };
@@ -367,7 +369,7 @@ where
 /// J0：96 位 nonce 用 nonce||0^31||1；其他长度按 GHASH 计算。
 fn gcm_j0<C>(cipher: &C, h: u128, nonce: &[u8]) -> Result<u128, String>
 where
-    C: BlockCipher + BlockEncrypt + BlockSizeUser,
+    C: BlockCipherEncrypt + BlockSizeUser,
 {
     let _ = cipher;
     if nonce.is_empty() {
@@ -398,7 +400,7 @@ where
 
 fn ctr_block<C>(cipher: &C, counter: u128) -> u128
 where
-    C: BlockEncrypt + BlockSizeUser,
+    C: BlockCipherEncrypt + BlockSizeUser,
 {
     let mut block = Block::<C>::default();
     if block.len() == 16 {
@@ -414,7 +416,7 @@ where
 /// GCM 的 CTR：从 inc32(J0) 开始，逐块异或
 fn gcm_ctr<C>(cipher: &C, j0: u128, data: &[u8]) -> Vec<u8>
 where
-    C: BlockEncrypt + BlockSizeUser,
+    C: BlockCipherEncrypt + BlockSizeUser,
 {
     let mut out = Vec::with_capacity(data.len());
     let mut counter = j0;
@@ -485,7 +487,8 @@ fn chacha20(req: &SymRequest<'_>, data: &[u8]) -> Result<Vec<u8>, String> {
         ));
     }
     let mut buf = data.to_vec();
-    let mut cipher = chacha20::ChaCha20::new(req.key.into(), req.iv.into());
+    let mut cipher = chacha20::ChaCha20::new_from_slices(req.key, req.iv)
+        .expect("key/iv length validated before init");
     cipher.apply_keystream(&mut buf);
     Ok(buf)
 }
@@ -500,12 +503,13 @@ fn chacha20_poly1305(req: &SymRequest<'_>, data: &[u8]) -> Result<Vec<u8>, Strin
             &[("len", (req.iv.len()).to_string())],
         ));
     }
-    let cipher = ChaCha20Poly1305::new(req.key.into());
-    let nonce = Nonce::from_slice(req.iv);
+    let cipher =
+        ChaCha20Poly1305::new_from_slice(req.key).expect("key length validated by capabilities");
+    let nonce = Nonce::try_from(req.iv).expect("nonce length validated before init");
     if req.encrypt {
         cipher
             .encrypt(
-                nonce,
+                &nonce,
                 Payload {
                     msg: data,
                     aad: req.aad,
@@ -527,7 +531,7 @@ fn chacha20_poly1305(req: &SymRequest<'_>, data: &[u8]) -> Result<Vec<u8>, Strin
         combined.extend_from_slice(&tag);
         cipher
             .decrypt(
-                nonce,
+                &nonce,
                 Payload {
                     msg: &combined,
                     aad: req.aad,
