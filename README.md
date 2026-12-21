@@ -34,6 +34,7 @@ English | [中文](README-zh.md)
 
 - **TCP/UDP debugging**: client and server modes, IPv4/IPv6, multiple tabs, UDP broadcast with replies from multiple devices, local address binding.
 - **Message handling**: text ⇄ hex, raw/line/length-prefix/JSON decoders, JSON beautify, search with in-bubble highlighting, favorites, TXT/JSON/CSV export and real-time logging.
+- **Display pipelines and charts**: turn raw frames into readable text with a display-only pipeline (114 built-in functions, step preview, per-message status badges) and plot pipeline values as live time-series charts.
 - **Automation**: periodic send, line-by-line send, timed tasks, conditional reply rules, and variables such as `${seq}`, `${timestamp}` and `${uuid}`.
 - **Stress testing**: TCP/UDP Ping-Pong and throughput modes, short/long connections, QPS, p50/p95/p99, failure breakdown and CSV reports.
 - **MQTT client**: 3.1.1/5.0, QoS 0/1/2, TLS and mutual TLS, MQTT over WebSocket (ws/wss), last-will messages, subscription restore, automatic reconnect, and a session topic tree that filters the message stream by exact topic or prefix.
@@ -64,41 +65,31 @@ Five steps: create a connection → connect or start → choose text or hex → 
 ![Stress testing result](assets/screenshots/en/screenshot_stress.png)
 
 <details>
-<summary>More screenshots (17)</summary>
+<summary>More screenshots (12)</summary>
 
 ![New connection](assets/screenshots/en/screenshot_new_client.png)
-
-![IPv6 support](assets/screenshots/en/screenshot_ipv6.png)
 
 ![TCP decoder](assets/screenshots/en/screenshot_tcp_decoder.png)
 
 ![Hex mode](assets/screenshots/en/screenshot_hex.png)
 
-![ASCII to Hex conversion](assets/screenshots/en/screenshot_text_hex_convert.png)
-
-![Favorite message](assets/screenshots/en/screenshot_favorite_message.png)
-
 ![Message search](assets/screenshots/en/screenshot_search.png)
 
 ![Reply rules](assets/screenshots/en/screenshot_reply_rule.png)
 
-![New MQTT connection](assets/screenshots/en/screenshot_mqtt_new_client.png)
+![Data view menu](assets/screenshots/en/screenshot_view_menu.png)
 
-![Toolbox · Hash](assets/screenshots/en/screenshot_toolbox_hash.png)
+![Display pipeline editor](assets/screenshots/en/screenshot_pipeline_editor.png)
 
-![Toolbox · Time](assets/screenshots/en/screenshot_toolbox_time.png)
+![Chart dialog](assets/screenshots/en/screenshot_chart_dialog.png)
 
-![File data source](assets/screenshots/en/screenshot_file_source.png)
+![MQTT certificate and advanced settings](assets/screenshots/en/screenshot_mqtt_advanced.png)
 
 ![UDP manual add client](assets/screenshots/en/screenshot_udp_add_client.png)
 
-![Stress testing configuration (dark mode)](assets/screenshots/en/screenshot_udp_stress_dark.png)
+![UDP broadcast discovery](assets/screenshots/en/screenshot_udp_broadcast.png)
 
-![UDP client dark mode](assets/screenshots/en/screenshot_udp_client_dark.png)
-
-![UDP server dark mode](assets/screenshots/en/screenshot_udp_server_dark.png)
-
-![Collapsed mode](assets/screenshots/en/screenshot_collapsed.png)
+![Built-in toolbox](assets/screenshots/en/screenshot_toolbox.png)
 
 </details>
 
@@ -154,6 +145,8 @@ More questions: [FAQ](https://netassistant.trydo.top/faq).
 - HEX editor with dual hex/text views
 - Raw, line, length-prefix and JSON TCP decoders
 - JSON beautify/minify for both send and receive views
+- Display pipeline: per-connection line-based steps (114 built-in functions), compile-time validation, step-by-step preview, raw/pipeline view switching and per-message status badges
+- Live charts: x/y from pipeline expressions or message fields, field picker and templates, resizable and collapsible chart dock
 - Message search with in-bubble hit highlighting, favorites with notes, double-click to copy source address or topic
 - Export to TXT/JSON/CSV; real-time logging with a custom path
 - Message count cap (default 10000, `0` = unlimited) to bound memory during long sessions

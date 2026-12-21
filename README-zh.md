@@ -34,6 +34,7 @@
 
 - **TCP/UDP 调试**：客户端与服务端、IPv4/IPv6、多标签、UDP 广播与多设备回复、本地地址绑定。
 - **报文处理**：文本 ⇄ Hex、原始/行/长度前缀/JSON 四种解码器、JSON 美化、搜索（气泡内命中高亮）、收藏、TXT/JSON/CSV 导出、实时日志。
+- **消息展示管线与图表**：用仅影响展示的管道把原始报文转成可读文本（内置 114 个函数、逐步预览、逐条状态徽标），并把管道数值绘制成实时时序图表。
 - **自动化**：周期发送、逐行发送、定时任务、条件回复规则，以及 `${seq}`、`${timestamp}`、`${uuid}` 等变量模板。
 - **压力测试**：TCP/UDP Ping-Pong 与吞吐模式、短/长连接、QPS、p50/p95/p99、失败分类、CSV 报告。
 - **MQTT 客户端**：3.1.1/5.0、QoS 0/1/2、TLS 与双向认证、MQTT over WebSocket（ws/wss）、遗嘱消息、订阅恢复、断线自动重连，以及按精确 topic 或前缀过滤消息区的会话主题树。
@@ -64,41 +65,31 @@
 ![压力测试结果](assets/screenshots/zh/screenshot_stress.png)
 
 <details>
-<summary>查看更多截图（17 张）</summary>
+<summary>查看更多截图（12 张）</summary>
 
 ![新建连接](assets/screenshots/zh/screenshot_new_client.png)
-
-![IPv6 支持](assets/screenshots/zh/screenshot_ipv6.png)
 
 ![TCP 解码器](assets/screenshots/zh/screenshot_tcp_decoder.png)
 
 ![十六进制模式](assets/screenshots/zh/screenshot_hex.png)
 
-![ASCII 与 Hex 互转](assets/screenshots/zh/screenshot_text_hex_convert.png)
-
-![收藏消息](assets/screenshots/zh/screenshot_favorite_message.png)
-
 ![消息搜索](assets/screenshots/zh/screenshot_search.png)
 
 ![回复规则](assets/screenshots/zh/screenshot_reply_rule.png)
 
-![MQTT 新建连接](assets/screenshots/zh/screenshot_mqtt_new_client.png)
+![数据视图菜单](assets/screenshots/zh/screenshot_view_menu.png)
 
-![工具箱 · 哈希](assets/screenshots/zh/screenshot_toolbox_hash.png)
+![展示管线编辑器](assets/screenshots/zh/screenshot_pipeline_editor.png)
 
-![工具箱 · 时间](assets/screenshots/zh/screenshot_toolbox_time.png)
+![图表对话框](assets/screenshots/zh/screenshot_chart_dialog.png)
 
-![文件数据源](assets/screenshots/zh/screenshot_file_source.png)
+![MQTT 证书与高级设置](assets/screenshots/zh/screenshot_mqtt_advanced.png)
 
 ![UDP 手动添加客户端](assets/screenshots/zh/screenshot_udp_add_client.png)
 
-![压测配置（暗黑模式）](assets/screenshots/zh/screenshot_udp_stress_dark.png)
+![UDP 广播设备发现](assets/screenshots/zh/screenshot_udp_broadcast.png)
 
-![UDP 客户端暗黑模式](assets/screenshots/zh/screenshot_udp_client_dark.png)
-
-![UDP 服务端暗黑模式](assets/screenshots/zh/screenshot_udp_server_dark.png)
-
-![折叠模式](assets/screenshots/zh/screenshot_collapsed.png)
+![内置工具箱](assets/screenshots/zh/screenshot_toolbox.png)
 
 </details>
 
@@ -154,6 +145,8 @@ A：`Ctrl+Enter` 发送、`Ctrl+F` 搜索、`Ctrl+N` 新建连接、`Ctrl+W` 关
 - HEX 编辑器支持十六进制与文本双视图
 - 原始、行分隔、长度前缀、JSON 四种 TCP 解码器
 - 发送与接收均支持 JSON 美化/压缩
+- 消息展示管线：每个接收连接按行配置步骤（内置 114 个函数），保存前编译期校验、逐步预览、原始/管道视图切换与逐条状态徽标
+- 实时图表：横纵轴取自管道表达式或消息字段，支持取字段与模板，图停靠条可调高度、可折叠
 - 消息搜索（气泡内命中高亮）、收藏与备注、双击复制源地址或 topic
 - 导出 TXT/JSON/CSV；实时日志写入文件，支持自定义路径
 - 消息条数上限（默认 10000，`0` 不限制），控制长时间调试的内存占用
