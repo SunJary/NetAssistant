@@ -40,6 +40,45 @@ impl SecretBackend {
     }
 }
 
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn keyring_get(name: &str) -> Result<String, ()> {
+    let entry = keyring::Entry::new("NetAssistant", name).map_err(|_| ())?;
+    entry.get_password().map_err(|_| ())
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+fn keyring_get(_name: &str) -> Result<String, ()> {
+    Err(())
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn keyring_set(name: &str, value: &str) -> Result<(), String> {
+    let entry =
+        keyring::Entry::new("NetAssistant", name).map_err(|e| format!("钥匙串不可用: {}", e))?;
+    entry
+        .set_password(value)
+        .map_err(|e| format!("写入钥匙串失败: {}", e))
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+fn keyring_set(_name: &str, _value: &str) -> Result<(), String> {
+    Err("当前平台不支持系统钥匙串".to_string())
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn keyring_delete(name: &str) -> Result<(), String> {
+    let entry =
+        keyring::Entry::new("NetAssistant", name).map_err(|e| format!("钥匙串不可用: {}", e))?;
+    // 条目不存在也算删除成功
+    let _ = entry.delete_credential();
+    Ok(())
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+fn keyring_delete(_name: &str) -> Result<(), String> {
+    Ok(())
+}
+
 struct StoreState {
     backend: SecretBackend,
     cache: HashMap<String, String>,
@@ -140,19 +179,16 @@ impl SecretStore {
             return None;
         }
         match state.backend {
-            SecretBackend::Keyring => {
-                let entry = keyring::Entry::new("NetAssistant", name).ok()?;
-                match entry.get_password() {
-                    Ok(password) => {
-                        state.cache.insert(name.to_string(), password.clone());
-                        Some(password)
-                    }
-                    Err(_) => {
-                        state.absent.insert(name.to_string());
-                        None
-                    }
+            SecretBackend::Keyring => match keyring_get(name) {
+                Ok(password) => {
+                    state.cache.insert(name.to_string(), password.clone());
+                    Some(password)
                 }
-            }
+                Err(()) => {
+                    state.absent.insert(name.to_string());
+                    None
+                }
+            },
             SecretBackend::PlainFile => None,
             SecretBackend::Memory => None,
         }
@@ -180,11 +216,7 @@ impl SecretStore {
         state.absent.remove(name);
         match state.backend {
             SecretBackend::Keyring => {
-                let entry = keyring::Entry::new("NetAssistant", name)
-                    .map_err(|e| format!("钥匙串不可用: {}", e))?;
-                entry
-                    .set_password(value)
-                    .map_err(|e| format!("写入钥匙串失败: {}", e))?;
+                keyring_set(name, value)?;
                 state.cache.insert(name.to_string(), value.to_string());
                 Ok(())
             }
@@ -209,13 +241,7 @@ impl SecretStore {
         state.cache.remove(name);
         state.absent.insert(name.to_string());
         match state.backend {
-            SecretBackend::Keyring => {
-                let entry = keyring::Entry::new("NetAssistant", name)
-                    .map_err(|e| format!("钥匙串不可用: {}", e))?;
-                // 条目不存在也算删除成功
-                let _ = entry.delete_credential();
-                Ok(())
-            }
+            SecretBackend::Keyring => keyring_delete(name),
             SecretBackend::PlainFile => {
                 self.save_plain_file(&state.cache);
                 Ok(())
