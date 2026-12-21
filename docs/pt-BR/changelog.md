@@ -7,7 +7,7 @@ description: "Changelog do NetAssistant: decodificadores TCP, descoberta de disp
 
 Todas as notas de versão oficiais são publicadas na página [GitHub Releases](https://github.com/sunjary/netassistant/releases).
 
-## v1.6.0 <Badge type="tip" text="2026-12-17" />
+## v1.6.0 <Badge type="tip" text="2026-12-21" />
 
 - **Pipeline de exibição de mensagens**: cada conexão de recebimento pode executar um pequeno pipeline que transforma o quadro bruto em texto legível
   - Etapas por linha com valor principal implícito, variáveis `let`, argumentos nomeados e pipes `|>`; o pipeline afeta apenas a exibição — os bytes na rede e a visão Hex não mudam
@@ -28,12 +28,17 @@ Todas as notas de versão oficiais são publicadas na página [GitHub Releases](
   - **Barra recolhida**: o painel de informações recolhe para uma barra de ícones de 28px que mantém o selo do protocolo, o ponto de status de três estados, os botões de log e resposta automática, edição, lista de clientes e assinaturas; ao passar o mouse o ícone explica o estado, e o modo recolhido é lembrado
   - **Painel de informações**: propriedades, tráfego e recursos ficam em linhas rotuladas; enviado / recebido / total aparecem em números grandes, uma conexão ativa também mostra tempo conectado e reconexões, e os três últimos erros permanecem visíveis
 - **Link do changelog**: o aviso de nova versão abre as notas da versão no idioma atual da interface antes de instalar
+- **Cobertura completa em sete idiomas**: erros de validação e execução do pipeline, erros de bind e envio/recepção da rede, rótulos de exportação TXT/CSV, resumo e cabeçalhos do CSV do relatório de estresse, e resumos das regras de resposta e textos de status inline agora seguem o idioma da interface
+  - Ao trocar o idioma da interface, o placeholder da busca de conexões da barra lateral também é atualizado, sem manter o idioma anterior
+  - Em interfaces que não são em chinês, a janela de ajuda do pipeline usa a documentação em inglês, e as descrições e a busca do painel de funções aceitam inglês
 - **Documentação**: [referência da linguagem](/pt-BR/pipeline-language) e um [livro de receitas](/pt-BR/pipeline-cookbook) com 8 receitas e uma introdução de cinco minutos, tudo protegido por testes
+  - Também são incluídas as versões em inglês da [referência da linguagem](/pipeline-language) e do [livro de receitas](/pipeline-cookbook); a ajuda integrada usa essas versões fora do chinês
 
 Correções e melhorias:
 
 - O botão do changelog no diálogo de atualização não desaparece mais durante um download manual
-- A renderização passou para gpui-kit 1.0 e o backend oficial do GPUI
+- Corrigido o corte do botão de filtro de tópicos MQTT e dos chips de visualização do pipeline em janelas estreitas ou com nomes longos: o cabeçalho quebra em várias linhas, os chips são truncados com reticências e mostram o nome completo ao passar o mouse
+- A renderização foi atualizada para gpui-kit 1.1 e o backend gpui-fast foi restaurado, corrigindo quedas de quadros no Windows
 
 ## v1.5.2 <Badge type="tip" text="2026-12-05" />
 

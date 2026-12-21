@@ -7,7 +7,7 @@ description: "NetAssistant changelog: TCP decoders, UDP broadcast device discove
 
 All official release notes are published on the [GitHub Releases](https://github.com/sunjary/netassistant/releases) page.
 
-## v1.6.0 <Badge type="tip" text="2026-12-17" />
+## v1.6.0 <Badge type="tip" text="2026-12-21" />
 
 - **Message display pipeline**: every receive connection can run a small pipeline that turns the raw frame into readable text
   - Line-based steps with an implicit main value, `let` bindings, named arguments and `|>` piping; the pipeline is display-only — the bytes on the wire and the Hex view are never modified
@@ -28,12 +28,17 @@ All official release notes are published on the [GitHub Releases](https://github
   - **Collapsed rail**: the info panel folds into a 28px icon rail that keeps the protocol badge, a three-state status dot, the log and auto-reply toggles, edit, the client list and subscriptions; hovering an icon explains its state and the collapsed state is remembered
   - **Info panel**: properties, traffic and features are split into labelled rows; sent / received / total are large figures, a live connection also shows uptime and reconnect count, and the last three errors stay visible
 - **Changelog link**: the new-version prompt opens the release notes in the current UI language before you install
+- **Complete seven-language coverage**: pipeline validation and runtime errors, network bind and send/receive errors, TXT/CSV export labels, stress report CSV summary and headers, and reply rule summaries and inline status text now all follow the UI language
+  - Switching the UI language also refreshes the sidebar connection search placeholder instead of keeping the old language
+  - The pipeline help window uses the English documentation on non-Chinese UIs, and function panel descriptions and search accept English
 - **Docs**: [pipeline language reference](/pipeline-language) and a [cookbook](/pipeline-cookbook) with 8 recipes and a five-minute walkthrough, all guarded by tests
+  - English editions of the [pipeline language reference](/pipeline-language) and [cookbook](/pipeline-cookbook) are also included; the in-app help uses them on non-Chinese UIs
 
 Fixes and improvements:
 
 - The changelog button in the update dialog no longer disappears while a manual download is in progress
-- Rendering runs on gpui-kit 1.0 and the official GPUI backend
+- Fixed the MQTT topic filter button and pipeline view chips being clipped in narrow windows or with long names: the header wraps, chips truncate with an ellipsis and show the full name on hover
+- Rendering is upgraded to gpui-kit 1.1 with the gpui-fast backend restored, fixing Windows frame drops
 
 ## v1.5.2 <Badge type="tip" text="2026-12-05" />
 

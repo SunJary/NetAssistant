@@ -7,7 +7,7 @@ description: "NetAssistant-Changelog: TCP-Decoder, UDP-Broadcast-Geräteerkennun
 
 Alle offiziellen Versionshinweise werden auf der Seite [GitHub Releases](https://github.com/sunjary/netassistant/releases) veröffentlicht.
 
-## v1.6.0 <Badge type="tip" text="2026-12-17" />
+## v1.6.0 <Badge type="tip" text="2026-12-21" />
 
 - **Nachrichtenanzeige-Pipeline**: Jede Empfangsverbindung kann eine kleine Pipeline ausführen, die den Rohframe in lesbaren Text umwandelt
   - Zeilenbasierte Schritte mit implizitem Hauptwert, `let`-Bindungen, benannten Argumenten und `|>`-Pipes; die Pipeline wirkt nur auf die Anzeige – die Bytes auf der Leitung und die Hex-Ansicht bleiben unverändert
@@ -28,12 +28,17 @@ Alle offiziellen Versionshinweise werden auf der Seite [GitHub Releases](https:/
   - **Eingeklappte Leiste**: das Infofenster klappt auf eine 28px breite Icon-Leiste zusammen, die Protokoll-Badge, einen dreistufigen Statuspunkt, Log- und Autoantwort-Schalter, Bearbeiten, Client-Liste und Abonnements behält; beim Überfahren erklärt ein Tooltip den Zustand, und der eingeklappte Zustand wird gemerkt
   - **Infofenster**: Eigenschaften, Verkehr und Funktionen sind in beschriftete Zeilen getrennt; gesendet / empfangen / gesamt erscheinen als große Zahlen, eine aktive Verbindung zeigt zusätzlich Laufzeit und Wiederverbindungen, und die letzten drei Fehler bleiben sichtbar
 - **Changelog-Link**: Der Hinweis auf eine neue Version öffnet die Release-Notes in der aktuellen UI-Sprache, bevor installiert wird
+- **Vollständige Abdeckung in sieben Sprachen**: Validierungs- und Laufzeitfehler der Pipeline, Netzwerkfehler beim Binden und Senden/Empfangen, Beschriftungen beim TXT/CSV-Export, Zusammenfassung und Kopfzeilen des Lasttest-CSV-Berichts sowie Antwortregel-Zusammenfassungen und Inline-Statustexte folgen jetzt der UI-Sprache
+  - Beim Wechsel der UI-Sprache wird auch der Platzhalter des Verbindungssuchfelds in der Seitenleiste aktualisiert, statt die alte Sprache zu behalten
+  - Bei nicht-chinesischer UI nutzt das Pipeline-Hilfefenster die englische Dokumentation, und Funktionsbeschreibungen sowie die Suche im Funktionspanel unterstützen Englisch
 - **Dokumentation**: [Sprachreferenz](/de/pipeline-language) und ein [Kochbuch](/de/pipeline-cookbook) mit 8 Rezepten und einem Fünf-Minuten-Einstieg, alle durch Tests abgesichert
+  - Auch englische Ausgaben der [Sprachreferenz](/pipeline-language) und des [Kochbuchs](/pipeline-cookbook) sind enthalten; die integrierte Hilfe nutzt sie bei nicht-chinesischer UI
 
 Fehlerbehebungen und Verbesserungen:
 
 - Die Changelog-Schaltfläche im Update-Dialog verschwindet nicht mehr, während ein manueller Download läuft
-- Das Rendering läuft auf gpui-kit 1.0 und dem offiziellen GPUI-Backend
+- Behoben: Die MQTT-Themenfilter-Schaltfläche und die Pipeline-Ansichts-Chips wurden in schmalen Fenstern oder bei langen Namen abgeschnitten; die Kopfzeile bricht jetzt um, Chips werden mit Auslassungspunkten gekürzt und zeigen den vollständigen Namen im Tooltip
+- Das Rendering wurde auf gpui-kit 1.1 aktualisiert und das gpui-fast-Backend wiederhergestellt, wodurch Bildaussetzer unter Windows behoben werden
 
 ## v1.5.2 <Badge type="tip" text="2026-12-05" />
 
