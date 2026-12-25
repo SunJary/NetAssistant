@@ -14,6 +14,8 @@ use gpui_kit::*;
 use rust_i18n::t;
 use serde_json::Value as Json;
 
+use super::DialogOverlay;
+
 /// 字段分组最多列多少个 JSON 叶子（再多就靠手写）
 const MAX_LEAVES: usize = 20;
 /// JSON 嵌套深度上限（超过后不再往下钻，避免大盘报文把列表撑爆）
@@ -369,7 +371,7 @@ pub fn render_chart_field_picker(
                 ),
         );
 
-    deferred(popup).with_priority(gpui_kit::base::POPUP_PRIORITY)
+    DialogOverlay::new(popup)
 }
 
 fn render_field_row(item: ChartFieldItem, theme: &Theme, on_pick: Arc<PickHandler>) -> Div {

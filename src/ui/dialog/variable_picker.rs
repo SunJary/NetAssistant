@@ -21,6 +21,8 @@ use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::*;
 use rust_i18n::t;
 
+use super::DialogOverlay;
+
 /// 变量浮层的当前目标(同一时刻只允许一个浮层)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum VariablePickerTarget {
@@ -414,8 +416,8 @@ pub fn render_grouped_variable_picker(
                 ),
         );
 
-    // deferred 在独立合成层渲染; 用 POPUP_PRIORITY 保证盖过弹窗(open_dialog 以 10+layer 渲染)
-    deferred(popup).with_priority(gpui_kit::base::POPUP_PRIORITY)
+    // 弹窗内浮层必须延迟到布局期解析优先级，否则会被弹窗层盖住
+    DialogOverlay::new(popup)
 }
 
 /// 渲染单行变量(变量名 + 说明), 点击后交给调用方插入并关闭浮层
