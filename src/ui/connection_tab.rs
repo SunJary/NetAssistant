@@ -4770,6 +4770,7 @@ impl<'a> ConnectionTab<'a> {
                     .gap_2()
                     .h(px(36.0))
                     .px_2()
+                    .pr_4()
                     .border_t_1()
                     .border_color(theme.border)
                     .cursor_pointer()
@@ -4867,6 +4868,7 @@ impl<'a> ConnectionTab<'a> {
                 .flex_shrink_0()
                 .w_full()
                 .h(px(dock.height))
+                .pr_4()
                 .border_t_1()
                 .border_color(theme.border)
                 .child(grip)
@@ -4893,7 +4895,13 @@ impl<'a> ConnectionTab<'a> {
             .flex_col()
             .flex_1()
             .h_full()
-            .p_4()
+            // 右侧只留 8px：滚动条贴到面板右缘会显得局促，留一点呼吸空间；
+            // 消息气泡的右边距由 list 的 `.pr_6()` 控制（与面板右缘共 32px）。
+            // 工具栏 / 筛选提示条 / 图表停靠条各自保留 `.pr_4()`，右侧对齐不变。
+            .pl_4()
+            .pt_4()
+            .pb_4()
+            .pr_2()
             // 拖拽停靠条高度：事件挂在消息区整块上，鼠标移出手柄后仍能跟随
             .on_mouse_move(cx.listener(|app, event: &MouseMoveEvent, _window, cx| {
                 let tab_id = app.active_tab.clone();
@@ -4932,6 +4940,7 @@ impl<'a> ConnectionTab<'a> {
                     .items_center()
                     .justify_between()
                     .mb_2()
+                    .pr_4()
                     .child(
                         div()
                             .flex_shrink_0()
@@ -5558,6 +5567,7 @@ impl<'a> ConnectionTab<'a> {
                                 .items_center()
                                 .gap_2()
                                 .mb_2()
+                                .mr_4()
                                 .px_2()
                                 .py_1()
                                 .rounded_md()
@@ -5615,7 +5625,6 @@ impl<'a> ConnectionTab<'a> {
                     })
                     .child(
                         div()
-                            .pr_8()
                             .flex_1()
                             .min_h_0()
                             // SelectableText 把选区高亮画在元素自身 paint 里，而拖拽时
@@ -6102,7 +6111,14 @@ impl<'a> ConnectionTab<'a> {
                                         }
                                     },
                                 )
-                                .size_full(),
+                                .size_full()
+                                // 右侧留白必须挂在 List 自身 padding 上：滚动条按
+                                // ListState::viewport_bounds() 定位在视口右缘内侧，若把
+                                // pr 放在外层 wrapper 上，视口会连同滚动条一起内移并压住
+                                // 右对齐的发送气泡（Issue #19）。
+                                // pr_6 = 24px：扣除根节点 pr_2(8px) 后，轨道(16px)落在这 24px
+                                // 内，气泡到滑块约 14px，滑块到面板右缘约 12px。
+                                .pr_6(),
                             ),
                     )
                     .child(
@@ -6971,6 +6987,19 @@ mod scrollbar_bottom_tests {
         }
     }
 
+    /// 与真实消息列表同构：右侧留白挂在 List 自身 padding 上（而非外层 wrapper）。
+    struct PaddedList(ListState);
+
+    impl Render for PaddedList {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            list(self.0.clone(), |_, _, _| {
+                div().h(px(ACTUAL_ROW_HEIGHT)).w_full().into_any()
+            })
+            .size_full()
+            .pr_6()
+        }
+    }
+
     fn draw(cx: &mut VisualTestContext) {
         cx.run_until_parked();
         cx.update(|window, cx| {
@@ -7029,6 +7058,45 @@ mod scrollbar_bottom_tests {
         );
 
         handle.end_drag();
+    }
+
+    /// Issue #19 回归：右侧留白挂在 List 自身 padding 上时，视口必须铺满容器，
+    /// 条目右缘与视口右缘之间保留至少一个滚动条轨道宽度，避免滚动条压住消息文字。
+    #[gpui_kit::test]
+    fn list_padding_reserves_scrollbar_gutter(cx: &mut TestAppContext) {
+        use gpui_kit::component::scroll::Scrollbar;
+
+        cx.update(gpui_kit::component::init);
+        let state = ListState::new(10, ListAlignment::Top, px(100.));
+        let (_, cx) = cx.add_window_view(|_, _| PaddedList(state.clone()));
+        let cx: &mut VisualTestContext = cx;
+        cx.simulate_resize(gpui_kit::Size {
+            width: px(300.),
+            height: px(300.),
+        });
+        draw(cx);
+
+        let viewport = state.viewport_bounds();
+        assert_eq!(
+            viewport.size.width,
+            px(300.),
+            "padding 在 List 上时视口应铺满容器，滚动条才会落在容器最右缘"
+        );
+
+        let item = state.bounds_for_item(0).expect("首条消息应已被渲染测量");
+        let track = Scrollbar::width();
+        assert!(
+            item.right() <= viewport.right() - track,
+            "条目右缘 {:?} 进入了滚动条轨道区（视口右缘 {:?}，轨道宽 {track:?}）",
+            item.right(),
+            viewport.right()
+        );
+        assert!(
+            item.size.width < viewport.size.width,
+            "条目宽度应扣除右侧留白：item={:?}, viewport={:?}",
+            item.size,
+            viewport.size
+        );
     }
 }
 
