@@ -7,6 +7,18 @@ description: "NetAssistant changelog: TCP decoders, UDP broadcast device discove
 
 All official release notes are published on the [GitHub Releases](https://github.com/sunjary/netassistant/releases) page.
 
+## v1.6.2 <Badge type="tip" text="2026-12-26" />
+
+Fixes and improvements:
+
+- Fixed the message list scrollbar covering right-aligned sent message bubbles; the list now reserves its own gutter for the scrollbar and the right-side spacing is balanced
+
+## v1.6.1 <Badge type="tip" text="2026-12-25" />
+
+Fixes and improvements:
+
+- Fixed the field picker and variable picker popups inside dialogs being covered by the dialog layer and ignoring clicks; they now render above the dialog
+
 ## v1.6.0 <Badge type="tip" text="2026-12-21" />
 
 - **Message display pipeline**: every receive connection can run a small pipeline that turns the raw frame into readable text

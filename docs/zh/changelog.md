@@ -7,6 +7,18 @@ description: NetAssistant 版本更新记录与路线图：TCP 解码器、UDP �
 
 所有正式版本的更新记录发布在 [GitHub Releases](https://github.com/sunjary/netassistant/releases) 页面。
 
+## v1.6.2 <Badge type="tip" text="2026-12-26" />
+
+修复与改进：
+
+- 修复消息列表滚动条遮挡右对齐发送气泡的问题：列表自身为滚动条预留独立留白，右侧间距也随之调匀
+
+## v1.6.1 <Badge type="tip" text="2026-12-25" />
+
+修复与改进：
+
+- 修复对话框内的「取字段」与变量选择浮层被弹窗层遮挡、点击无响应的问题：浮层现在会正确显示在对话框之上
+
 ## v1.6.0 <Badge type="tip" text="2026-12-21" />
 
 - **消息展示管线**：每个接收连接都可以配置一条管道，把原始报文转换成可读文本

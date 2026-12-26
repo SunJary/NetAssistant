@@ -7,6 +7,18 @@ description: "Changelog do NetAssistant: decodificadores TCP, descoberta de disp
 
 Todas as notas de versão oficiais são publicadas na página [GitHub Releases](https://github.com/sunjary/netassistant/releases).
 
+## v1.6.2 <Badge type="tip" text="2026-12-26" />
+
+Correções e melhorias:
+
+- Corrigido o caso em que a barra de rolagem da lista de mensagens cobria os balões de mensagens enviadas alinhados à direita; a lista agora reserva uma margem própria para a barra de rolagem e o espaçamento à direita fica equilibrado
+
+## v1.6.1 <Badge type="tip" text="2026-12-25" />
+
+Correções e melhorias:
+
+- Corrigido o caso em que os popups de seleção de campos e de variáveis dentro dos diálogos ficavam cobertos pela camada do diálogo e ignoravam cliques; agora eles aparecem acima do diálogo
+
 ## v1.6.0 <Badge type="tip" text="2026-12-21" />
 
 - **Pipeline de exibição de mensagens**: cada conexão de recebimento pode executar um pequeno pipeline que transforma o quadro bruto em texto legível

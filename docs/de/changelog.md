@@ -7,6 +7,18 @@ description: "NetAssistant-Changelog: TCP-Decoder, UDP-Broadcast-Geräteerkennun
 
 Alle offiziellen Versionshinweise werden auf der Seite [GitHub Releases](https://github.com/sunjary/netassistant/releases) veröffentlicht.
 
+## v1.6.2 <Badge type="tip" text="2026-12-26" />
+
+Fehlerbehebungen und Verbesserungen:
+
+- Behoben: Die Scrollleiste der Nachrichtenliste verdeckte rechtsbündige gesendete Nachrichtenblasen; die Liste reserviert jetzt einen eigenen Rand für die Scrollleiste, und der Abstand rechts ist ausgewogen
+
+## v1.6.1 <Badge type="tip" text="2026-12-25" />
+
+Fehlerbehebungen und Verbesserungen:
+
+- Behoben: Die Popups für Feldauswahl und Variablenauswahl in Dialogen wurden von der Dialogebene verdeckt und ignorierten Klicks; sie erscheinen jetzt über dem Dialog
+
 ## v1.6.0 <Badge type="tip" text="2026-12-21" />
 
 - **Nachrichtenanzeige-Pipeline**: Jede Empfangsverbindung kann eine kleine Pipeline ausführen, die den Rohframe in lesbaren Text umwandelt
