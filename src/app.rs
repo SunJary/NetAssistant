@@ -75,6 +75,26 @@ use std::time::{Duration, Instant};
 /// 工具箱标签页的特殊 id：不占据 connection_tabs（连接体系），仅占据一个标签栏位置
 pub const TOOLBOX_TAB_ID: &str = "__toolbox__";
 
+/// 工具箱 JSON 块的两栏
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum JsonPane {
+    Input,
+    Output,
+}
+
+/// JSON 块隐含分隔条拖拽状态（按下瞬间的锚点，拖动中据此换算左栏比例）
+#[derive(Clone, Copy, Debug)]
+pub struct JsonSplitDrag {
+    /// 按下时的鼠标 x（窗口坐标）
+    pub start_x: f32,
+    /// 按下时的左栏比例
+    pub start_ratio: f32,
+    /// 两栏可用宽度（列容器宽 - 分隔条宽 - 两处间距）
+    pub usable_px: f32,
+    /// 未夹取的左栏意图宽度：松手时小于吸附阈值即折叠该栏
+    pub desired_left_px: f32,
+}
+
 /// MQTT 发布失败通知去重窗口：相同文案（已含主题与原因）在该时间内只弹一次。
 ///
 /// 发送任务/周期发送会高频发布同一主题，ACL 拒绝时若逐条弹通知会刷屏；
@@ -759,6 +779,16 @@ pub struct NetAssistantApp {
     pub toolbox_json_input: Entity<EditorState>,
     // JSON 组右栏显示模式：true=美化 / false=压缩（chip 切换）
     pub toolbox_json_pretty: bool,
+    // JSON 组分栏聚焦：None=双栏（可拖拽分隔条）；Some=聚焦该栏，另一栏折叠为缩略条
+    pub toolbox_json_focus: Option<JsonPane>,
+    // JSON 双栏时左栏（输入）占可用宽度的比例，默认 0.5，夹在 0.2–0.8
+    pub toolbox_json_split: f32,
+    // JSON 两栏容器实测宽度（px），on_prepaint 更新，供分隔条拖拽换算
+    pub toolbox_json_cols_width: f32,
+    // JSON 分隔条拖拽状态；None 表示未在拖拽
+    pub toolbox_json_drag: Option<JsonSplitDrag>,
+    // JSON 输出区文本选区焦点句柄：点击输出区聚焦后 Ctrl/Cmd+C 才能复制选中文本
+    pub toolbox_json_output_focus: FocusHandle,
     // 编码组「Base64」输入框
     pub toolbox_base64_input: Entity<EditorState>,
     // 编码组「URL」输入框
@@ -1098,6 +1128,11 @@ impl NetAssistantApp {
             toolbox_date_input,
             toolbox_json_input,
             toolbox_json_pretty: true,
+            toolbox_json_focus: None,
+            toolbox_json_split: 0.5,
+            toolbox_json_cols_width: 0.0,
+            toolbox_json_drag: None,
+            toolbox_json_output_focus: cx.focus_handle(),
             toolbox_base64_input,
             toolbox_url_input,
             toolbox_random_kind: RandomKind::Uuid,

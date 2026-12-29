@@ -13,6 +13,8 @@ pub enum CustomIconName {
     Pencil,
     Braces,
     Minimize2,
+    /// JSON 分栏聚焦（展开占满本栏）
+    Maximize2,
     Languages,
     /// 发送任务面板(list-checks)
     ListChecks,
@@ -48,6 +50,7 @@ impl IconNamed for CustomIconName {
             CustomIconName::Pencil => "icons/pencil.svg".into(),
             CustomIconName::Braces => "icons/braces.svg".into(),
             CustomIconName::Minimize2 => "icons/minimize-2.svg".into(),
+            CustomIconName::Maximize2 => "icons/maximize-2.svg".into(),
             CustomIconName::Languages => "icons/languages.svg".into(),
             CustomIconName::ListChecks => "icons/list-checks.svg".into(),
             CustomIconName::CirclePlay => "icons/circle-play.svg".into(),

@@ -10,11 +10,13 @@ use gpui_kit::component::clipboard::Clipboard;
 use gpui_kit::component::input::{Editor, EditorState, Input, InputState};
 use gpui_kit::component::native_menu::NativeMenu;
 use gpui_kit::component::scroll::ScrollableElement as _;
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
+use gpui_kit::base::{ElementExt as _, SelectableText};
 use rust_i18n::t;
 
-use crate::app::{FileHashJob, NetAssistantApp};
+use crate::app::{FileHashJob, JsonPane, JsonSplitDrag, NetAssistantApp};
 use crate::core::random::{CharsetOptions, RandomError, RandomKind, RandomRow, RowLabel};
 use crate::core::toolbox::{
     SelectionTool, ToolCategory, compute_tool, resolve_tools, selection_tools,
@@ -58,6 +60,38 @@ fn editor_context_menu_builder() -> impl Fn(NativeMenu, &mut Window, &mut App) -
             Box::new(gpui_kit::base::input::SelectAll),
         )
     }
+}
+
+/// JSON 块两栏布局常量（分栏渲染与拖拽换算共用，保持同一口径）
+/// 分隔条宽度（px）
+const JSON_DIVIDER_W: f32 = 10.0;
+/// 两栏之间的间距（px），与 `.gap_1p5()` 一致
+const JSON_COL_GAP: f32 = 6.0;
+/// 聚焦态折叠栏（缩略条）宽度（px）
+const JSON_STRIP_W: f32 = 72.0;
+/// 双栏时单栏最小宽度（px）：低于该宽度标题行（英文「Output/Pretty/Minify」+
+/// 复制/聚焦按钮）会挤出栏外，拖拽被卡在此处
+const JSON_PANE_MIN_PX: f32 = 240.0;
+/// 拖拽越过最小宽度继续缩小到该阈值内并松手：吸附折叠为缩略条
+const JSON_SNAP_PX: f32 = 100.0;
+/// 双栏比例上限与下限
+const JSON_SPLIT_MIN: f32 = 0.2;
+const JSON_SPLIT_MAX: f32 = 0.8;
+/// 双栏默认比例（双击分隔条复位到此值）
+const JSON_SPLIT_DEFAULT: f32 = 0.5;
+
+/// 把「左栏意图宽度（px）」夹到合法区间：比例 20%–80% 且每栏不窄于
+/// `JSON_PANE_MIN_PX`（可用宽度不足 2×最小值时退化为对半分）。返回左栏占比。
+fn clamp_json_split(usable_px: f32, desired_left_px: f32) -> f32 {
+    if usable_px <= 1.0 {
+        return JSON_SPLIT_DEFAULT;
+    }
+    let half = usable_px * 0.5;
+    let min_pane = JSON_PANE_MIN_PX.min(half);
+    let min_left = (usable_px * JSON_SPLIT_MIN).max(min_pane);
+    let max_left = (usable_px * JSON_SPLIT_MAX).min(usable_px - min_pane).max(min_left);
+    let left = desired_left_px.clamp(min_left, max_left);
+    (left / usable_px).clamp(JSON_SPLIT_MIN, JSON_SPLIT_MAX)
 }
 
 /// 工具箱标签页：左侧分组导航（纯切换，无「全部」聚合页）+ 右侧工具块工作区。
@@ -260,8 +294,34 @@ impl<'a> ToolboxPanel<'a> {
         nav
     }
 
-    /// 右侧工作区：当前组的工具块集合（纵向滚动）
-    fn render_workspace(&self, cx: &mut Context<NetAssistantApp>) -> impl IntoElement {
+    /// 右侧工作区：当前组的工具块集合。
+    ///
+    /// JSON / 随机组独占视口高度（结果区撑满剩余空间并在块内滚动），
+    /// 其余组保持整页纵向滚动。
+    fn render_workspace(&self, cx: &mut Context<NetAssistantApp>) -> AnyElement {
+        if matches!(
+            self.app.toolbox_active_group,
+            ToolCategory::Json | ToolCategory::Random
+        ) {
+            let workspace = div()
+                .id("toolbox-workspace")
+                .flex_1()
+                .min_h_0()
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .p_4()
+                .overflow_hidden();
+            return match self.app.toolbox_active_group {
+                ToolCategory::Json => workspace
+                    .child(self.render_json_block(cx))
+                    .into_any_element(),
+                _ => workspace
+                    .child(self.render_random_block(cx))
+                    .into_any_element(),
+            };
+        }
+
         let mut workspace = div()
             .id("toolbox-workspace")
             .flex_1()
@@ -302,20 +362,16 @@ impl<'a> ToolboxPanel<'a> {
                     .child(self.render_ts_to_date_block(cx))
                     .child(self.render_date_to_ts_block(cx));
             }
-            ToolCategory::Json => {
-                workspace = workspace.child(self.render_json_block(cx));
-            }
+            ToolCategory::Json => {}
             ToolCategory::Encoding => {
                 // 两个独立输入的块：Base64 编解码、URL 编解码（各一块）
                 workspace = workspace
                     .child(self.render_base64_block(cx))
                     .child(self.render_url_block(cx));
             }
-            ToolCategory::Random => {
-                workspace = workspace.child(self.render_random_block(cx));
-            }
+            ToolCategory::Random => {}
         }
-        workspace
+        workspace.into_any_element()
     }
 
     /// 转换组工具块：单输入单输出（文本↔Hex 各一块，方向由注册表决定）
@@ -1021,14 +1077,26 @@ impl<'a> ToolboxPanel<'a> {
             )
     }
 
-    /// JSON 组工具块：左右两栏——左输入、右输出（美化/压缩 chip 切换 + 复制）。
-    /// 格式化结果普遍较高，两栏并排各自限高滚动，避免单列纵排撑高页面；
-    /// 解析两级回退：标准 JSON → JSON5 宽松语法（无引号 key / 单引号 / 尾逗号）
-    fn render_json_block(&self, cx: &Context<NetAssistantApp>) -> Div {
+    /// JSON 组工具块：全高两栏——左输入、右输出（美化/压缩 chip 切换 + 复制）。
+    ///
+    /// 分栏交互：
+    /// - 双栏：拖动中间分隔条调整左右宽度（比例 20%–80%，每栏不窄于最小栏宽），
+    ///   双击分隔条恢复 50/50；拖到最小宽度后继续缩小并松手吸附折叠该栏。
+    /// - 聚焦：点任一栏右上角 ⤢ 占满块宽，另一栏折叠为 72px 缩略条，点击缩略条
+    ///   或再点按钮 / 按 Esc 恢复双栏。
+    /// - 输出正文用 SelectableText：可拖选 / 双击选词，Ctrl/Cmd+C 复制选中文本。
+    ///
+    /// 解析两级回退：标准 JSON → JSON5 宽松语法（无引号 key / 单引号 / 尾逗号）。
+    fn render_json_block(&self, cx: &Context<NetAssistantApp>) -> Stateful<Div> {
         let theme = cx.theme().clone();
         let input_state = &self.app.toolbox_json_input;
         let source = input_state.read(cx).value().to_string();
         let pretty_mode = self.app.toolbox_json_pretty;
+        let focus = self.app.toolbox_json_focus;
+        let split = self
+            .app
+            .toolbox_json_split
+            .clamp(JSON_SPLIT_MIN, JSON_SPLIT_MAX);
 
         // 输出即时计算：空 → 占位；非法（含 JSON5 也无法转换）→ 红字报错
         let (output, is_error) = if source.trim().is_empty() {
@@ -1044,6 +1112,334 @@ impl<'a> ToolboxPanel<'a> {
             }
         };
         let copy_value = output.clone();
+
+        // 两栏容器宽度实测（拖拽换算用）：on_prepaint 需挂在 .id() 之前
+        let width_entity = cx.entity().clone();
+        let prepaint_handler =
+            move |bounds: Bounds<Pixels>, _window: &mut Window, cx: &mut App| {
+                let width = f32::from(bounds.size.width);
+                width_entity.update(cx, |app, _| {
+                    app.toolbox_json_cols_width = width;
+                });
+            };
+
+        let cols = div()
+            .on_prepaint(prepaint_handler)
+            .id("json-cols")
+            .flex()
+            .flex_1()
+            .min_h_0()
+            .min_w_0()
+            .gap_1p5();
+
+        let cols = match focus {
+            Some(JsonPane::Input) => cols
+                .child(self.json_input_pane(true, cx).flex_1())
+                .child(self.json_rail(
+                    "json-rail-output",
+                    JsonPane::Output,
+                    IconName::ChevronLeft,
+                    "toolbox.json_expand_output",
+                    cx,
+                )),
+            Some(JsonPane::Output) => cols
+                .child(self.json_rail(
+                    "json-rail-input",
+                    JsonPane::Input,
+                    IconName::ChevronRight,
+                    "toolbox.json_expand_input",
+                    cx,
+                ))
+                .child(
+                    self.json_output_pane(output, is_error, copy_value, pretty_mode, cx)
+                        .flex_1(),
+                ),
+            None => cols
+                .child(
+                    self.json_input_pane(false, cx)
+                        .flex_grow(split)
+                        .flex_basis(px(0.0)),
+                )
+                .child(self.json_divider(cx))
+                .child(
+                    self.json_output_pane(output, is_error, copy_value, pretty_mode, cx)
+                        .flex_grow(1.0 - split)
+                        .flex_basis(px(0.0)),
+                ),
+        };
+
+        div()
+            .id("json-block")
+            .flex()
+            .flex_col()
+            .gap_2()
+            .p_3()
+            .flex_1()
+            .min_h_0()
+            // 拖拽分隔条：事件挂在整块上，鼠标移出分隔条后仍能跟随
+            .on_mouse_move(cx.listener(
+                |app: &mut NetAssistantApp,
+                 event: &MouseMoveEvent,
+                 _window: &mut Window,
+                 cx: &mut Context<NetAssistantApp>| {
+                    let Some(drag) = app.toolbox_json_drag else {
+                        return;
+                    };
+                    if event.pressed_button.is_none() {
+                        // 鼠标移出窗口后松开收不到 mouse_up，这里兜底结束拖拽（不触发折叠吸附）
+                        app.toolbox_json_drag = None;
+                        cx.notify();
+                        return;
+                    }
+                    if drag.usable_px <= 1.0 {
+                        return;
+                    }
+                    let dx = f32::from(event.position.x) - drag.start_x;
+                    let desired = drag.start_ratio * drag.usable_px + dx;
+                    let target = clamp_json_split(drag.usable_px, desired);
+                    if let Some(state) = app.toolbox_json_drag.as_mut() {
+                        state.desired_left_px = desired;
+                    }
+                    if (app.toolbox_json_split - target).abs() > 0.0005 {
+                        app.toolbox_json_split = target;
+                    }
+                    cx.notify();
+                },
+            ))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(
+                    |app: &mut NetAssistantApp,
+                     _event: &MouseUpEvent,
+                     _window: &mut Window,
+                     cx: &mut Context<NetAssistantApp>| {
+                        let Some(drag) = app.toolbox_json_drag.take() else {
+                            return;
+                        };
+                        if drag.usable_px > 1.0 {
+                            if drag.desired_left_px < JSON_SNAP_PX {
+                                app.toolbox_json_focus = Some(JsonPane::Output);
+                            } else if drag.usable_px - drag.desired_left_px < JSON_SNAP_PX {
+                                app.toolbox_json_focus = Some(JsonPane::Input);
+                            }
+                        }
+                        cx.notify();
+                    },
+                ),
+            )
+            .rounded_lg()
+            .border_1()
+            .border_color(theme.border)
+            .child(
+                div()
+                    .flex_shrink_0()
+                    .text_sm()
+                    .font_semibold()
+                    .text_color(theme.foreground)
+                    .child(t!("toolbox.json_title").to_string()),
+            )
+            .child(cols)
+    }
+
+    /// JSON 栏聚焦/恢复按钮：双栏时点它聚焦本栏，聚焦态点它恢复双栏
+    fn json_focus_button(
+        &self,
+        id: &'static str,
+        pane: JsonPane,
+        cx: &Context<NetAssistantApp>,
+    ) -> Stateful<Div> {
+        let theme = cx.theme().clone();
+        let active = self.app.toolbox_json_focus == Some(pane);
+        let (icon, tip_key) = if active {
+            (CustomIconName::Minimize2, "toolbox.json_restore_split")
+        } else if pane == JsonPane::Input {
+            (CustomIconName::Maximize2, "toolbox.json_focus_input")
+        } else {
+            (CustomIconName::Maximize2, "toolbox.json_focus_output")
+        };
+        div()
+            .id(id)
+            .w(px(24.0))
+            .h(px(24.0))
+            .flex_shrink_0()
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded_md()
+            .border_1()
+            .border_color(if active {
+                theme.primary
+            } else {
+                theme.border.opacity(0.0)
+            })
+            .when(active, |b| b.bg(theme.primary.opacity(0.12)))
+            .when(!active, |b| b.hover(|s| s.bg(theme.secondary)))
+            .cursor_pointer()
+            .text_color(if active {
+                theme.primary
+            } else {
+                theme.muted_foreground
+            })
+            .tooltip(move |window, cx| {
+                Tooltip::new(t!(tip_key).to_string()).build(window, cx)
+            })
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(
+                    move |app: &mut NetAssistantApp,
+                          _event: &MouseDownEvent,
+                          _window: &mut Window,
+                          cx: &mut Context<NetAssistantApp>| {
+                        app.toolbox_json_drag = None;
+                        app.toolbox_json_focus = if app.toolbox_json_focus == Some(pane) {
+                            None
+                        } else {
+                            Some(pane)
+                        };
+                        cx.notify();
+                    },
+                ),
+            )
+            .child(Icon::new(icon).size(px(14.0)))
+    }
+
+    /// 聚焦态折叠栏（缩略条）：只留展开图标 + 栏名 + 提示，不渲染正文与工具，
+    /// 点击任意处恢复双栏
+    fn json_rail(
+        &self,
+        id: &'static str,
+        pane: JsonPane,
+        chevron: IconName,
+        expand_key: &'static str,
+        cx: &Context<NetAssistantApp>,
+    ) -> Stateful<Div> {
+        let theme = cx.theme().clone();
+        let label_key = if pane == JsonPane::Input {
+            "toolbox.json_input"
+        } else {
+            "toolbox.json_output"
+        };
+        div()
+            .id(id)
+            .w(px(JSON_STRIP_W))
+            .flex_shrink_0()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .items_center()
+            .justify_center()
+            .gap_2()
+            .rounded_md()
+            .border_1()
+            .border_color(theme.border)
+            .bg(theme.secondary)
+            .cursor_pointer()
+            .hover(|s| s.bg(theme.border))
+            .tooltip(move |window, cx| {
+                Tooltip::new(t!(expand_key).to_string()).build(window, cx)
+            })
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(
+                    |app: &mut NetAssistantApp,
+                     _event: &MouseDownEvent,
+                     _window: &mut Window,
+                     cx: &mut Context<NetAssistantApp>| {
+                        app.toolbox_json_drag = None;
+                        app.toolbox_json_focus = None;
+                        cx.notify();
+                    },
+                ),
+            )
+            .child(
+                Icon::new(chevron)
+                    .size(px(14.0))
+                    .text_color(theme.muted_foreground),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .font_semibold()
+                    .text_color(theme.foreground)
+                    .child(t!(label_key).to_string()),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(theme.muted_foreground)
+                    .child(t!("toolbox.json_rail_expand").to_string()),
+            )
+    }
+
+    /// JSON 左栏（输入）：标题 + 聚焦按钮 + 多行编辑器（全高，带清空按钮）
+    fn json_input_pane(&self, focused: bool, cx: &Context<NetAssistantApp>) -> Div {
+        let theme = cx.theme().clone();
+        let input_state = &self.app.toolbox_json_input;
+        let has_content = !input_state.read(cx).value().is_empty();
+        div()
+            .min_w_0()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(
+                div()
+                    .flex()
+                    .flex_shrink_0()
+                    .items_center()
+                    .gap_1()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_xs()
+                            .font_medium()
+                            .text_color(theme.muted_foreground)
+                            .child(t!("toolbox.json_input").to_string()),
+                    )
+                    .child(self.json_focus_button("json-focus-input", JsonPane::Input, cx)),
+            )
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .min_h_0()
+                    .w_full()
+                    .bg(theme.background)
+                    .rounded_md()
+                    .border_1()
+                    .border_color(if focused { theme.primary } else { theme.border })
+                    .child(
+                        Editor::new(input_state)
+                            .context_menu(editor_context_menu_builder())
+                            .w_full()
+                            .h_full()
+                            .p_2()
+                            .font_family("JetBrains Mono")
+                            .bg(theme.background)
+                            .rounded_md()
+                            .border_0(),
+                    )
+                    .child(
+                        Self::editor_clear_button(input_state)
+                            .absolute()
+                            .top_1()
+                            .right_1()
+                            .opacity(if has_content { 0.6 } else { 0.25 }),
+                    ),
+            )
+    }
+
+    /// JSON 右栏（输出）：标题 + 美化/压缩 chip + 复制 + 聚焦按钮 + 可选中正文
+    fn json_output_pane(
+        &self,
+        output: String,
+        is_error: bool,
+        copy_value: String,
+        pretty_mode: bool,
+        cx: &Context<NetAssistantApp>,
+    ) -> Div {
+        let theme = cx.theme().clone();
 
         let chip = |id: &'static str, label: String, active: bool, set_pretty: bool| {
             div()
@@ -1077,139 +1473,212 @@ impl<'a> ToolboxPanel<'a> {
                 .child(label)
         };
 
+        let body: AnyElement = if output.is_empty() {
+            // 空输入占位
+            div()
+                .flex_1()
+                .min_h_0()
+                .w_full()
+                .bg(theme.secondary)
+                .rounded_md()
+                .border_1()
+                .border_color(theme.border)
+                .p_2()
+                .text_sm()
+                .text_color(theme.muted_foreground)
+                .child(t!("toolbox.output_empty").to_string())
+                .into_any_element()
+        } else if is_error {
+            div()
+                .flex_1()
+                .min_h_0()
+                .w_full()
+                .bg(theme.secondary)
+                .rounded_md()
+                .border_1()
+                .border_color(theme.border)
+                .p_2()
+                .overflow_y_scrollbar()
+                .text_sm()
+                .font_family("JetBrains Mono")
+                .font_medium()
+                .text_color(theme.danger)
+                .child(output)
+                .into_any_element()
+        } else {
+            // 点击输出区即聚焦（见 NetAssistantApp::toolbox_json_output_focus）：
+            // Ctrl/Cmd+C 的 Copy 动作沿 输出区 → Root 派发，复制选中文本
+            let focus_handle = self.app.toolbox_json_output_focus.clone();
+            div()
+                .id("json-output")
+                .track_focus(&self.app.toolbox_json_output_focus)
+                .on_mouse_down(
+                    MouseButton::Left,
+                    move |_: &MouseDownEvent, window: &mut Window, cx: &mut App| {
+                        window.focus(&focus_handle, cx);
+                    },
+                )
+                .flex_1()
+                .min_h_0()
+                .w_full()
+                .bg(theme.secondary)
+                .rounded_md()
+                .border_1()
+                .border_color(theme.border)
+                .p_2()
+                .overflow_y_scrollbar()
+                .child(
+                    div()
+                        .text_sm()
+                        .font_family("JetBrains Mono")
+                        .whitespace_normal()
+                        .text_color(theme.foreground)
+                        .child(
+                            SelectableText::new(
+                                ElementId::Name("json-output-text".into()),
+                                output,
+                            )
+                            .selection_color(theme.primary.opacity(0.22)),
+                        ),
+                )
+                .into_any_element()
+        };
+
         div()
+            .min_w_0()
+            .min_h_0()
             .flex()
             .flex_col()
-            .gap_2()
-            .p_3()
-            .rounded_lg()
-            .border_1()
-            .border_color(theme.border)
-            // 标题行
-            .child(
-                div()
-                    .text_sm()
-                    .font_semibold()
-                    .text_color(theme.foreground)
-                    .child(t!("toolbox.json_title").to_string()),
-            )
-            // 左右两栏
+            .gap_1()
             .child(
                 div()
                     .flex()
-                    .gap_2()
-                    .min_h_0()
-                    // 左栏：输入
+                    .flex_shrink_0()
+                    .items_center()
+                    .gap_1p5()
                     .child(
                         div()
-                            .flex_1()
-                            .min_w_0()
-                            .flex()
-                            .flex_col()
-                            .gap_1()
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .font_medium()
-                                    .text_color(theme.muted_foreground)
-                                    .child(t!("toolbox.json_input").to_string()),
-                            )
-                            .child(
-                                div()
-                                    .relative()
-                                    .h(px(320.0))
-                                    .w_full()
-                                    .bg(theme.background)
-                                    .rounded_md()
-                                    .border_1()
-                                    .border_color(theme.border)
-                                    .child(
-                                        Editor::new(input_state)
-                                            .context_menu(editor_context_menu_builder())
-                                            .w_full()
-                                            .h_full()
-                                            .p_2()
-                                            .font_family("JetBrains Mono")
-                                            .bg(theme.background)
-                                            .rounded_md()
-                                            .border_0(),
-                                    )
-                                    .child(
-                                        Self::editor_clear_button(input_state)
-                                            .absolute()
-                                            .top_1()
-                                            .right_1()
-                                            .opacity(if source.is_empty() { 0.25 } else { 0.6 }),
-                                    ),
-                            ),
+                            .flex_shrink_0()
+                            .text_xs()
+                            .font_medium()
+                            .text_color(theme.muted_foreground)
+                            .child(t!("toolbox.json_output").to_string()),
                     )
-                    // 右栏：chip 切换 + 复制 + 输出
+                    .child(chip(
+                        "json-chip-pretty",
+                        t!("input_mode.json_pretty").to_string(),
+                        pretty_mode,
+                        true,
+                    ))
+                    .child(chip(
+                        "json-chip-minify",
+                        t!("input_mode.json_minify").to_string(),
+                        !pretty_mode,
+                        false,
+                    ))
+                    .child(div().flex_1())
                     .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .flex()
-                            .flex_col()
-                            .gap_1()
-                            .child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .gap_1p5()
-                                    .child(chip(
-                                        "json-chip-pretty",
-                                        t!("input_mode.json_pretty").to_string(),
-                                        pretty_mode,
-                                        true,
-                                    ))
-                                    .child(chip(
-                                        "json-chip-minify",
-                                        t!("input_mode.json_minify").to_string(),
-                                        !pretty_mode,
-                                        false,
-                                    ))
-                                    .child(
-                                        Clipboard::new("json-copy")
-                                            .value(copy_value.clone())
-                                            .tooltip(t!("input_mode.copy").to_string()),
-                                    ),
-                            )
-                            .child(if output.is_empty() {
-                                // 空输入占位
-                                div()
-                                    .h(px(320.0))
-                                    .w_full()
-                                    .bg(theme.secondary)
-                                    .rounded_md()
-                                    .border_1()
-                                    .border_color(theme.border)
-                                    .p_2()
-                                    .text_sm()
-                                    .text_color(theme.muted_foreground)
-                                    .child(t!("toolbox.output_empty").to_string())
-                                    .into_any_element()
-                            } else {
-                                div()
-                                    .id("json-output")
-                                    .h(px(320.0))
-                                    .w_full()
-                                    .bg(theme.secondary)
-                                    .rounded_md()
-                                    .border_1()
-                                    .border_color(theme.border)
-                                    .p_2()
-                                    .overflow_y_scrollbar()
-                                    .text_sm()
-                                    .font_family("JetBrains Mono")
-                                    .when(is_error, |pane| {
-                                        pane.text_color(theme.danger).font_medium()
-                                    })
-                                    .when(!is_error, |pane| pane.text_color(theme.foreground))
-                                    .child(output)
-                                    .into_any_element()
-                            }),
-                    ),
+                        Clipboard::new("json-copy")
+                            .value(copy_value)
+                            .tooltip(t!("input_mode.copy").to_string()),
+                    )
+                    .child(self.json_focus_button("json-focus-output", JsonPane::Output, cx)),
             )
+            .child(body)
+    }
+
+    /// JSON 双栏分隔条：拖动调宽、双击复位；拖到吸附阈值内显示松手折叠提示
+    fn json_divider(&self, cx: &Context<NetAssistantApp>) -> Stateful<Div> {
+        let theme = cx.theme().clone();
+        let dragging = self.app.toolbox_json_drag.is_some();
+        let snap_hint: Option<&'static str> =
+            self.app.toolbox_json_drag.and_then(|drag| {
+                if drag.usable_px <= 1.0 {
+                    None
+                } else if drag.desired_left_px < JSON_SNAP_PX {
+                    Some("toolbox.json_snap_collapse_input")
+                } else if drag.usable_px - drag.desired_left_px < JSON_SNAP_PX {
+                    Some("toolbox.json_snap_collapse_output")
+                } else {
+                    None
+                }
+            });
+        div()
+            .id("json-divider")
+            .relative()
+            .w(px(JSON_DIVIDER_W))
+            .h_full()
+            .flex_shrink_0()
+            .flex()
+            .items_center()
+            .justify_center()
+            .cursor_col_resize()
+            .hover(|s| s.bg(theme.primary.opacity(0.08)))
+            .tooltip(|window, cx| {
+                Tooltip::new(t!("toolbox.json_divider_tooltip").to_string()).build(window, cx)
+            })
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(
+                    |app: &mut NetAssistantApp,
+                     event: &MouseDownEvent,
+                     _window: &mut Window,
+                     cx: &mut Context<NetAssistantApp>| {
+                        if event.click_count == 2 {
+                            app.toolbox_json_split = JSON_SPLIT_DEFAULT;
+                            app.toolbox_json_drag = None;
+                            cx.notify();
+                            return;
+                        }
+                        if app.toolbox_json_focus.is_some() {
+                            return;
+                        }
+                        let usable = (app.toolbox_json_cols_width
+                            - JSON_DIVIDER_W
+                            - 2.0 * JSON_COL_GAP)
+                            .max(1.0);
+                        let start_ratio = app
+                            .toolbox_json_split
+                            .clamp(JSON_SPLIT_MIN, JSON_SPLIT_MAX);
+                        app.toolbox_json_drag = Some(JsonSplitDrag {
+                            start_x: f32::from(event.position.x),
+                            start_ratio,
+                            usable_px: usable,
+                            desired_left_px: start_ratio * usable,
+                        });
+                        cx.notify();
+                    },
+                ),
+            )
+            .child(
+                div()
+                    .w(px(4.0))
+                    .h(px(if dragging { 44.0 } else { 32.0 }))
+                    .rounded_full()
+                    .bg(if dragging { theme.primary } else { theme.border }),
+            )
+            .when_some(snap_hint, |root, key| {
+                root.child(
+                    div()
+                        .absolute()
+                        .top(px(14.0))
+                        .left(px(-70.0))
+                        .w(px(150.0))
+                        .flex()
+                        .justify_center()
+                        .child(
+                            div()
+                                .px_2()
+                                .py_0p5()
+                                .rounded_full()
+                                .bg(theme.primary)
+                                .text_color(theme.primary_foreground)
+                                .text_xs()
+                                .font_medium()
+                                .child(t!(key).to_string()),
+                        ),
+                )
+            })
     }
 
     /// 编码组「Base64」块：文本/Base64 同时给出编码与解码结果（各一行，方向自取）
@@ -1304,12 +1773,15 @@ impl<'a> ToolboxPanel<'a> {
             .flex_col()
             .gap_2()
             .p_3()
+            .flex_1()
+            .min_h_0()
             .rounded_lg()
             .border_1()
             .border_color(theme.border)
             .child(
                 div()
                     .flex()
+                    .flex_shrink_0()
                     .items_center()
                     .gap_2()
                     .child(
@@ -1351,7 +1823,7 @@ impl<'a> ToolboxPanel<'a> {
     /// 类型 chips（互斥高亮，点击切换并重置长度）
     fn render_random_kind_chips(&self, cx: &Context<NetAssistantApp>) -> Div {
         let theme = cx.theme().clone();
-        let mut row = div().flex().flex_wrap().gap_2();
+        let mut row = div().flex().flex_shrink_0().flex_wrap().gap_2();
 
         for kind in [
             RandomKind::Uuid,
@@ -1403,6 +1875,7 @@ impl<'a> ToolboxPanel<'a> {
 
         let mut row = div()
             .flex()
+            .flex_shrink_0()
             .flex_wrap()
             .items_center()
             .gap_3()
@@ -1544,6 +2017,7 @@ impl<'a> ToolboxPanel<'a> {
 
         let mut panel = div()
             .flex()
+            .flex_shrink_0()
             .flex_col()
             .gap_1p5()
             .px_2()
@@ -1687,6 +2161,7 @@ impl<'a> ToolboxPanel<'a> {
         let clear_entity = cx.entity().clone();
         div()
             .flex()
+            .flex_shrink_0()
             .items_center()
             .gap_2()
             .child(generate)
@@ -1726,7 +2201,7 @@ impl<'a> ToolboxPanel<'a> {
         let result = self.app.toolbox_random_result.as_ref();
         let error = self.app.toolbox_random_error;
 
-        let mut header = div().flex().items_center().gap_2().child(
+        let mut header = div().flex().flex_shrink_0().items_center().gap_2().child(
             div()
                 .text_xs()
                 .font_semibold()
@@ -1751,11 +2226,21 @@ impl<'a> ToolboxPanel<'a> {
             );
         }
 
-        let mut area = div().flex().flex_col().gap_2().child(header);
+        // 结果区撑满块内剩余高度：空态 / 报错 / 结果列表各自填满，列表在内部滚动
+        let mut area = div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .flex_1()
+            .min_h_0()
+            .child(header);
 
         if let Some(error) = error {
             return area.child(
                 div()
+                    .flex_1()
+                    .min_h_0()
+                    .w_full()
                     .px_2()
                     .py_3()
                     .rounded_md()
@@ -1769,6 +2254,9 @@ impl<'a> ToolboxPanel<'a> {
         let Some(result) = result else {
             return area.child(
                 div()
+                    .flex_1()
+                    .min_h_0()
+                    .w_full()
                     .px_2()
                     .py_4()
                     .rounded_md()
@@ -1784,7 +2272,8 @@ impl<'a> ToolboxPanel<'a> {
             .id("random-output-list")
             .flex()
             .flex_col()
-            .max_h(px(360.0))
+            .flex_1()
+            .min_h_0()
             .overflow_y_scrollbar()
             .rounded_md()
             .border_1()
@@ -1798,6 +2287,7 @@ impl<'a> ToolboxPanel<'a> {
         if let Some(note_key) = Self::random_note_key(kind) {
             area = area.child(
                 div()
+                    .flex_shrink_0()
                     .px_1()
                     .text_xs()
                     .text_color(theme.muted_foreground)
@@ -1827,7 +2317,10 @@ impl<'a> ToolboxPanel<'a> {
             .flex()
             .items_center()
             .gap_2()
-            .px_2()
+            // 滚动条是覆盖层，贴着滚动区右缘（轨道宽 16px）绘制；右侧留 24px
+            // 让复制按钮避开滚动条，与消息列表的 pr_6 处理一致。
+            .pl_2()
+            .pr_6()
             .py_1()
             .min_w_0()
             .max_w_full()
@@ -2264,6 +2757,7 @@ fn relative_text(relative: RelativeTime) -> String {
 #[cfg(test)]
 mod tests {
     use super::ToolboxPanel;
+    use super::clamp_json_split;
     use super::normalize_hash;
     use gpui_kit::component::Root;
     use gpui_kit::component::input::EditorState;
@@ -2381,5 +2875,19 @@ mod tests {
             normalize_hash("d41d8cd98f00b204e9800998ecf8427e"),
             normalize_hash("365d167f44e1d0937ddcf4d3d3724fd0")
         );
+    }
+
+    #[test]
+    fn clamp_json_split_respects_ratio_and_min_pane_width() {
+        // 可用宽 1250：比例 20%–80%，且每栏不窄于 240px
+        assert!((clamp_json_split(1250.0, 625.0) - 0.5).abs() < 1e-6);
+        assert!((clamp_json_split(1250.0, 100.0) - 0.2).abs() < 1e-6);
+        assert!((clamp_json_split(1250.0, 1200.0) - 0.8).abs() < 1e-6);
+        // 可用宽 600：最小栏宽 240 优先于 20%，左栏夹在 [240, 360]
+        assert!((clamp_json_split(600.0, 10.0) * 600.0 - 240.0).abs() < 1e-3);
+        assert!((clamp_json_split(600.0, 600.0) * 600.0 - 360.0).abs() < 1e-3);
+        // 可用宽不足 2×最小栏宽时退化为对半分；非法宽度回落默认值
+        assert!((clamp_json_split(400.0, 0.0) - 0.5).abs() < 1e-6);
+        assert!((clamp_json_split(0.0, 100.0) - 0.5).abs() < 1e-6);
     }
 }

@@ -1,4 +1,4 @@
-use crate::app::NetAssistantApp;
+use crate::app::{NetAssistantApp, TOOLBOX_TAB_ID};
 use crate::custom_icons::CustomIconName;
 use crate::theme_event_handler::{ThemeEventHandler, apply_theme};
 use crate::ui::connection_panel::ConnectionPanel;
@@ -91,6 +91,12 @@ impl<'a> MainWindow<'a> {
                     if search_open {
                         let active_tab = app.active_tab.clone();
                         app.close_search(&active_tab, window, cx);
+                    }
+                    // 工具箱 JSON 聚焦态：Esc 退出聚焦，恢复双栏
+                    if app.active_tab == TOOLBOX_TAB_ID && app.toolbox_json_focus.is_some() {
+                        app.toolbox_json_focus = None;
+                        app.toolbox_json_drag = None;
+                        cx.notify();
                     }
                     return;
                 }

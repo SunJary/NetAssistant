@@ -481,6 +481,86 @@ toolbox:
     ru: "Ввод"
     pt-BR: "Entrada"
     es: "Entrada"
+  json_output:
+    zh-CN: 输出
+    en: Output
+    ja: "出力"
+    de: "Ausgabe"
+    ru: "Вывод"
+    pt-BR: "Saída"
+    es: "Salida"
+  json_focus_input:
+    zh-CN: 聚焦输入栏
+    en: Focus input
+    ja: "入力欄をフォーカス"
+    de: "Eingabe fokussieren"
+    ru: "Фокус на вводе"
+    pt-BR: "Focar entrada"
+    es: "Enfocar entrada"
+  json_focus_output:
+    zh-CN: 聚焦输出栏
+    en: Focus output
+    ja: "出力欄をフォーカス"
+    de: "Ausgabe fokussieren"
+    ru: "Фокус на выводе"
+    pt-BR: "Focar saída"
+    es: "Enfocar salida"
+  json_restore_split:
+    zh-CN: 恢复双栏
+    en: Restore split view
+    ja: "2 ペインに戻す"
+    de: "Geteilte Ansicht wiederherstellen"
+    ru: "Восстановить два столбца"
+    pt-BR: "Restaurar divisão"
+    es: "Restaurar división"
+  json_expand_input:
+    zh-CN: 展开输入栏
+    en: Expand input
+    ja: "入力を展開"
+    de: "Eingabe ausklappen"
+    ru: "Развернуть ввод"
+    pt-BR: "Expandir entrada"
+    es: "Expandir entrada"
+  json_expand_output:
+    zh-CN: 展开输出栏
+    en: Expand output
+    ja: "出力を展開"
+    de: "Ausgabe ausklappen"
+    ru: "Развернуть вывод"
+    pt-BR: "Expandir saída"
+    es: "Expandir salida"
+  json_rail_expand:
+    zh-CN: 点击展开
+    en: Click to expand
+    ja: "クリックで展開"
+    de: "Klicken zum Ausklappen"
+    ru: "Нажмите, чтобы развернуть"
+    pt-BR: "Clique para expandir"
+    es: "Clic para expandir"
+  json_divider_tooltip:
+    zh-CN: 拖动调整宽度，双击恢复 50/50
+    en: Drag to resize, double-click to reset 50/50
+    ja: "ドラッグで幅を調整、ダブルクリックで 50/50 にリセット"
+    de: "Ziehen zum Ändern der Breite, Doppelklick für 50/50"
+    ru: "Перетащите для изменения ширины, двойной клик — 50/50"
+    pt-BR: "Arraste para redimensionar, clique duplo para 50/50"
+    es: "Arrastra para ajustar el ancho, doble clic para 50/50"
+  json_snap_collapse_input:
+    zh-CN: 松手折叠输入栏
+    en: Release to collapse input
+    ja: "離すと入力を折りたたむ"
+    de: "Loslassen zum Einklappen der Eingabe"
+    ru: "Отпустите, чтобы свернуть ввод"
+    pt-BR: "Solte para recolher entrada"
+    es: "Suelta para plegar entrada"
+  json_snap_collapse_output:
+    zh-CN: 松手折叠输出栏
+    en: Release to collapse output
+    ja: "離すと出力を折りたたむ"
+    de: "Loslassen zum Einklappen der Ausgabe"
+    ru: "Отпустите, чтобы свернуть вывод"
+    pt-BR: "Solte para recolher saída"
+    es: "Suelta para plegar salida"
   json_invalid:
     zh-CN: 无效的 JSON 输入
     en: Invalid JSON input
