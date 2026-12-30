@@ -104,6 +104,17 @@ const PUBLISH_TOAST_COOLDOWN: Duration = Duration::from_secs(3);
 /// 文件哈希任务代数计数器：每次选新文件递增，后台结果回写时校验
 static TOOLBOX_HASH_JOB_SEQ: AtomicU64 = AtomicU64::new(0);
 
+/// 手动发送被阻塞的原因（发送按钮禁用 + 快捷键静默忽略 + 发送入口守卫共用）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ManualSendBlock {
+    /// 客户端连接未建立（未连接 / 已断开 / 出错）
+    NotConnected,
+    /// 客户端连接中（如 MQTT 等待 broker 确认）
+    Connecting,
+    /// 服务端监听中但无已连接客户端
+    NoClients,
+}
+
 /// 发送投递失败原因(由 `send_dispatch_with_errors` 映射为既有错误文案)
 enum SendDispatchError {
     /// 标签页不存在
@@ -2577,7 +2588,9 @@ impl NetAssistantApp {
                     None => raw.trim_end_matches(['\n', '\r']).to_string(),
                 };
                 // 内容为空时仍要删掉插入的换行, 只是不发送
-                let should_send = !cleaned.trim().is_empty();
+                // 连接未就绪/服务端无客户端时同样只清理换行，不触发发送
+                let blocked = app.manual_send_block_reason(&sub_tab_id).is_some();
+                let should_send = !cleaned.trim().is_empty() && !blocked;
 
                 // 当前处于 app 实体更新(订阅回调)期间, 不能同步重入 app 实体。
                 // 用 cx.defer 推迟到本次更新结束、实体解锁后再真正发送。
@@ -4866,6 +4879,34 @@ impl NetAssistantApp {
         }
     }
 
+    /// 当前 tab 手动发送被阻塞的原因；`None` 表示可发送。
+    ///
+    /// 发送按钮禁用态、Ctrl+Enter 门控与 `send_message_from_tab` 入口守卫共用此口径：
+    /// - 客户端：看 `is_connected`；连接中（如 MQTT 等待 CONNACK）单独区分。
+    /// - 服务端：监听中但无已连接客户端也视为不可发送（与既有 `can_send` 判定一致）。
+    pub fn manual_send_block_reason(&self, tab_id: &str) -> Option<ManualSendBlock> {
+        let Some(tab_state) = self.connection_tabs.get(tab_id) else {
+            return Some(ManualSendBlock::NotConnected);
+        };
+        if tab_state.connection_config.is_client() {
+            if tab_state.is_connected {
+                None
+            } else if tab_state.connection_status == ConnectionStatus::Connecting {
+                Some(ManualSendBlock::Connecting)
+            } else {
+                Some(ManualSendBlock::NotConnected)
+            }
+        } else if self
+            .server_clients
+            .get(tab_id)
+            .is_some_and(|clients| !clients.is_empty())
+        {
+            None
+        } else {
+            Some(ManualSendBlock::NoClients)
+        }
+    }
+
     /// 从指定标签页的消息输入框读取内容并发送，供"发送按钮"和"Ctrl+Enter 快捷键"共用。
     /// 逻辑与原先发送按钮的 on_mouse_down 闭包保持一致（含 hex 校验、连接状态校验、
     /// 自动清空、周期发送、错误提示）。
@@ -4875,6 +4916,14 @@ impl NetAssistantApp {
         window: &mut Window,
         cx: &mut Context<NetAssistantApp>,
     ) {
+        if !self.connection_tabs.contains_key(tab_id) {
+            error!("[发送] 发送失败: 标签页不存在");
+            return;
+        }
+        if self.manual_send_block_reason(tab_id).is_some() {
+            debug!("[发送] 连接未就绪或无客户端连接，忽略本次发送: {}", tab_id);
+            return;
+        }
         // 首先获取所有需要的值，避免后续的借用冲突
         let mut message_input_clone = None;
         let mut content = String::new();
@@ -4935,18 +4984,7 @@ impl NetAssistantApp {
         // 确保获取到了所有必要的值
         if let Some(connection_config) = connection_config {
             // Check connection status before sending
-            let can_send = if connection_config.is_client() {
-                if let Some(tab_state) = self.connection_tabs.get(tab_id) {
-                    tab_state.is_connected
-                } else {
-                    false
-                }
-            } else {
-                // Server mode: check if there are connected clients
-                self.server_clients
-                    .get(tab_id)
-                    .map_or(false, |clients| !clients.is_empty())
-            };
+            let can_send = self.manual_send_block_reason(tab_id).is_none();
 
             if can_send {
                 // 发送时替换变量：输入框始终保留模板原文，替换只发生在本次发送的载荷上。

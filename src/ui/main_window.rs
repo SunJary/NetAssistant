@@ -158,7 +158,9 @@ impl<'a> MainWindow<'a> {
 
                 // Ctrl+Enter 发送当前标签页消息（工具箱标签页不是连接, 不响应发送）
                 if key == "enter" {
-                    if app.connection_tabs.contains_key(&app.active_tab) {
+                    if app.connection_tabs.contains_key(&app.active_tab)
+                        && app.manual_send_block_reason(&app.active_tab).is_none()
+                    {
                         let active_tab = app.active_tab.clone();
                         app.send_message_from_tab(&active_tab, window, cx);
                     }

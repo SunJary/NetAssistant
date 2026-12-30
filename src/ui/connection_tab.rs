@@ -39,7 +39,7 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 use tokio::task::JoinHandle;
 
-use crate::app::NetAssistantApp;
+use crate::app::{ManualSendBlock, NetAssistantApp};
 use crate::config::connection::{
     ConnectionConfig, ConnectionStatus, ConnectionType, Qos, TrailerKind, TrailerSetting,
 };
@@ -6154,6 +6154,15 @@ impl<'a> ConnectionTab<'a> {
         let is_client = self.tab_state.connection_config.is_client();
         let is_mqtt = self.tab_state.connection_config.protocol() == ConnectionType::Mqtt;
         let selected_client = &self.tab_state.selected_client;
+        let send_block = self.app.manual_send_block_reason(&self.tab_id);
+        let send_tooltip = match send_block {
+            None => t!("connection_tab.send_shortcut_tooltip").to_string(),
+            Some(ManualSendBlock::Connecting) => t!("app_ui.mqtt_connecting_wait").to_string(),
+            Some(ManualSendBlock::NoClients) => {
+                t!("connection_tab.error_no_client_connections").to_string()
+            }
+            Some(ManualSendBlock::NotConnected) => t!("app_ui.send_not_connected").to_string(),
+        };
 
         div()
             .flex()
@@ -6568,20 +6577,31 @@ impl<'a> ConnectionTab<'a> {
                                     .py_2()
                                     .bg(theme.primary)
                                     .rounded_md()
-                                    .cursor_pointer()
-                                    .hover(|style| {
-                                        style.bg(theme.primary_hover)
-                                    })
-                                    .id(format!("send-btn-{}", tab_id_send))
-                                    .tooltip(|window, cx| {
-                                        Tooltip::new(t!("connection_tab.send_shortcut_tooltip").to_string()).build(window, cx)
-                                    })
-                                    .on_mouse_down(MouseButton::Left, cx.listener(move |app, _event, window, cx| {
+                                    .when(send_block.is_none(), |this| {
                                         let tab_id_send = tab_id_send.clone();
-                                        debug!("[发送按钮] 点击事件触发，tab_id: {}", tab_id_send);
-                                        // 发送逻辑与 Ctrl+Enter 快捷键共用同一方法
-                                        app.send_message_from_tab(&tab_id_send, window, cx);
-                                    }))
+                                        this.cursor_pointer()
+                                            .hover(|style| style.bg(theme.primary_hover))
+                                            .on_mouse_down(
+                                                MouseButton::Left,
+                                                cx.listener(move |app, _event, window, cx| {
+                                                    debug!(
+                                                        "[发送按钮] 点击事件触发，tab_id: {}",
+                                                        tab_id_send
+                                                    );
+                                                    // 发送逻辑与 Ctrl+Enter 快捷键共用同一方法
+                                                    app.send_message_from_tab(
+                                                        &tab_id_send,
+                                                        window,
+                                                        cx,
+                                                    );
+                                                }),
+                                            )
+                                    })
+                                    .when(send_block.is_some(), |this| this.opacity(0.5))
+                                    .id(format!("send-btn-{}", tab_id_send))
+                                    .tooltip(move |window, cx| {
+                                        Tooltip::new(send_tooltip.clone()).build(window, cx)
+                                    })
                                     .child(
                                         div()
                                             .text_sm()
